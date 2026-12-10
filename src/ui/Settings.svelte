@@ -97,7 +97,7 @@
       <div class="btns">
         <button class="pill" disabled={busy || !info.counts.visits} onclick={backup}>Back up now</button>
         <button class="pill ghost" onclick={() => (view = 'import')}>Import seed…</button>
-        <label class="pill ghost file">Restore…<input type="file" onchange={pickRestore} /></label>
+        <label class="pill ghost file">Restore…<input type="file" accept=".json,.txt,application/json,text/plain,application/octet-stream" onchange={pickRestore} /></label>
       </div>
       <p class="tiny muted">Backup = a full JSON file (for restore) and an Excel copy.</p>
       {#if restoreErr}<p class="warn small">{restoreErr}</p>{/if}

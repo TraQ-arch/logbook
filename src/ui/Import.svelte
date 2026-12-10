@@ -40,7 +40,7 @@
       <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={e => { wbFile = e.target.files[0]; prepare(); }} />
       <em>{wbFile?.name || 'choose…'}</em></label>
     <label class="file"><span>Import pack (.json)</span>
-      <input type="file" onchange={e => { packFile = e.target.files[0]; prepare(); }} />
+      <input type="file" accept=".json,.txt,application/json,text/plain,application/octet-stream" onchange={e => { packFile = e.target.files[0]; prepare(); }} />
       <em>{packFile?.name || 'choose…'}</em></label>
     {#if busy}<p class="muted">Reading…</p>{/if}
     {#if error}<p class="warn">{error}</p>{/if}
