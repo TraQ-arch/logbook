@@ -1,0 +1,7 @@
+node_modules
+dist
+*.xlsx
+*.xls
+*seed_pack*.json
+private/
+.DS_Store

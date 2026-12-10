@@ -1,0 +1,27 @@
+{
+  "name": "logbook",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.4",
+    "fake-indexeddb": "^6.2.9",
+    "svelte": "^5.60.2",
+    "vite": "^7.3.8",
+    "vite-plugin-pwa": "^1.2.0",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@fontsource/roboto": "^5.3.1",
+    "@fontsource/roboto-condensed": "^5.3.1",
+    "dexie": "^4.4.7",
+    "read-excel-file": "^5.8.8",
+    "write-excel-file": "^2.3.10"
+  }
+}

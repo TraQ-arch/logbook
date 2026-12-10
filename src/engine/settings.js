@@ -1,0 +1,88 @@
+// Default constants for the engine. Every value here is editable in Settings and versioned.
+// Money is integer VND. Nothing here names a kind, a code or a person: kinds, their tables
+// and the code rule table arrive with the imported data (see data/seedImport.js).
+
+export const DEFAULT_SETTINGS = {
+  version: 1,
+
+  // Service score S = ohim·w + ome·w
+  service: { ohim: 0.55, ome: 0.45 },
+  // Looks/skill index E (0–10) from three 0–5 scores
+  eIndex: { size: 0.40, beau: 0.30, tech: 0.30, twoScore: 0.5 },
+  // Quality Q = (1 − e)·S + e·E
+  qualityE: 0.35,
+
+  // Fair tip = max(floor, (t0 + slope·S + allowance[group]) · duration / 90)
+  t0: 66000,
+  slope: 37000,
+  allowance: {},            // per kind group (non-base groups), ratchets down only; filled at import
+  eMedian: 7.34,            // frozen; replaced by the seed's exact median at import
+  eCredit: 0.25,
+  k: 60000,                 // money per Value point in the tip ledger
+  fairPoint: 6,
+  feeWeight: 0.5,
+  feeRef: 225000,
+  valueExponent: 0.5,
+  bc: {},                   // usual (fee + tip) per 90 by kind group; filled at import
+
+  // Tip tags (tip ÷ LIVE)
+  tags: { lean: 0.90, fair: 1.10, generous: 1.25 },
+  overpayment: 0.25,
+
+  // Suggested rating
+  rating: { a: 2.14, ome: 0.60, ohim: 0.21, blend: 0.70, minHistory: 2 },
+
+  // Readouts
+  pastWindow: 5,
+  tier: { sWindow: 1.0, eWindow: 1.2, minVisits: 3, quantile: 0.25 },
+
+  // Kinds: [{ name, group, floor: {1..7: VND at 90 min} }] — filled at import
+  kinds: [],
+  baseGroup: null,
+  // Floor exception: at levels ≥ fromLevel, a rating below maxRating uses the floor of dropTo
+  floorException: { fromLevel: 5, maxRating: 5.0, dropTo: 4 },
+
+  // Code scoring (levels from the imported rule table)
+  scoring: {
+    exclusiveLevel: 1,                   // the level whose code excludes every other (score 0)
+    l2Each: 0.5,
+    l3Base: 2.0, l3Extra: 0.8,
+    l4Base: 4.0, l4Extra: 0.6,
+    l5Each: 0.6, l6Each: 1.0,
+    bonusLevel: 7, bonusEach: 0.5, bonusCap: 1.5,
+    discretionary: 0.5, cap: 10,
+  },
+
+  // Automatic rules
+  ownGroupAt: 10,                                        // a kind sharing a group gets its own at N logged visits
+  refit: { months: 12, ratedVisits: 40 },
+  allowanceRule: { windowDays: 90, minVisits: 6, levelQuantile: 0.40, share: 0.5 },
+
+  // Status and flags
+  quenThreshold: 4,
+  reessayerVisits: 3,
+
+  // Everyday
+  durations: [60, 75, 90, 120],
+  defaultDuration: 90,
+  periodStartDay: 15,
+  timezone: 'Asia/Ho_Chi_Minh',
+  relockHours: 3,
+  backupReminderDays: 7,
+  draftReminderDays: 7,
+  darkMode: false,
+};
+
+export function mergeSettings(base, patch) {
+  const out = structuredClone(base);
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) {
+      out[k] = mergeSettings(out[k], v);
+    } else out[k] = structuredClone(v);
+  }
+  return out;
+}
+
+export const kindInfo = (s, kind) => s.kinds.find(k => k.name === kind) || null;
+export const groupOf = (s, kind) => kindInfo(s, kind)?.group ?? kind;
+export const isBaseGroup = (s, group) => group === s.baseGroup;

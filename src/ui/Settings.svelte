@@ -1,0 +1,153 @@
+<script>
+  import writeXlsxFile from 'write-excel-file';
+  import Import from './Import.svelte';
+  import Lock from './Lock.svelte';
+  import { db, counts, currentSettings, getMeta, setMeta, SCHEMA_VERSION } from '../data/db.js';
+  import { makeBackup, makeExcel, restoreBackup, validateBackup, shareOrDownload, stamp, APP_VERSION } from '../data/store.js';
+  import { loadAll, engineSummary } from './data.js';
+  import { formatK } from '../engine/everyday.js';
+  let { onBack, onLock, onChanged } = $props();
+
+  let view = $state('main');           // main | import | pin
+  let info = $state(null), msg = $state(''), busy = $state(false);
+  let restoreObj = $state.raw(null), restoreText = $state(''), restoreErr = $state('');
+  let summary = $state(null), settings = $state(null), persisted = $state(null);
+
+  async function refresh() {
+    info = { counts: await counts(), lastBackupAt: await getMeta('lastBackupAt'), importedAt: await getMeta('importedAt'), report: await getMeta('importReport') };
+    settings = await currentSettings();
+    try { persisted = await navigator.storage?.persisted?.(); } catch { persisted = null; }
+    summary = info.counts.visits ? engineSummary(await loadAll()) : null;
+  }
+  $effect(() => { refresh(); });
+
+  const when = iso => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'never');
+
+  async function backup() {
+    busy = true; msg = '';
+    try {
+      const s = stamp();
+      const json = new File([JSON.stringify(await makeBackup(db))], `TraQ_backup_${s}.json`, { type: 'application/json' });
+      const xlsx = new File([await makeExcel(db, writeXlsxFile)], `TraQ_export_${s}.xlsx`, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const r = await shareOrDownload([json, xlsx], 'TraQ backup');
+      if (r.how === 'cancelled') msg = 'Backup cancelled.';
+      else {
+        await setMeta('lastBackupAt', new Date().toISOString());
+        msg = r.how === 'shared' ? `Sent to the share sheet: ${r.names.join(', ')}` : r.how === 'mixed' ? `Shared ${r.names.join(', ')}; saved to Downloads: ${r.downloaded.join(', ')}` : `Saved to Downloads: ${r.names.join(', ')}`;
+      }
+    } catch (e) { msg = 'Backup failed: ' + (e.message || e); }
+    busy = false; refresh(); onChanged?.();
+  }
+
+  async function pickRestore(e) {
+    restoreErr = ''; restoreObj = null;
+    const f = e.target.files[0]; if (!f) return;
+    try { const b = JSON.parse(await f.text()); restoreErr = validateBackup(b) || ''; if (!restoreErr) restoreObj = { b, name: f.name }; }
+    catch { restoreErr = 'This file is not a TraQ backup.'; }
+  }
+  async function doRestore() {
+    busy = true;
+    try { await restoreBackup(db, restoreObj.b); msg = `Restored from ${restoreObj.name}.`; restoreObj = null; restoreText = ''; }
+    catch (e) { restoreErr = e.message || String(e); }
+    busy = false; refresh(); onChanged?.();
+  }
+
+  const constants = s => [
+    ['Service S', `${s.service.ohim} Ohim + ${s.service.ome} Ome`],
+    ['Quality Q', `${1 - s.qualityE} S + ${s.qualityE} E`],
+    ['Fair tip', `${formatK(s.t0)} + ${formatK(s.slope)} × S (per 90)`],
+    ['Allowance', Object.entries(s.allowance).map(([g, v]) => `${g} ${formatK(v)}`).join(' · ') || '–'],
+    ['Usual price per 90', Object.entries(s.bc).map(([g, v]) => `${g} ${formatK(v)}`).join(' · ') || '–'],
+    ['E median · credit', `${s.eMedian} · ${s.eCredit}`],
+    ['Value K · fair point', `${formatK(s.k)} · ${s.fairPoint}`],
+    ['Fee weight · reference', `${s.feeWeight} · ${formatK(s.feeRef)}`],
+    ['Tags', `lean < ${s.tags.lean} · fair ≤ ${s.tags.fair} · generous ≤ ${s.tags.generous}`],
+    ['Suggested rating', `${s.rating.a} + ${s.rating.ome} Ome + ${s.rating.ohim} Ohim (blend ${s.rating.blend})`],
+    ['TIER window', `S ±${s.tier.sWindow} · E ±${s.tier.eWindow} · min ${s.tier.minVisits} · q ${s.tier.quantile}`],
+    ['Kinds', s.kinds.map(k => k.group === k.name ? k.name : `${k.name}→${k.group}`).join(' · ') || '–'],
+    ['quen threshold · Réessayer', `${s.quenThreshold} visits · ${s.reessayerVisits} visits`],
+    ['Re-lock · backup reminder', `${s.relockHours} h · ${s.backupReminderDays} days`],
+  ];
+</script>
+
+{#if view === 'pin'}
+  <Lock mode="set" onDone={() => { view = 'main'; msg = 'PIN changed.'; }} onCancel={() => (view = 'main')} />
+{/if}
+
+<div class="page">
+  <div class="head"><button class="back" onclick={() => (view === 'import' ? (view = 'main', refresh()) : onBack())}>←</button><h1>{view === 'import' ? 'Import seed' : 'Settings'}</h1><span></span></div>
+
+  {#if view === 'import'}
+    <Import onDone={() => { view = 'main'; refresh(); onChanged?.(); }} />
+  {:else if info}
+    {#if msg}<p class="sec">{msg}</p>{/if}
+    <div class="card">
+      <h2>Data</h2>
+      <div class="small">
+        <div class="row"><span>Visits</span><span>{info.counts.visits}</span></div>
+        <div class="row"><span>Employees · Locations · Contacts</span><span>{info.counts.employees} · {info.counts.locations} · {info.counts.contacts}</span></div>
+        <div class="row"><span>Last backup</span><span class:warn={!info.lastBackupAt}>{when(info.lastBackupAt)}</span></div>
+        <div class="row"><span>Imported</span><span>{info.importedAt || '–'}</span></div>
+        <div class="row"><span>Storage kept by Android</span><span>{persisted === true ? 'yes' : persisted === false ? 'not yet' : '–'}</span></div>
+      </div>
+      <div class="btns">
+        <button class="pill" disabled={busy || !info.counts.visits} onclick={backup}>Back up now</button>
+        <button class="pill ghost" onclick={() => (view = 'import')}>Import seed…</button>
+        <label class="pill ghost file">Restore…<input type="file" onchange={pickRestore} /></label>
+      </div>
+      <p class="tiny muted">Backup = a full JSON file (for restore) and an Excel copy.</p>
+      {#if restoreErr}<p class="warn small">{restoreErr}</p>{/if}
+      {#if restoreObj}
+        <div class="stack">
+          <p class="small">{restoreObj.name}: {restoreObj.b.tables.visits.length} visits, saved {when(restoreObj.b.createdAt)}. Restoring replaces everything on this phone (your PIN stays). Type RESTORE.</p>
+          <input class="txt" bind:value={restoreText} autocapitalize="characters" />
+          <button class="pill dark" disabled={busy || restoreText !== 'RESTORE'} onclick={doRestore}>Restore</button>
+        </div>
+      {/if}
+    </div>
+
+    {#if summary}
+      <div class="card">
+        <h2>Engine check</h2>
+        <div class="small">
+          <div class="row"><span>Logged visits · with scores</span><span>{summary.logged} · {summary.scored}</span></div>
+          <div class="row"><span>Median Value</span><span>{summary.medianValue?.toFixed(1) ?? '–'}</span></div>
+          <div class="row"><span>Visits with a PAST tip</span><span>{summary.withPast}</span></div>
+          <div class="row"><span>Tags</span><span>{Object.entries(summary.tags).map(([k, v]) => `${k} ${v}`).join(' · ')}</span></div>
+        </div>
+      </div>
+    {/if}
+
+    {#if info.report}
+      <details class="card"><summary><h2 style="display:inline">Import report</h2></summary>
+        <ul class="list small">{#each info.report.applied as a}<li>{a}</li>{/each}</ul>
+        {#if info.report.flags.length}<ul class="list small warn">{#each info.report.flags as f}<li>{f}</li>{/each}</ul>{/if}
+      </details>
+    {/if}
+
+    <div class="card">
+      <h2>Security</h2>
+      <div class="btns"><button class="pill ghost" onclick={() => (view = 'pin')}>Change PIN</button><button class="pill ghost" onclick={onLock}>Lock now</button></div>
+    </div>
+
+    {#if settings}
+      <details class="card"><summary><h2 style="display:inline">Constants · version {settings.version}</h2></summary>
+        <div class="small">{#each constants(settings) as [k, v]}<div class="row"><span>{k}</span><span class="r">{v}</span></div>{/each}</div>
+        <p class="tiny muted">Editing comes with the calibration console.</p>
+      </details>
+    {/if}
+
+    <p class="tiny muted">TraQ {APP_VERSION} · database {SCHEMA_VERSION}</p>
+  {/if}
+</div>
+
+<style>
+  .head { align-items: center; }
+  .back { font-size: 24px; width: 44px; height: 44px; margin-left: -12px; color: var(--text2); }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .file { position: relative; overflow: hidden; }
+  .file input { position: absolute; inset: 0; opacity: 0; }
+  .txt { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--paper); }
+  .r { text-align: right; }
+  summary { list-style: none; cursor: pointer; }
+</style>

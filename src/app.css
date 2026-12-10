@@ -1,0 +1,37 @@
+/* Olivier's palette (UI_UX_GUIDELINES §1). Neutral pages: warm grey / sepia. */
+:root {
+  --page: #EDE9E6; --card: #E5E0DD; --line: #D5D1CE; --paper: #F8F6F4;
+  --text: #161813; --text2: #666766; --muted: #918E8B;
+  --emp: #F5F5EC; --emp1: #DBDFD8; --emp2: #E9EADD; --emp-pill: #B7C49C; --emp-ink: #5E7350;
+  --loc: #F2EDED; --loc1: #DDD7D8; --loc2: #E8DDDE; --loc-pill: #C3A5AA; --loc-ink: #8E5A63;
+  --mauve: #C9B8D2; --mauve-ink: #8A6E9A;
+  --warn: #A0603A;
+  --font: 'Roboto Condensed', 'Roboto', system-ui, sans-serif;
+  --m: 16px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font); font-size: 15px; }
+body { overscroll-behavior-y: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+#app.veiled { filter: blur(24px); }
+.caps { text-transform: uppercase; letter-spacing: 0.12em; }
+.small { font-size: 12px; } .tiny { font-size: 10.5px; } .muted { color: var(--muted); } .sec { color: var(--text2); }
+.page { padding: 0 var(--m) calc(120px + var(--safe-b)); min-height: 100vh; }
+.head { display: flex; justify-content: space-between; align-items: baseline; padding: 44px 0 10px; border-bottom: 1.5px solid var(--line); margin-bottom: 20px; }
+.head h1 { margin: 0; font-weight: 400; font-size: 17px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); }
+.card { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 14px; }
+.card.paper { background: var(--paper); box-shadow: 0 6px 18px rgba(60, 40, 30, 0.08); }
+.card h2 { margin: 0 0 10px; font-weight: 400; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); }
+.big { font-size: 40px; font-weight: 300; line-height: 1; }
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--mauve); color: #fff; font-size: 17px; }
+.pill.ghost { background: transparent; color: var(--text2); border: 1px solid var(--line); }
+.pill.dark { background: var(--text2); }
+.pill:disabled { opacity: 0.45; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.list { margin: 0; padding-left: 18px; } .list li { margin: 3px 0; }
+.placeholder { height: 140px; display: flex; align-items: center; justify-content: center; color: var(--text2); letter-spacing: 0.12em; font-size: 13px; text-transform: uppercase; }
+.warn { color: var(--warn); }
+.stack > * + * { margin-top: 10px; }
