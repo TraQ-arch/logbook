@@ -1,4 +1,4 @@
-/* Olivier's palette (UI_UX_GUIDELINES §1). Neutral pages: warm grey / sepia. */
+/* The owner's palette (UI_UX_GUIDELINES §1). Neutral pages: warm grey / sepia. */
 :root {
   --page: #EDE9E6; --card: #E5E0DD; --line: #D5D1CE; --paper: #F8F6F4;
   --text: #161813; --text2: #666766; --muted: #918E8B;

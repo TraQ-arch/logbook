@@ -1,5 +1,6 @@
 import '@fontsource/roboto-condensed/300.css';
 import '@fontsource/roboto-condensed/400.css';
+import '@fontsource/roboto-condensed/500.css';
 import '@fontsource/roboto-condensed/700.css';
 import './app.css';
 import { mount } from 'svelte';

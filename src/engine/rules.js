@@ -14,7 +14,7 @@ export function allowanceUpdate(enriched, s, today) {
   const r = s.allowanceRule, patch = {}, msgs = [];
   for (const [g, current] of Object.entries(s.allowance)) {
     if (isBaseGroup(s, g) || !current) continue;
-    const win = enriched.filter(v => groupOf(s, v.kind) === g && has(v.S) && has(v.tip) && daysBetween(v.date, today) <= r.windowDays && daysBetween(v.date, today) >= 0);
+    const win = enriched.filter(v => groupOf(s, v.kind) === g && has(v.S) && has(v.tip) && v.duration && daysBetween(v.date, today) <= r.windowDays && daysBetween(v.date, today) >= 0);
     if (win.length < r.minVisits) continue;
     const level = quantile(win.map(v => per90(v.tip, v.duration) - s.slope * v.S), r.levelQuantile) - s.t0;
     const next = Math.max(0, Math.min(current, r.share * level));

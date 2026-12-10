@@ -69,8 +69,8 @@ export const prevTip = history => (history.length ? history[history.length - 1].
 // PAST: his recent usual tip + slope × (today's S − his recent usual S), per 90, scaled, never below the floor.
 // history: his earlier visits (enriched: S, tip, duration), oldest first.
 export function pastTip(history, today, s) {
-  const h = history.filter(v => has(v.S) && has(v.tip)).slice(-s.pastWindow);
-  if (!h.length || !has(today.S)) return null;
+  const h = history.filter(v => has(v.S) && has(v.tip) && v.duration).slice(-s.pastWindow);
+  if (!h.length || !has(today.S) || !today.duration) return null;
   const mt = median(h.map(v => per90(v.tip, v.duration))), ms = median(h.map(v => v.S));
   const p = (mt + s.slope * (today.S - ms)) * today.duration / 90;
   return { tip: Math.max(respectFloor(today.kind, today.lmax, today.duration, today.rating, s), p), deltaS: today.S - ms };
@@ -78,9 +78,9 @@ export function pastTip(history, today, s) {
 
 // TIER: lower quartile of tips (per 90) on earlier visits in the same kind group with comparable S and E.
 export function tierTip(earlier, today, s) {
-  if (!has(today.S)) return null;
+  if (!has(today.S) || !today.duration) return null;
   const g = groupOf(s, today.kind), E0 = eOrMedian(today.E, s);
-  const c = earlier.filter(v => has(v.S) && has(v.tip) && groupOf(s, v.kind) === g &&
+  const c = earlier.filter(v => has(v.S) && has(v.tip) && v.duration && groupOf(s, v.kind) === g &&
     Math.abs(v.S - today.S) <= s.tier.sWindow && Math.abs(eOrMedian(v.E, s) - E0) <= s.tier.eWindow);
   if (c.length < s.tier.minVisits) return null;
   return quantile(c.map(v => per90(v.tip, v.duration)), s.tier.quantile) * today.duration / 90;

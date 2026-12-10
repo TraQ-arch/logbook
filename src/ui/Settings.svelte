@@ -6,16 +6,24 @@
   import { makeBackup, makeExcel, restoreBackup, validateBackup, shareOrDownload, stamp, APP_VERSION } from '../data/store.js';
   import { loadAll, engineSummary } from './data.js';
   import { formatK } from '../engine/everyday.js';
+  import { sharedCandidates } from '../engine/visit.js';
+  import { saveSettings } from '../data/db.js';
   let { onBack, onLock, onChanged } = $props();
 
   let view = $state('main');           // main | import | pin
   let info = $state(null), msg = $state(''), busy = $state(false);
   let restoreObj = $state.raw(null), restoreText = $state(''), restoreErr = $state('');
-  let summary = $state(null), settings = $state(null), persisted = $state(null);
+  let summary = $state(null), settings = $state(null), persisted = $state(null), candidates = $state([]);
+  async function toggleShared(c) {
+    const cur = settings.sharedCodes || [];
+    settings = await saveSettings({ sharedCodes: cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c] }, 'Codes in both systems');
+    onChanged?.();
+  }
 
   async function refresh() {
     info = { counts: await counts(), lastBackupAt: await getMeta('lastBackupAt'), importedAt: await getMeta('importedAt'), report: await getMeta('importReport') };
     settings = await currentSettings();
+    candidates = sharedCandidates(await db.rules.toArray()).filter(x => x.level !== settings.scoring.exclusiveLevel && x.level !== settings.scoring.bonusLevel);
     try { persisted = await navigator.storage?.persisted?.(); } catch { persisted = null; }
     summary = info.counts.visits ? engineSummary(await loadAll()) : null;
   }
@@ -127,6 +135,14 @@
         <ul class="list small">{#each info.report.applied as a}<li>{a}</li>{/each}</ul>
         {#if info.report.flags.length}<ul class="list small warn">{#each info.report.flags as f}<li>{f}</li>{/each}</ul>{/if}
       </details>
+    {/if}
+
+    {#if candidates.length}
+      <div class="card">
+        <h2>Codes counted in both systems</h2>
+        <p class="tiny muted">Ticked together on New Visit, shown in the middle of the grid.</p>
+        <div class="btns">{#each candidates as x}<button class="pill" class:ghost={!(settings.sharedCodes || []).includes(x.code)} onclick={() => toggleShared(x.code)}>{x.code}</button>{/each}</div>
+      </div>
     {/if}
 
     <div class="card">

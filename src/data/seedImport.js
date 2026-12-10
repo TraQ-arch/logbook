@@ -108,7 +108,7 @@ export function buildSeed(sheets, pack, importDate) {
   report.applied.push(`${quenNotes} notes saying only "quen" removed`);
   if (unknownMarks) report.applied.push(`${unknownMarks} visit(s) with "?" codes: codes left empty`);
 
-  // Pack fixes (named corrections decided with Olivier)
+  // Pack fixes (named corrections decided with the owner)
   const tables = { employees, locations, contacts, visits };
   for (const op of pack.fixes || []) applyFix(op, tables, report);
 
