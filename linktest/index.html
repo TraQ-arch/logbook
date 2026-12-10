@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Link test</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#EDE9E6">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Link test</h1>
+  <p class="sub">Throwaway page. Try each link, then tap what happened. <span id="mode"></span></p>
+</header>
+
+<section>
+  <h2>1 · Point to open</h2>
+  <p class="hint">Default is a public landmark. Paste coordinates from Google Maps (long press a spot → tap the coordinates to copy) or use GPS.</p>
+  <div class="row">
+    <input id="coordIn" placeholder="21.02880, 105.85230" inputmode="text" autocomplete="off">
+    <button id="coordGo">Use</button>
+  </div>
+  <div class="row">
+    <button id="gpsGo">Use my GPS position</button>
+  </div>
+  <p id="coordOut" class="out"></p>
+</section>
+
+<section>
+  <h2>2 · Map links</h2>
+  <p class="hint">Test once in Chrome, and once again after installing the page (⋮ → Add to home screen / Install), opened from the home-screen icon.</p>
+  <div id="links"></div>
+</section>
+
+<section>
+  <h2>3 · Short link</h2>
+  <p class="hint">In Google Maps: open a place → Share → Copy link. Paste it here. This checks whether the phone can read coordinates out of a maps.app.goo.gl link (we expect not).</p>
+  <div class="row">
+    <input id="shortIn" placeholder="https://maps.app.goo.gl/…" autocomplete="off">
+    <button id="shortGo">Try</button>
+  </div>
+  <p id="shortOut" class="out"></p>
+</section>
+
+<section>
+  <h2>4 · Share from Google Maps</h2>
+  <ol class="hint">
+    <li>Install this page (⋮ → Install app / Add to home screen → Install).</li>
+    <li>In Google Maps, open any place → <b>Share</b>.</li>
+    <li>Look for <b>Link test</b> in the share sheet (it may be under “More”).</li>
+    <li>If it appears, tap it: the page shows exactly what Maps sent.</li>
+  </ol>
+  <p class="hint">Please try two or three places, including one without a Google listing (a dropped pin).</p>
+  <div id="shares"></div>
+</section>
+
+<section>
+  <h2>5 · Report</h2>
+  <p class="hint">Copies everything you marked, plus what Maps shared, so you can paste it into the chat. Your GPS coordinates are not included.</p>
+  <div class="row">
+    <button id="copyRep" class="main">Copy report</button>
+    <button id="clearRep" class="ghost">Clear</button>
+  </div>
+  <pre id="repOut" class="out"></pre>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
