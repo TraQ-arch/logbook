@@ -145,10 +145,10 @@
   section { padding: 18px 16px 6px; }
   .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; }
   .ttl { font-size: 20px; letter-spacing: 0.02em; color: #9A948F; } .n { font-size: 13px; margin-left: 6px; }
-  .nsel { font-size: 11px; color: #8E6E9C; }
+  .nsel { font-size: 11px; color: #5F5C59; }
   .card { width: 100%; text-align: left; background: #F7F5F3; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .card.first { background: #FBFAF8; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); }
-  .card.sel { box-shadow: 0 0 0 1.5px #C9B8D0 inset; }
+  .card.sel { box-shadow: 0 0 0 1.5px #8C8885 inset; }
   .body { flex: 1; display: flex; align-items: center; gap: 10px; text-align: left; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .when { width: 64px; font-size: 12px; color: #666766; line-height: 1.25; flex: none; } .when b { font-weight: 500; }
   .what { flex: 1; font-size: 15px; }
@@ -158,8 +158,8 @@
   .until { font-size: 10px; color: #B4B1B9; }
   .loc { color: #9C7479; } .emp { color: #6E7D4C; } .none { color: #8C8A93; }
   .box { width: 22px; height: 22px; border-radius: 6px; flex: none; border: 1.5px solid #D5CFD8; }
-  .box.on { background: #C9B8D0; border-color: #C9B8D0; }
-  .fin { height: 32px; border-radius: 999px; background: #C9B8D0; color: #fff; font-size: 13px; padding: 0 14px; flex: none; }
+  .box.on { background: #5F5C59; border-color: #5F5C59; }
+  .fin { height: 32px; border-radius: 999px; background: #5F5C59; color: #fff; font-size: 13px; padding: 0 14px; flex: none; }
   .fam { border-top: 1px dashed; }
   .emps { background: #F6F7EF; border-color: #DDE1CF; } .emps .ttl { color: #8E9C6A; } .emps .card { background: #FDFDF9; }
   .locs { background: #F6F0F0; border-color: #E3D7D9; } .locs .ttl { color: #B08F93; } .locs .card { background: #FDFBFB; }
@@ -168,5 +168,5 @@
   .selbar > span:first-child { font-size: 13px; color: #3E3C3A; }
   .sb { display: flex; gap: 6px; }
   .sbb { height: 36px; border-radius: 999px; font-size: 13px; padding: 0 12px; }
-  .sbb.g { border: 1px solid #C9C4C0; color: #666766; } .sbb.p { background: #C9B8D0; color: #fff; } .sbb.r { background: #9C7479; color: #fff; }
+  .sbb.g { border: 1px solid #C9C4C0; color: #666766; } .sbb.p { background: #5F5C59; color: #fff; } .sbb.r { background: #9C7479; color: #fff; }
 </style>

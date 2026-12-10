@@ -30,8 +30,8 @@ export function payPeriod(dateISO, startDay = 15) {
   if (d < startDay) { sm -= 1; if (sm === 0) { sm = 12; sy -= 1; } }
   let ey = sy, em = sm + 1; if (em === 13) { em = 1; ey += 1; }
   const pad = n => String(n).padStart(2, '0');
-  const endDay = startDay - 1 || 28;
-  return { start: `${sy}-${pad(sm)}-${pad(startDay)}`, end: `${ey}-${pad(em)}-${pad(endDay)}`, key: `${sy}-${pad(sm)}` };
+  const next = Date.UTC(ey, em - 1, startDay) - 86400000;   // the day before the next start
+  return { start: `${sy}-${pad(sm)}-${pad(startDay)}`, end: new Date(next).toISOString().slice(0, 10), key: `${sy}-${pad(sm)}` };
 }
 
 // Search: accent-insensitive unless the query itself has accents.

@@ -23,6 +23,7 @@
   let v = $state(null);                 // the visit being entered
   let mode = $state('new');             // new | draft | logged
   let stored = $state(false), savedAt = $state(null), touched = false;
+  let substantive = !!visitId;          // a new visit is kept only once something other than the rating is entered
   let dialog = $state(null), sheet = $state(null);
   let locQ = $state(''), empQ = $state(''), locOpen = $state(false), empOpen = $state(false);
   let pos = $state(null), feeText = $state(''), tipText = $state(''), headH = $state(130);
@@ -50,10 +51,10 @@
 
   // ---------- saving on every change
   let timer = null;
-  function change(patch) { Object.assign(v, patch); touched = true; clearTimeout(timer); timer = setTimeout(persist, 350); }
+  function change(patch) { Object.assign(v, patch); touched = true; if (Object.keys(patch).some(k => k !== 'rating')) substantive = true; clearTimeout(timer); timer = setTimeout(persist, 350); }
   async function persist() {
     timer = null;
-    if (!v || committing || (mode === 'new' && !touched)) return;
+    if (!v || committing || (mode === 'new' && (!touched || !substantive))) return;
     const rec = await saveVisit(v);
     if (mode === 'new') mode = 'draft';
     stored = true; savedAt = rec.updatedAt;
@@ -125,6 +126,20 @@
   };
 
   // ---------- rating
+  // Only a tap or a sideways drag sets the rating; a vertical swipe that starts on the slider scrolls the page.
+  let drag = null;
+  function rDown(e) { drag = { x: e.clientX, y: e.clientY, on: false }; }
+  function rMove(e) {
+    if (!drag) return;
+    if (e.pointerType === 'mouse' && !e.buttons) { drag = null; return; }
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
+      if (Math.abs(dx) > 6) { drag.on = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} }
+    }
+    if (drag.on) rate(e);
+  }
+  function rUp(e) { if (drag && (drag.on || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8)) rate(e); drag = null; }
   function rate(e) {
     const r = e.currentTarget.getBoundingClientRect();
     change({ rating: Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100) / 10 });
@@ -135,7 +150,7 @@
     await flush();
     if (mode === 'draft' && touched && !visitId) {
       dialog = { q: 'Keep this as a draft?', s: `Saved as ${dayLabel(v.date)}${v.start ? ' · ' + v.start : ''}. You'll find it under Incomplete › Drafts.`,
-        buttons: [{ label: 'save as draft', kind: 'p', act: () => { dialog = null; done(); } }, { label: 'discard', kind: 'r', act: async () => { await discardDrafts([v.id]); dialog = null; done(); } }] };
+        buttons: [{ label: 'save as draft', kind: 'p', act: () => { dialog = null; done({ draft: true }); } }, { label: 'discard', kind: 'r', act: async () => { await discardDrafts([v.id]); dialog = null; done(); } }] };
       return;
     }
     done();
@@ -172,7 +187,7 @@
     Object.assign(v, rec); mode = 'logged';
     D = await load();
     if (next) { onLogged?.(rec, { next: true, date: rec.date }); return; }
-    onClose({ logged: rec.id });
+    onClose({ logged: rec.id, vis: rec.vis });
   }
   async function continueDraft(d) {
     continueOffer = null; clearTimeout(timer); timer = null;
@@ -194,7 +209,7 @@
     <div class="hr">
       <button class="back" aria-label="Back" onclick={back}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#BDB3C4" stroke-width="1.2"/></svg></button>
       <div class="hs">
-        <span class="st">{mode === 'logged' ? 'LOGGED' : mode === 'draft' ? 'DRAFT' : ''}{savedAt && mode !== 'new' ? ` · saved ${hm(savedAt)}` : ''}</span>
+        <span class="st">{mode === 'logged' ? 'LOGGED' : mode === 'draft' ? 'DRAFT' : prefill.loggedVis ? `VIS ${visShort(prefill.loggedVis)} LOGGED · NEXT` : ''}{savedAt && mode !== 'new' ? ` · saved ${hm(savedAt)}` : ''}</span>
         {#if mode === 'logged'}<button class="logb ok" onclick={() => done({ view: v.id })}>done</button>
         {:else}<button class="logb" class:ok={canLog(v)} onclick={() => tryLog(false)}>log</button>{/if}
       </div>
@@ -208,8 +223,8 @@
   {#if continueOffer}
     {@const cl = D.locMap.get(continueOffer.locationId)}{@const ce = D.empMap.get(continueOffer.employeeId)}
     <div class="cont">
-      <div class="q">Continue the {continueOffer.start || shortDay(continueOffer.date)} visit{#if cl} at <span class="locc">{locName(cl)}</span>{/if}?</div>
-      <div class="s">Draft{#if ce} with <span class="empc">{empName(ce)}</span>{/if}{#if missingEssentials(continueOffer).length} · {missingWords(continueOffer)} missing{/if}</div>
+      <div class="q">Continue the {continueOffer.start || shortDay(continueOffer.date)} visit{#if cl}{' at '}<span class="locc">{locName(cl)}</span>{/if}?</div>
+      <div class="s">Draft{#if ce}{' with '}<span class="empc">{empName(ce)}</span>{/if}{#if missingEssentials(continueOffer).length}{` · ${missingWords(continueOffer)} missing`}{/if}</div>
       <div class="bs"><button class="b p" onclick={() => continueDraft(continueOffer)}>continue it</button><button class="b g" onclick={() => (continueOffer = null)}>start a new visit</button></div>
     </div>
   {/if}
@@ -332,7 +347,7 @@
       <button class="big rv" class:set={v.rating != null} onclick={() => change({ rating: null })}>{fmt1(v.rating)}</button>
     </div>
     <div class="track" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="10" aria-valuenow={v.rating ?? 0}
-      onpointerdown={e => { e.currentTarget.setPointerCapture(e.pointerId); rate(e); }} onpointermove={e => e.buttons && rate(e)}>
+      onpointerdown={rDown} onpointermove={rMove} onpointerup={rUp} onpointercancel={() => (drag = null)}>
       <div class="bar"></div>{#if v.rating != null}<div class="thumb" style="left:{v.rating * 10}%"></div>{/if}
     </div>
     {#if v.rating == null}<div class="st center">not rated</div>{/if}
@@ -391,7 +406,7 @@
   .locc { color: #9C7479; } .empc { color: #6E7D4C; }
   .bs { display: flex; gap: 8px; margin-top: 10px; }
   .b { height: 38px; border-radius: 999px; font-size: 14px; font-weight: 300; padding: 0 16px; }
-  .b.p { background: #C9B8D0; color: #fff; } .b.g { background: #fff; border: 1px solid #D5D1CE; color: #666766; }
+  .b.p { background: #5F5C59; color: #fff; } .b.g { background: #fff; border: 1px solid #D5D1CE; color: #666766; }
 
   .when { padding: 16px; display: grid; grid-template-columns: 118px 72px 1fr; gap: 8px; }
   .when label { position: relative; display: block; }
@@ -483,7 +498,7 @@
   .rt { display: flex; align-items: center; justify-content: space-between; } .rating .t { color: #B9A86A; }
   .rec { font-size: 10px; color: #666766; white-space: nowrap; } .rec b { font-size: 22px; font-weight: 300; color: #A9A496; } .rec .st { font-size: 9px; }
   .rv { color: #C7C3B4; border-left: 1px dashed #E0DCC6; width: 72px; text-align: right; } .rv.set { color: #8FB79A; }
-  .track { position: relative; margin-top: 10px; height: 30px; touch-action: none; }
+  .track { position: relative; margin-top: 10px; height: 30px; touch-action: pan-y; }
   .bar { position: absolute; left: 0; right: 0; top: 8px; height: 14px; border-radius: 999px; background: linear-gradient(90deg, #E3B9C1, #E9E4DA 35%, #D2E5D0 65%, #AEDAB9); opacity: 0.55; }
   .thumb { position: absolute; top: 3px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
   .center { text-align: center; margin-top: 2px; }

@@ -4,7 +4,8 @@
   --text: #161813; --text2: #666766; --muted: #918E8B;
   --emp: #F5F5EC; --emp1: #DBDFD8; --emp2: #E9EADD; --emp-pill: #B7C49C; --emp-ink: #5E7350;
   --loc: #F2EDED; --loc1: #DDD7D8; --loc2: #E8DDDE; --loc-pill: #C3A5AA; --loc-ink: #8E5A63;
-  --mauve: #C9B8D2; --mauve-ink: #8A6E9A;
+  --mauve: #C9B8D2; --mauve-ink: #8A6E9A;   /* New Visit only (§3d) */
+  --act: #5F5C59; --act-soft: #DDD8D4;      /* actions outside New Visit: greys */
   --warn: #A0603A;
   --font: 'Roboto Condensed', 'Roboto', system-ui, sans-serif;
   --m: 16px;
@@ -25,7 +26,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .card.paper { background: var(--paper); box-shadow: 0 6px 18px rgba(60, 40, 30, 0.08); }
 .card h2 { margin: 0 0 10px; font-weight: 400; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); }
 .big { font-size: 40px; font-weight: 300; line-height: 1; }
-.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--mauve); color: #fff; font-size: 17px; }
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--act); color: #fff; font-size: 17px; }
 .pill.ghost { background: transparent; color: var(--text2); border: 1px solid var(--line); }
 .pill.dark { background: var(--text2); }
 .pill:disabled { opacity: 0.45; }

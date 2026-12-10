@@ -74,6 +74,8 @@ export const DEFAULT_SETTINGS = {
   optionalDays: 30,         // a logged visit without codes stays on the Incomplete page this long
   continueHours: 4,         // New Visit offers to continue a draft this close in time
   sharedCodes: [],          // codes counted in both systems (ticked together); set from the data, never in code
+  cCodes: [],               // codes counted in a pay cycle's C total with CA and CH; set from the data, never in code
+  logsGapDays: 4,           // Logs: days between two visits from which a gap pill is shown
   darkMode: false,
 };
 

@@ -7,7 +7,7 @@
   import NewVisit from './ui/NewVisit.svelte';
   import VisitView from './ui/VisitView.svelte';
   import Incomplete from './ui/Incomplete.svelte';
-  import LogsList from './ui/LogsList.svelte';
+  import Logs from './ui/Logs.svelte';
   import { load as loadStore } from './ui/store.svelte.js';
   import { hasPin, lockDue, markActive, clearActive } from './ui/pin.js';
   import { db, currentSettings, askPersistence } from './data/db.js';
@@ -23,8 +23,17 @@
   function replace(p) { stack = [...stack.slice(0, -1), { ...p, key: ++seq }]; }
   function pop() { if (stack.length) history.back(); }      // the popstate handler removes the page
   async function openPage(p) { await loadStore(); push(p); }
+  // Leave every page and show a tab (one history step back for the whole stack)
+  function toTab(t) {
+    tab = t;
+    if (stack.length) { const n = stack.length; stack = []; ignorePop++; history.go(-n); }
+    version++;
+  }
+  let logFlash = $state(null);     // { id, vis } of the visit just logged, shown on Logs
   function afterVisit(r) {
     if (!r) return pop();
+    if (r.draft) return toTab('home');
+    if (r.logged) { logFlash = { id: r.logged, vis: r.vis }; return toTab('logs'); }
     const id = r.logged || r.view || r.open;
     if (id) {
       const below = stack[stack.length - 2];
@@ -70,7 +79,7 @@
   {:else if page?.name === 'new' || page?.name === 'edit'}
     {#key page.key}
       <NewVisit visitId={page.id || null} prefill={page.prefill || {}} onClose={afterVisit}
-        onLogged={(rec, o) => replace({ name: 'new', prefill: { date: o.date, next: true } })} />
+        onLogged={(rec, o) => replace({ name: 'new', prefill: { date: o.date, next: true, loggedVis: rec.vis } })} />
     {/key}
   {:else if page?.name === 'view'}
     {#key page.key}<VisitView visitId={page.id} onBack={pop} onEdit={id => openPage({ name: 'edit', id })} />{/key}
@@ -78,12 +87,12 @@
     {#key page.key}<Incomplete onBack={pop} onOpen={id => openPage({ name: 'edit', id })} />{/key}
   {:else}
     {#if tab === 'home'}<Home onSettings={() => push({ name: 'settings' })} {version} onFinish={id => openPage({ name: 'edit', id })} onIncomplete={() => openPage({ name: 'incomplete' })} />
-    {:else if tab === 'logs'}{#key version}{#await loadStore() then _}<LogsList onOpen={id => openPage({ name: 'view', id })} onIncomplete={() => openPage({ name: 'incomplete' })} />{/await}{/key}
+    {:else if tab === 'logs'}{#key version}{#await loadStore() then _}<Logs onOpen={id => openPage({ name: 'view', id })} onIncomplete={() => openPage({ name: 'incomplete' })} highlight={logFlash?.id} logged={logFlash?.vis} onShown={() => (logFlash = null)} />{/await}{/key}
     {:else}
       <div class="page"><div class="head"><h1>{tab}</h1><span></span></div>
         <div class="card placeholder">{tab === 'insights' ? 'stage 4' : 'stage 3'}</div></div>
     {/if}
-    <BottomBar {tab} onTab={t => (tab = t)} onPlus={() => openPage({ name: 'new' })} />
+    <BottomBar {tab} onTab={t => { logFlash = null; tab = t; }} onPlus={() => openPage({ name: 'new' })} />
   {/if}
   {#if needRefresh.v}
     <div class="update"><span>A new version of TraQ is ready.</span><button class="pill" onclick={() => updateSW?.(true)}>Update</button></div>

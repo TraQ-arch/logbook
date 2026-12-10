@@ -19,7 +19,7 @@
   .s { font-size: 12px; color: #666766; margin-top: 4px; line-height: 1.35; }
   .bs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .b { height: 38px; border-radius: 999px; font-size: 14px; font-weight: 300; padding: 0 16px; }
-  .p { background: #C9B8D0; color: #fff; }
+  .p { background: #5F5C59; color: #fff; }
   .g { background: #fff; border: 1px solid #D5D1CE; color: #666766; }
   .r { background: #fff; border: 1px solid #C9A2A8; color: #8E5A63; }
   .rf { background: #9C7479; color: #fff; }

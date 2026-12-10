@@ -1,20 +1,38 @@
 <script>
+  // Bottom bar (APP ARCHITECTURE 03, UI_UX_GUIDELINES §3d): a capsule of four tabs, icons only;
+  // the active tab opens into a pill with icon and title. The round + sits on the right, outside the capsule.
   let { tab, onTab, onPlus } = $props();
-  const left = [['home', 'Home'], ['explore', 'Explore']], right = [['logs', 'Logs'], ['insights', 'Insights']];
+  const tabs = [
+    ['home', 'Home', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'],
+    ['explore', 'Explore', null],
+    ['logs', 'Logs', 'M5 6h14M5 12h14M5 18h9'],
+    ['insights', 'Insights', 'M5 19v-6M10 19V8M15 19v-4M20 19V5'],
+  ];
 </script>
 
-<nav>
-  {#each left as [k, label]}<button class:on={tab === k} onclick={() => onTab(k)}><i></i>{label}</button>{/each}
-  <button class="plus" aria-label="New visit" onclick={onPlus}>+</button>
-  {#each right as [k, label]}<button class:on={tab === k} onclick={() => onTab(k)}><i></i>{label}</button>{/each}
-</nav>
+<div class="bar">
+  <nav aria-label="Tabs">
+    {#each tabs as [k, label, d]}
+      <button class:on={tab === k} aria-label={label} aria-current={tab === k ? 'page' : undefined} onclick={() => onTab(k)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          {#if d}<path {d} />{:else}<circle cx="12" cy="12" r="8.5" /><path d="m15.5 8.5-2 5-5 2 2-5z" />{/if}
+        </svg>
+        {#if tab === k}<span>{label}</span>{/if}
+      </button>
+    {/each}
+  </nav>
+  <button class="plus" aria-label="New visit" onclick={onPlus}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16" /></svg></button>
+</div>
 
 <style>
-  nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + var(--safe-b)); height: 66px; border-radius: 33px; display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center;
-    background: rgba(248, 246, 244, 0.72); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 8px 28px rgba(60, 40, 30, 0.12); z-index: 20; }
-  button { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); height: 100%; }
-  button.on { color: var(--text); }
-  i { width: 10px; height: 10px; border-radius: 50%; border: 1.3px solid currentColor; margin-top: 16px; }
-  button.on i { background: currentColor; }
-  .plus { width: 58px; height: 58px; border-radius: 50%; background: var(--mauve); color: #fff; font-size: 34px; font-weight: 300; justify-content: center; margin: -14px auto 0; letter-spacing: 0; box-shadow: 0 6px 16px rgba(120, 90, 140, 0.25); }
+  .bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + var(--safe-b)); height: 62px; display: flex; align-items: center; gap: 10px; z-index: 20; }
+  nav { flex: 1; height: 62px; border-radius: 31px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
+    background: rgba(248, 246, 244, 0.74); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 8px 28px rgba(60, 40, 30, 0.12); }
+  nav button { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 24px; transition: background 0.15s; }
+  nav button.on { width: auto; height: 44px; padding: 0 16px 0 13px; background: #DDD8D4; }
+  svg { fill: none; stroke: var(--text2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .on svg { stroke: var(--text); }
+  nav span { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
+  .plus { width: 62px; height: 62px; flex: none; border-radius: 50%; background: #4A4744; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16); }
+  .plus svg { stroke: #fff; stroke-width: 1.8; }
 </style>

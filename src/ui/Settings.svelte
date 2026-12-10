@@ -19,11 +19,19 @@
     settings = await saveSettings({ sharedCodes: cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c] }, 'Codes in both systems');
     onChanged?.();
   }
+  let bonusCodes = $state([]);
+  async function toggleC(c) {
+    const cur = settings.cCodes || [];
+    settings = await saveSettings({ cCodes: cur.includes(c) ? cur.filter(x => x !== c) : [...cur, c] }, 'Codes counted in C');
+    onChanged?.();
+  }
 
   async function refresh() {
     info = { counts: await counts(), lastBackupAt: await getMeta('lastBackupAt'), importedAt: await getMeta('importedAt'), report: await getMeta('importReport') };
     settings = await currentSettings();
     candidates = sharedCandidates(await db.rules.toArray()).filter(x => x.level !== settings.scoring.exclusiveLevel && x.level !== settings.scoring.bonusLevel);
+    const rules = await db.rules.toArray();
+    bonusCodes = [...new Set(rules.filter(r => r.level === settings.scoring.bonusLevel).flatMap(r => r.codes))];
     try { persisted = await navigator.storage?.persisted?.(); } catch { persisted = null; }
     summary = info.counts.visits ? engineSummary(await loadAll()) : null;
   }
@@ -142,6 +150,14 @@
         <h2>Codes counted in both systems</h2>
         <p class="tiny muted">Ticked together on New Visit, shown in the middle of the grid.</p>
         <div class="btns">{#each candidates as x}<button class="pill" class:ghost={!(settings.sharedCodes || []).includes(x.code)} onclick={() => toggleShared(x.code)}>{x.code}</button>{/each}</div>
+      </div>
+    {/if}
+
+    {#if bonusCodes.length}
+      <div class="card">
+        <h2>Codes counted in C</h2>
+        <p class="tiny muted">Counted with CA and CH in each pay cycle of Logs.</p>
+        <div class="btns">{#each bonusCodes as c}<button class="pill" class:ghost={!(settings.cCodes || []).includes(c)} onclick={() => toggleC(c)}>{c}</button>{/each}</div>
       </div>
     {/if}
 

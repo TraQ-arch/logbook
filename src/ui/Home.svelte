@@ -4,6 +4,9 @@
   import { payPeriod, todayISO, formatK } from '../engine/everyday.js';
   import { load as loadStore, empName, locName } from './store.svelte.js';
   import { dueDrafts, incompleteSection, missingOf, visitTime } from '../engine/visit.js';
+  import { discardDrafts } from '../data/visits.js';
+  import { esc } from './colors.js';
+  import Dialog from './Dialog.svelte';
   let { onSettings, version, onFinish, onIncomplete } = $props();
 
   let state = $state(null);
@@ -37,6 +40,17 @@
     await setMeta('proposals', all.map(x => (x.locationId === p.locationId && x.type === p.type ? { ...x, dismissed: true, answer: yes ? 'yes' : 'not now' } : x)));
     load();
   }
+  // Hold an open-visit card to discard that draft (with a confirmation)
+  let dialog = $state(null), pressT = null;
+  let at = null;
+  const hold = (e, o) => { if (e.target.closest('button')) return; at = { x: e.clientX, y: e.clientY }; pressT = setTimeout(() => { pressT = null; navigator.vibrate?.(10); askDiscard(o); }, 500); };
+  const moved = e => { if (pressT && at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) letGo(); };
+  const letGo = () => { if (pressT) { clearTimeout(pressT); pressT = null; } };
+  function askDiscard(o) {
+    const who = [o.l && `<span class="loc">${esc(locName(o.l))}</span>`, o.e && `<span class="emp">${esc(empName(o.e))}</span>`].filter(Boolean).join(' · ');
+    dialog = { q: 'Discard this draft?', s: `${o.v.date === state.today ? 'Today' : dateLabel(o.v.date)}${o.v.start ? ' ' + o.v.start : ''}${who ? ' · ' + who : ''}. This can't be undone.`,
+      buttons: [{ label: 'discard', kind: 'rf', act: async () => { await discardDrafts([o.v.id]); dialog = null; load(); } }, { label: 'keep', kind: 'g', act: () => (dialog = null) }] };
+  }
   const dateLabel = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
 
@@ -44,7 +58,7 @@
   <div class="head"><h1>Home</h1><span class="sec">{state ? dateLabel(state.today) : ''} <button class="gear" aria-label="Settings" onclick={onSettings}>⚙</button></span></div>
   {#if state}
     {#each state.open.slice(0, 2) as o}
-      <div class="open">
+      <div class="open" role="group" aria-label="Open visit" onpointerdown={e => hold(e, o)} onpointermove={moved} onpointerup={letGo} onpointerleave={letGo} onpointercancel={letGo} oncontextmenu={e => e.preventDefault()}>
         <div class="ot"><span class="ok">OPEN VISIT</span><span class="om">started {o.v.start} · {o.mins < 60 ? o.mins + ' min' : Math.floor(o.mins / 60) + ' h ' + (o.mins % 60) + ' min'} ago</span></div>
         <div class="ow"><span class="owd">{o.v.date === state.today ? 'Today' : dateLabel(o.v.date)} {o.v.start}</span>{#if o.v.duration}<span class="od">{o.v.duration}p</span>{/if}</div>
         <div class="op">{#if o.l}<span class="lp">{locName(o.l)}</span>{/if}{#if o.e}<span class="ep">{empName(o.e)}</span>{/if}</div>
@@ -81,21 +95,22 @@
     <div class="card placeholder">Rhythm · budget · stage 4</div>
   {/if}
 </div>
+{#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
   .gear { font-size: 18px; margin-left: 10px; width: 36px; height: 36px; color: var(--text2); }
   .head { align-items: center; }
   .notice { display: flex; justify-content: space-between; align-items: center; background: var(--paper); border-radius: 14px; padding: 4px 4px 4px 14px; margin-bottom: 10px; }
   .notice button { width: 40px; height: 40px; color: var(--muted); }
-  .open { margin-top: 14px; background: #FBFAF8; border-radius: 18px; padding: 14px 14px 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+  .open { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; margin-top: 14px; background: #FBFAF8; border-radius: 18px; padding: 14px 14px 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
   .ot, .of { display: flex; justify-content: space-between; align-items: center; }
-  .ok { font-size: 10px; letter-spacing: 0.08em; color: #8E6E9C; } .om { font-size: 10px; color: #666766; } .of .om { font-size: 11px; }
+  .ok { font-size: 10px; letter-spacing: 0.08em; color: #5F5C59; } .om { font-size: 10px; color: #666766; } .of .om { font-size: 11px; }
   .ow { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .owd { font-size: 26px; font-weight: 300; color: #3E3C3A; } .od { font-size: 12px; color: #666766; }
   .op { display: flex; gap: 6px; margin-top: 8px; }
   .lp, .ep { height: 28px; border-radius: 999px; color: #fff; font-size: 15px; font-weight: 300; display: inline-flex; align-items: center; padding: 0 14px; }
   .lp { background: #C2A8AB; } .ep { background: #B9C49C; }
   .of { margin-top: 12px; }
-  .fin { height: 36px; border-radius: 999px; background: #C9B8D0; color: #fff; font-size: 15px; font-weight: 300; padding: 0 20px; }
+  .fin { height: 36px; border-radius: 999px; background: #5F5C59; color: #fff; font-size: 15px; font-weight: 300; padding: 0 20px; }
   .pr { display: inline-flex; align-items: center; gap: 8px; }
   .inc { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: #E5E0DD; font-size: 11px; color: #5F5C59; }
   .pulse { display: flex; justify-content: space-between; margin: 18px 0 12px; font-size: 15px; }
