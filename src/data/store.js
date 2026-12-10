@@ -29,15 +29,17 @@ export async function writeSeed(d, seed, { importDate, files }) {
 // ---------- Full backup (JSON): every table and setting, with the schema version
 export async function makeBackup(d) {
   const tables = {};
-  for (const t of DATA_TABLES) tables[t] = await d[t].toArray();
-  tables.meta = (await d.meta.toArray()).filter(m => !PRIVATE_META.includes(m.key));
+  await d.transaction('r', d.tables, async () => {
+    for (const t of DATA_TABLES) tables[t] = await d[t].toArray();
+    tables.meta = (await d.meta.toArray()).filter(m => !PRIVATE_META.includes(m.key));
+  });
   return { format: 'traq-backup', schema: SCHEMA_VERSION, app: APP_VERSION, createdAt: new Date().toISOString(), tables };
 }
 
 export function validateBackup(b) {
   if (!b || b.format !== 'traq-backup' || !b.tables) return 'This file is not a TraQ backup.';
   if (b.schema > SCHEMA_VERSION) return 'This backup comes from a newer version of TraQ. Update the app first.';
-  for (const t of ['visits', 'employees', 'locations', 'settings']) if (!Array.isArray(b.tables[t])) return `The backup has no ${t} table.`;
+  for (const t of DATA_TABLES) if (!Array.isArray(b.tables[t])) return `The backup has no ${t} table.`;
   return null;
 }
 

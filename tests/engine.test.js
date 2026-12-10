@@ -29,7 +29,8 @@ describe('code scores', () => {
     expect(scoreSystem(['a2', 'a2b'], A, S0.scoring).score).toBe(1.0);
     expect(scoreSystem(['a2', 'a3', 'a3b'], A, S0.scoring).score).toBe(2.8);          // L3 base 2 + 0.8
     expect(scoreSystem(['a3', 'a4', 'a4b', 'a5', 's6'], A, S0.scoring).score).toBe(6.2); // 4 + 0.6 + 0.6 + 1.0
-    expect(scoreSystem(['z', 'a4'], A, S0.scoring)).toMatchObject({ score: 0, conflict: true });
+    expect(scoreSystem(['z', 'a4'], A, S0.scoring)).toMatchObject({ score: 0, conflict: true, maxLevel: 4 });
+    expect(scoreSystem([], A, S0.scoring, true).score).toBeNull();
     expect(scoreSystem([], A, S0.scoring).score).toBeNull();
   });
   it('bonus is separate and capped; cap at 10; discretionary +0.5', () => {

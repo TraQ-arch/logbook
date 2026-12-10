@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS = {
   t0: 66000,
   slope: 37000,
   allowance: {},            // per kind group (non-base groups), ratchets down only; filled at import
-  eMedian: 7.34,            // frozen; replaced by the seed's exact median at import
+  eMedian: 7.34,            // frozen; set from the import pack (the seed's median)
   eCredit: 0.25,
   k: 60000,                 // money per Value point in the tip ledger
   fairPoint: 6,
@@ -55,7 +55,8 @@ export const DEFAULT_SETTINGS = {
 
   // Automatic rules
   ownGroupAt: 10,                                        // a kind sharing a group gets its own at N logged visits
-  refit: { months: 12, ratedVisits: 40 },
+  refit: { months: 12, ratedVisits: 40, minVisits: 10 },
+  allowanceEveryDays: 30,
   allowanceRule: { windowDays: 90, minVisits: 6, levelQuantile: 0.40, share: 0.5 },
 
   // Status and flags

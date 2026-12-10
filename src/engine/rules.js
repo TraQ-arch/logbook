@@ -40,14 +40,16 @@ export function ownGroupCheck(enriched, s) {
 
 // Suggested-rating refit: rating ~ a + ome·Ome + ohim·Ohim over rated visits, skipping visits where the
 // suggestion shown at save was accepted unchanged. Due every N months or M new rated visits.
-export function refitDue(enriched, s, lastRefit, today) {
-  if (!lastRefit) return false;
-  const rated = enriched.filter(v => has(v.rating) && v.date > lastRefit.date).length;
+// lastRefit: { date } of the last refit, or of the import when none has run yet.
+export function refitDue(enriched, shownById, s, lastRefit, today) {
+  if (!lastRefit?.date) return false;
+  const accepted = v => has(shownById.get(v.id)?.rec) && Math.abs(shownById.get(v.id).rec - v.rating) < 0.05;
+  const rated = enriched.filter(v => has(v.rating) && v.date >= lastRefit.date && !accepted(v) && !shownById.get(v.id)?.imported).length;
   return rated >= s.refit.ratedVisits || daysBetween(lastRefit.date, today) >= s.refit.months * 30.44;
 }
 export function refitRating(enriched, shownById, s) {
   const rows = enriched.filter(v => has(v.rating) && has(v.ome) && has(v.ohim) && !(has(shownById.get(v.id)?.rec) && Math.abs(shownById.get(v.id).rec - v.rating) < 0.05));
-  const c = rows.length >= 10 ? leastSquares(rows.map(v => [1, v.ome, v.ohim]), rows.map(v => v.rating)) : null;
+  const c = rows.length >= s.refit.minVisits ? leastSquares(rows.map(v => [1, v.ome, v.ohim]), rows.map(v => v.rating)) : null;
   if (!c) return null;
   const rating = { ...s.rating, a: +c[0].toFixed(2), ome: +c[1].toFixed(2), ohim: +c[2].toFixed(2) };
   return { patch: { rating }, message: 'Suggested rating recalibrated', n: rows.length };

@@ -6,6 +6,7 @@ import { openDb, currentSettings, saveSettings, counts } from '../src/data/db.js
 import { buildSeed } from '../src/data/seedImport.js';
 import { writeSeed, makeBackup, restoreBackup, makeExcel, validateBackup } from '../src/data/store.js';
 import { computeAll } from '../src/engine/compute.js';
+import { runAutomaticRules } from '../src/data/auto.js';
 
 const sheets = {
   Visits: [
@@ -71,6 +72,8 @@ describe('database, backup, restore', () => {
     expect(validateBackup({ format: 'x' })).toMatch(/not a TraQ backup/);
     expect(validateBackup({ ...b, schema: 99 })).toMatch(/newer/);
 
+    expect(await runAutomaticRules(d)).toEqual([]);
+    expect(await d.meta.get('autoRanOn')).toBeTruthy();
     const buf = await makeExcel(d, (data, opts) => writeXlsxFile(data, { ...opts, buffer: true }));
     expect(buf.length).toBeGreaterThan(1000);
   });

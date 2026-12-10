@@ -19,6 +19,7 @@
       today, period, empty: !visits.length,
       spent: inPeriod.reduce((n, v) => n + (v.fee || 0) + (v.tip || 0), 0), count: inPeriod.length,
       backup: await backupDue(db, s.backupReminderDays),
+      notices: ((await getMeta('notices')) || []).filter(n => !n.seen),
       proposals: proposals.filter(p => !p.dismissed).map(p => ({ ...p, loc: locs.get(p.locationId) })),
     };
   }
@@ -49,6 +50,9 @@
         <button class="pill" onclick={onSettings}>Back up</button>
       </div>
     {/if}
+    {#each state.notices as n}
+      <div class="notice sec small"><span>{n.text}</span><button onclick={async () => { await setMeta('notices', ((await getMeta('notices')) || []).map(x => (x.text === n.text && x.at === n.at ? { ...x, seen: true } : x))); load(); }}>✕</button></div>
+    {/each}
     {#each state.proposals as p}
       <div class="card paper stack">
         <h2>Prefix</h2>
@@ -66,5 +70,7 @@
 <style>
   .gear { font-size: 18px; margin-left: 10px; width: 36px; height: 36px; color: var(--text2); }
   .head { align-items: center; }
+  .notice { display: flex; justify-content: space-between; align-items: center; background: var(--paper); border-radius: 14px; padding: 4px 4px 4px 14px; margin-bottom: 10px; }
+  .notice button { width: 40px; height: 40px; color: var(--muted); }
   .pulse { display: flex; justify-content: space-between; margin: 18px 0 12px; font-size: 15px; }
 </style>

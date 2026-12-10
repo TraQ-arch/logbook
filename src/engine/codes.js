@@ -14,10 +14,10 @@ export const systemsOf = rules => [...new Set(rules.map(r => r.system))];
 export function scoreSystem(codes, levels, sc, plus = false) {
   const unknown = [], seen = [];
   for (const c of codes || []) { if (!levels.has(c)) unknown.push(c); else if (!seen.includes(c)) seen.push(c); }
-  if (!seen.length) return { score: plus ? round1(Math.min(sc.cap, sc.discretionary)) : null, bonus: 0, maxLevel: 0, unknown, conflict: false };
+  if (!seen.length) return { score: null, bonus: 0, maxLevel: 0, unknown, conflict: false };
   const by = l => seen.filter(c => levels.get(c) === l).length;
   const maxLevel = Math.max(...seen.map(c => levels.get(c)));
-  if (by(sc.exclusiveLevel)) return { score: 0, bonus: 0, maxLevel: sc.exclusiveLevel, unknown, conflict: seen.length > 1 };
+  if (by(sc.exclusiveLevel)) return { score: 0, bonus: 0, maxLevel, unknown, conflict: seen.length > 1 };
   let base = 0;
   if (by(4)) base = sc.l4Base + sc.l4Extra * (by(4) - 1);
   else if (by(3)) base = sc.l3Base + sc.l3Extra * (by(3) - 1);

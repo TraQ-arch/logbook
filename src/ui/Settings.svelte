@@ -47,7 +47,11 @@
   }
   async function doRestore() {
     busy = true;
-    try { await restoreBackup(db, restoreObj.b); msg = `Restored from ${restoreObj.name}.`; restoreObj = null; restoreText = ''; }
+    try {
+      if (info.counts.visits) {   // safety copy of what is about to be replaced
+        await shareOrDownload([new File([JSON.stringify(await makeBackup(db))], `TraQ_before_restore_${stamp()}.json`, { type: 'application/json' })], 'TraQ safety copy');
+      }
+      await restoreBackup(db, restoreObj.b); msg = `Restored from ${restoreObj.name}.`; restoreObj = null; restoreText = ''; }
     catch (e) { restoreErr = e.message || String(e); }
     busy = false; refresh(); onChanged?.();
   }
@@ -99,7 +103,7 @@
       {#if restoreErr}<p class="warn small">{restoreErr}</p>{/if}
       {#if restoreObj}
         <div class="stack">
-          <p class="small">{restoreObj.name}: {restoreObj.b.tables.visits.length} visits, saved {when(restoreObj.b.createdAt)}. Restoring replaces everything on this phone (your PIN stays). Type RESTORE.</p>
+          <p class="small">{restoreObj.name}: {restoreObj.b.tables.visits.length} visits, saved {when(restoreObj.b.createdAt)}. Restoring replaces everything on this phone (your PIN stays); a safety copy of the current data is saved first. Type RESTORE.</p>
           <input class="txt" bind:value={restoreText} autocapitalize="characters" />
           <button class="pill dark" disabled={busy || restoreText !== 'RESTORE'} onclick={doRestore}>Restore</button>
         </div>

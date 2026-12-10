@@ -108,14 +108,14 @@ function parseLine(seg, out) {
   // ngách written as "82/2" inside ngõ 82 → 2
   if (out.ngach.includes('/') && out.ngo && out.ngach.split('/')[0] === out.ngo) out.ngach = out.ngach.split('/')[1];
   if (!s) return;
-  // Street type, at most one prefix (keeps names such as "Đường Thành" intact)
+  // Street type, at most one prefix (keeps street names that begin with "Đường" intact)
   let type = '';
   if ((m = s.match(/^(p\.|phố|pho)\s+/i))) { type = 'phố'; s = s.slice(m[0].length); }
   else if ((m = s.match(/^(đ\.|đường|duong)\s+/i))) { type = 'đường'; s = s.slice(m[0].length); }
   if (!out.street) { out.street = clean(s); out.streetType = type; }
 }
 
-// Formatted preview in the seed's style: "Số 79, phố Phúc Tân, phường Hồng Hà, Hà Nội"
+// Formatted preview in the seed's style: "Số 12, phố Hàng Gai, phường Hoàn Kiếm, Hà Nội"
 function formatAddress(a) {
   const bits = [];
   if (a.house) bits.push('Số ' + a.house);

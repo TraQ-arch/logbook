@@ -6,6 +6,7 @@
   import Settings from './ui/Settings.svelte';
   import { hasPin, lockDue, markActive, clearActive } from './ui/pin.js';
   import { db, currentSettings, askPersistence } from './data/db.js';
+  import { runAutomaticRules } from './data/auto.js';
   let { updateSW = null, needRefresh = { v: false } } = $props();
 
   let phase = $state('loading');     // loading | setpin | locked | app
@@ -15,7 +16,7 @@
   onMount(async () => {
     relockHours = (await currentSettings()).relockHours;
     phase = !(await hasPin()) ? 'setpin' : lockDue(relockHours) ? 'locked' : 'app';
-    if (phase === 'app') markActive();
+    if (phase === 'app') { markActive(); runAutomaticRules().then(n => { if (n.length) version++; }).catch(() => {}); }
     const app = document.getElementById('app');
     const onVis = () => {
       if (document.hidden) { app.classList.add('veiled'); if (phase === 'app') markActive(); }
@@ -28,7 +29,7 @@
     window.addEventListener('pointerdown', poke, { passive: true });
   });
 
-  const unlocked = () => { markActive(); phase = 'app'; askPersistence(); };
+  const unlocked = () => { markActive(); phase = 'app'; askPersistence(); runAutomaticRules().then(n => { if (n.length) version++; }).catch(() => {}); };
   const lockNow = () => { clearActive(); page = null; phase = 'locked'; };
   async function erase() {
     await db.delete(); clearActive();
