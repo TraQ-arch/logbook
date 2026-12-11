@@ -77,6 +77,24 @@ export const DEFAULT_SETTINGS = {
   cCodes: [],               // codes counted in a pay cycle's C total with CA and CH; set from the data, never in code
   logsGapDays: 4,           // Logs: days between two visits from which a gap pill is shown
   darkMode: false,
+
+  // Label sets and Home recommendations (brief §5f). "Rated highly" = mean rating ≥ ratedHighly.
+  labels: {
+    ratedHighly: 7.0,
+    generosity: { minVisits: 2, lean: 0.90, fair: 1.10, generous: 1.25 },        // median tip ÷ fair tip
+    consistency: { minRated: 3, sigma: 1.0 },                                      // rating σ
+    retention: { freshDays: 60, driftRatio: 2, driftMinDays: 30, regularDays: 4, guiltyValue: 5.5, homeGap: 14 },
+    diversity: { starShare: 0.6, rotating: 0.5 },
+    staff: { minVisits: 4, minStaff: 2, anchorMin: 2, mvpMin: 2, wvpValue: 5.0, warnRating: 5.0, warnValue: 4.0, top: 3 },
+    feelGapMin: 3,
+    recs: {
+      top: 3,
+      bestValue: { minVisits: 2, last: 5, value: 5.5, rating: 6.0 },
+      overdue: { ratio: 1.5, minDays: 14, maxDays: 120, singleGap: 30 },
+      sweet: { minVisits: 2, codes: 3, levels: [5, 6] },
+      unvisited: { minDays: 14 },
+    },
+  },
 };
 
 export function mergeSettings(base, patch) {
