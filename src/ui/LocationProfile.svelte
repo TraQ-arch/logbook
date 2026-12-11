@@ -1,0 +1,182 @@
+<script>
+  // Location profile, display mode (mock-up 14; Olivier's Location Mock-ups_03 with his 10 Dec notes).
+  import { data, empName, averages } from './store.svelte.js';
+  import { locationProfile } from '../engine/labels.js';
+  import { todayISO } from '../engine/everyday.js';
+  import { incompleteLocation } from '../engine/completeness.js';
+  import { ICONS, contactsOf, contactHref, phoneText, ptone, k, signedK, mapsHref, longPress } from './profile.js';
+  import { fmt1 } from './colors.js';
+  import ScoreCard from './ScoreCard.svelte';
+  import VisitRow from './VisitRow.svelte';
+  let { id, onBack, onEdit, onOpenVisit, onOpenProfile } = $props();
+
+  const D = data(), S = D.settings, today = todayISO(S.timezone);
+  const l = D.locMap.get(id);
+  const P = l ? locationProfile(l, D.enriched, { settings: S, asOf: today, isRetired: x => !!D.empMap.get(x)?.retired }) : null;
+  const A = averages(D).location;
+  const st = P?.stats;
+  const C = l ? contactsOf(D.contacts, 'location', l.id) : null;
+  const via = l?.contactVia ? (l.contactVia.type === 'employee' ? { e: D.empMap.get(l.contactVia.id) } : { l: D.locMap.get(l.contactVia.id) }) : null;
+  const visits = st ? [...st.visits].reverse() : [];
+  const missing = l ? incompleteLocation(l, D.contacts) : [];
+  const map = l ? mapsHref(l) : null;
+  // Reference price: the 90-minute list price, else the last fee paid for 90 minutes (long press: the whole list)
+  const last90 = st?.visits.filter(v => v.duration === 90 && v.fee != null).pop()?.fee ?? null;
+  const ref = l?.prices?.[90] ?? last90;
+  let prices = $state(false);
+  // Address in the structured style: small grey prefixes (số, ngách, ngõ, phố) and the values
+  const addr = l ? [l.house && ['số', l.house], l.ngach && ['ngách', l.ngach], l.ngo && ['ngõ', l.ngo], l.street && [l.streetType || '', l.street], ...(l.places || []).map(p => ['', p]), l.ward && ['', l.ward], l.district && ['', l.district]].filter(Boolean) : [];
+  const up = (x, a) => x != null && a != null && x > a;
+  const W = P?.staff;
+  const nm = x => empName(D.empMap.get(x.id));
+  const sinceColour = st?.gapMean != null && st.since > st.gapMean ? '#AF8989' : '#8AB291';
+</script>
+
+{#if l && P}
+<div class="prof">
+  <div class="box b1">
+    <div class="top"><button aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#F4F1F1" stroke-width="1.4"/></svg></button>
+      <button aria-label="Edit" onclick={() => onEdit(l.id)}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l1-4 9-9 3 3-9 9-4 1zM12 19h7" fill="none" stroke="#F4F1F1" stroke-width="1.4"/></svg></button></div>
+    <div class="idl"><span>LOC</span><span>{l.id.replace(/^LOC-/, '')}</span>{#if missing.length}<span class="miss">missing: {missing.join(' · ')}</span>{/if}</div>
+    <div class="nm">
+      <span></span><span class="pre">{l.prefix || ''}</span>
+      {#if map}<a class="map" href={map} target="_blank" rel="noopener" aria-label="Open in Google Maps"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="#9C7479" stroke-width="1.4"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="#9C7479" stroke-width="1.4"/></svg></a>{:else}<span></span>{/if}
+      <span></span><span class="dn">{l.displayName}</span>
+      {#if l.fullName}<span></span><span class="fn">{l.fullName}</span>{/if}
+    </div>
+    <div class="ad">
+      <button class="price" use:longPress={() => (prices = !prices)} aria-label="Reference price, hold for the price list"><span class="pl">90P</span><span class="pv">{ref != null ? k(ref) + 'k' : '–'}</span></button>
+      <span class="addr copy">{#each addr as [p, x], i}{#if p}<small>{p}</small>{' '}{/if}{#if p}<b>{x}</b>{:else}{x}{/if}{i < addr.length - 1 ? ', ' : ''}{/each}{#if !addr.length && l.addressText}{l.addressText}{/if}</span>
+      <span class="kc"><span class="kd">{l.kind || ''}</span><br /><span class="city">{l.city || ''}</span></span>
+    </div>
+    {#if prices}<div class="plist">{#each S.durations as d}<span><i>{d}p</i> {l.prices?.[d] != null ? k(l.prices[d]) + 'k' : '–'}</span>{/each}</div>{/if}
+    {#if l.notes}<div class="notes copy">{l.notes}</div>{/if}
+    <div class="contact">
+      <div class="cl">
+        <div class="icons">
+          {#each C.icons as c}<a class="ic" href={contactHref(c)} target="_blank" rel="noopener" aria-label={c.type === 'Zalo' ? 'Open Zalo profile' : c.type === 'Phone' ? 'Call' : 'Open Facebook profile'}><img src={ICONS.location[c.type]} alt="" /></a>{/each}
+          <button class="ic add" aria-label="Add contact" onclick={() => onEdit(l.id)}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#EFEAEA" stroke-width="1.6"/></svg></button>
+        </div>
+        {#if C.phone}<div class="ph"><span class="lb">Phone</span><span class="pn copy">{phoneText(C.phone.value)}</span></div>
+        {:else if via}<div class="ph"><span class="lb">Via</span><button class="via" class:empv={via.e} onclick={() => onOpenProfile(via.e ? { type: 'employee', id: via.e.id } : { type: 'location', id: via.l.id })}>{via.e ? empName(via.e) : via.l.displayName}</button></div>{/if}
+        {#if l.website}<div class="web copy">{l.website}</div>{/if}
+      </div>
+      <div class="pic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 3v16M3 11h16" stroke="#fff" stroke-width="1.6"/></svg></div>
+    </div>
+  </div>
+
+  <div class="box b2">
+    <div class="cards">
+      <ScoreCard label="Rating" pre={l.prefix || ''} x={st.ratingMean} xs={st.visits.map(v => v.rating)} family="location" kind="rating" up={up(st.ratingMean, A.rating)} />
+      <ScoreCard label="Value" pre={l.prefix || ''} x={st.valueMed} xs={st.visits.map(v => v.value)} family="location" kind="value" suffix="median" note={st.nValue ? `${st.fairCount} of ${st.nValue} at 6+` : ''} up={up(st.valueMed, A.value)} />
+    </div>
+    {#if P.generosity}
+      <div class="gen"><div class="gl"><div class="lb">Generosity</div><div class="gn" class:grey={!P.generosity.label}>{P.generosity.label || P.generosity.single}</div></div>
+        <div class="gt">{P.generosity.label ? P.generosity.text : 'One visit with a tip: its tag only.'}</div></div>
+    {/if}
+    {#if st.avgSpent != null}
+      <div class="spent"><span>AVG SPENT <b class="b20">{k(st.avgSpent)}k</b></span><span>FEE <b>{k(st.avgFee)}k</b> · TIP <b>{k(st.avgTip)}k</b></span><span>TIP vs fair <b>{signedK(st.tipVsFair)}</b></span></div>
+    {/if}
+    {#if W}
+      <div class="sth"><span>STAFF TO WATCH</span><i></i></div>
+      <div class="two">
+        {#if W.anchor}<div><div class="tl">THE ANCHOR</div><button class="who" onclick={() => onOpenProfile({ type: 'employee', id: W.anchor.id })}><span class="ci" style="background:{ptone('location', 'value', W.anchor.value)}">{fmt1(W.anchor.value)}</span><span><span class="en">{nm(W.anchor)}</span><br /><span class="sm">{W.anchor.n} of {st.n} visits · {Math.round(W.anchor.share * 100)}%</span></span></button></div>{/if}
+        {#if W.mvp}<div><div class="tl">MVP</div><button class="who" onclick={() => onOpenProfile({ type: 'employee', id: W.mvp.id })}><span class="ci" style="background:{ptone('location', 'value', W.mvp.value)}">{fmt1(W.mvp.value)}</span><span><span class="en">{nm(W.mvp)}</span><br /><span class="sm">value · {W.mvp.n} visits</span></span></button></div>{/if}
+        {#if W.wvp}<div><div class="tl">WVP</div><button class="who" onclick={() => onOpenProfile({ type: 'employee', id: W.wvp.id })}><span class="ci" style="background:{ptone('location', 'value', W.wvp.value)}">{fmt1(W.wvp.value)}</span><span><span class="en">{nm(W.wvp)}</span><br /><span class="sm">rated {fmt1(W.wvp.rating)} · value</span></span></button></div>{/if}
+        {#if W.warning}<div><div class="tl warn">WARNING</div><button class="who" onclick={() => onOpenProfile({ type: 'employee', id: W.warning.id })}><span class="ci" style="background:{ptone('location', 'rating', W.warning.rating)}">{fmt1(W.warning.rating)}</span><span><span class="en">{nm(W.warning)}</span><br /><span class="sm">rating · value {fmt1(W.warning.value)}</span></span></button></div>{/if}
+      </div>
+      {#if W.top.length}
+        <div class="tl" style="margin-top:14px">TOP PERFORMERS</div>
+        <div class="top3">
+          <button class="who first" onclick={() => onOpenProfile({ type: 'employee', id: W.top[0].id })}><span class="rk">1</span><span class="ci big" style="background:{ptone('location', 'rating', W.top[0].rating)}">{fmt1(W.top[0].rating)}</span>
+            <span class="lh"><span class="en">{nm(W.top[0])}</span><br /><span class="sm">value {fmt1(W.top[0].value)} · <span class="o">Ome {fmt1(W.top[0].ome)}</span> · <span class="h">Ohim {fmt1(W.top[0].ohim)}</span></span></span></button>
+          <div class="rest">{#each W.top.slice(1) as t, i}<button class="who" onclick={() => onOpenProfile({ type: 'employee', id: t.id })}><span class="rk">{i + 2}</span><span class="ci sm32" style="background:{ptone('location', 'rating', t.rating)}">{fmt1(t.rating)}</span><span class="en16">{nm(t)}</span></button>{/each}</div>
+        </div>
+      {/if}
+    {/if}
+  </div>
+
+  <div class="box b3">
+    {#if st.n}
+    <div class="cells">
+      <div><div class="pillh">CONSISTENCY</div>
+        <div class="cell">
+          <span class="circ" style="left:calc(50% - 20px);top:6px;background:{ptone('location', 'value', st.valueMax)}">{fmt1(st.valueMax)}</span>
+          <span class="circ" style="left:calc(50% - 48px);top:40px;background:{ptone('location', 'rating', st.ratingMin)}">{fmt1(st.ratingMin)}</span>
+          <span class="circ" style="left:calc(50% + 8px);top:40px;background:{ptone('location', 'rating', st.ratingMax)}">{fmt1(st.ratingMax)}</span>
+          <span class="circ" style="left:calc(50% - 20px);top:74px;background:{ptone('location', 'value', st.valueMin)}">{fmt1(st.valueMin)}</span>
+        </div>
+        <div class="foot">{#if P.consistency.sd != null}σ {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</div></div>
+      <div><div class="pillh">DIVERSITY</div>
+        <div class="cell"><span class="cap1">unique staff</span>
+          <span class="ring" style="left:4px;top:16px;background:#C2A8AB">{P.diversity.unique}</span>
+          <span class="ring" style="right:4px;top:56px;background:#55574F">{st.n}</span><span class="cap2">total visits</span></div>
+        <div class="foot">{P.diversity.label || '–'}</div></div>
+      <div><div class="pillh">RETENTION</div>
+        <div class="cell"><span class="cap1">days since last</span>
+          <span class="ring" style="left:4px;top:16px;background:{sinceColour}">{st.since}</span>
+          {#if st.gapMean != null}<span class="ring" style="right:4px;top:56px;background:#55574F">{Math.round(st.gapMean)}</span><span class="cap2">avg gap</span>{/if}</div>
+        <div class="foot">{P.retention}</div></div>
+    </div>
+    {/if}
+    <div class="vlh">VISIT LOG</div>
+    {#each visits as v (v.id)}
+      <VisitRow {v} raw={D.rawById.get(v.id) || {}} family="location" name={v.employeeId ? empName(D.empMap.get(v.employeeId)) : 'Unknown'} rules={D.rules} bonusLevel={S.scoring.bonusLevel}
+        avgRating={st.ratingMean} avgValue={st.valueMed} onOpen={onOpenVisit} />
+    {:else}<div class="none">No visit logged yet.</div>{/each}
+  </div>
+</div>
+{/if}
+
+<style>
+  .prof { min-height: 100vh; background: #F2EDED; padding: 24px 0 calc(110px + var(--safe-b)); color: #161813; }
+  .box { border-radius: 20px 20px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06); padding: 18px 16px 20px; position: relative; margin: 0 16px; }
+  .b1 { background: #DDD7D8; padding-bottom: 30px; } .b2 { background: #E8DDDE; margin-top: -14px; } .b3 { background: #F4EDED; margin-top: -6px; border-radius: 20px; }
+  .top { display: flex; justify-content: space-between; } .top button { width: 44px; height: 44px; display: flex; align-items: center; } .top button:last-child { justify-content: flex-end; }
+  .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #666766; }
+  .idl { display: grid; grid-template-columns: 76px auto 1fr; column-gap: 10px; border-bottom: 1px solid #EAE5E5; padding-bottom: 4px; font-size: 10px; color: #666766; letter-spacing: 0.05em; }
+  .idl span:first-child { text-align: right; } .miss { text-align: right; color: #A0603A; letter-spacing: 0; }
+  .nm { display: grid; grid-template-columns: 76px 1fr 44px; column-gap: 10px; margin-top: 8px; align-items: end; }
+  .pre { font-size: 20px; font-weight: 300; line-height: 1; } .dn { grid-column: 2 / 4; font-size: 50px; line-height: 1.05; overflow-wrap: anywhere; }
+  .fn { grid-column: 2 / 4; font-size: 13px; color: #F4F1F1; margin-top: 4px; font-weight: 300; }
+  .map { width: 44px; height: 44px; border-radius: 50%; background: #EFEAEA; display: flex; align-items: center; justify-content: center; }
+  .ad { display: grid; grid-template-columns: 76px 1fr auto; column-gap: 10px; align-items: center; margin-top: 14px; }
+  .price { height: 44px; border-radius: 999px; background: #F4F1F1; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+  .pl { font-size: 8px; letter-spacing: 0.06em; color: #8F8284; } .pv { font-size: 20px; font-weight: 300; color: #3E3C3A; }
+  .addr { font-size: 15px; line-height: 1.3; color: #666766; } .addr small { font-size: 11px; } .addr b { font-weight: 400; }
+  .kc { text-align: right; font-size: 13px; line-height: 1.3; } .kd { color: #F4F1F1; } .city { color: #666766; font-size: 11px; }
+  .plist { margin: 8px 0 0 86px; display: flex; gap: 12px; font-size: 14px; color: #3E3C3A; } .plist i { font-style: normal; font-size: 9px; color: #8F8284; }
+  .notes { margin: 10px 0 0 86px; font-size: 11px; font-style: italic; font-weight: 300; color: #7D7375; line-height: 1.35; white-space: pre-line; }
+  .contact { border-top: 1px solid #EAE5E5; margin-top: 14px; padding-top: 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .cl { flex: 1; min-width: 0; } .icons { display: flex; align-items: center; gap: 10px; }
+  .ic { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; } .ic img { width: 44px; height: 44px; } .ic.add { border: 1.5px solid #EFEAEA; }
+  .ph { margin-top: 12px; display: flex; align-items: baseline; gap: 10px; } .pn { font-size: 22px; font-weight: 300; color: #666766; }
+  .web { margin-top: 6px; font-size: 11px; color: #7D7375; overflow-wrap: anywhere; }
+  .via { height: 30px; border-radius: 999px; padding: 0 14px; background: #C2A8AB; color: #fff; font-size: 15px; font-weight: 300; } .via.empv { background: #B9C49C; }
+  .pic { width: 96px; height: 112px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: #E8DDDE; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .gen { display: grid; grid-template-columns: 132px 1fr; gap: 12px; margin-top: 16px; }
+  .gl { background: #F6F1F1; border-radius: 14px; text-align: center; padding: 8px 6px; } .gn { font-size: 14px; margin-top: 7px; } .gn.grey { color: #9D9A96; }
+  .gt { background: #DED2D3; padding: 8px 10px; font-size: 13px; line-height: 1.3; display: flex; align-items: center; }
+  .spent { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; font-size: 11px; color: #666766; }
+  .spent b { font-size: 15px; font-weight: 400; color: #161813; } .spent .b20 { font-size: 20px; font-weight: 300; }
+  .sth { display: flex; align-items: center; gap: 10px; margin-top: 20px; } .sth span { background: #F6F1F1; border-radius: 999px; padding: 6px 14px; font-size: 11px; letter-spacing: 0.07em; color: #555; } .sth i { flex: 1; border-top: 1px solid #D9CBCC; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+  .tl { font-size: 10px; letter-spacing: 0.07em; color: #8F8284; } .tl.warn { color: #A0603A; }
+  .who { display: flex; align-items: center; gap: 8px; margin-top: 6px; text-align: left; }
+  .ci { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 300; color: #fff; flex: none; }
+  .ci.big { width: 52px; height: 52px; font-size: 20px; } .ci.sm32 { width: 32px; height: 32px; font-size: 13px; }
+  .en { font-size: 18px; color: #6E7D4C; } .en16 { font-size: 16px; color: #6E7D4C; } .sm { font-size: 11px; color: #666766; } .o { color: #7E8AA5; } .h { color: #A37C9A; }
+  .top3 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; margin-top: 6px; align-items: center; }
+  .first { background: #F6F1F1; border-radius: 16px; padding: 8px; margin: 0; } .lh { line-height: 1.3; } .rk { font-size: 12px; color: #8F8284; width: 8px; }
+  .rest { display: flex; flex-direction: column; gap: 6px; } .rest .who { margin: 0; }
+  .cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pillh { background: #EADFE0; border-radius: 999px; height: 24px; font-size: 11px; letter-spacing: 0.05em; color: #555; display: flex; align-items: center; justify-content: center; }
+  .cell { position: relative; height: 120px; }
+  .circ { position: absolute; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 300; color: #fff; }
+  .ring { position: absolute; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 300; color: #fff; }
+  .cap1 { position: absolute; left: 0; top: 2px; font-size: 9px; color: #666766; } .cap2 { position: absolute; right: 0; bottom: 0; font-size: 9px; color: #666766; }
+  .foot { background: #EADFE0; text-align: center; font-size: 13px; color: #3E3F38; padding: 0 4px; margin-top: 8px; line-height: 1.2; min-height: 40px; display: flex; flex-direction: column; justify-content: center; }
+  .vlh { font-size: 16px; color: #D6C9CB; letter-spacing: 0.04em; margin: 18px 0 8px; }
+  .none { font-size: 13px; color: #9D9A96; }
+</style>

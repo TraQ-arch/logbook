@@ -20,7 +20,7 @@ export async function load() {
   for (const v of visits) if (v.state === 'logged' && v.employeeId) loggedCount.set(v.employeeId, (loggedCount.get(v.employeeId) || 0) + 1);
   cache = {
     visits, employees, locations, rules, events, contacts, features, settings, empMap, locMap, ctx, enriched,
-    enrichedById: new Map(enriched.map(v => [v.id, v])),
+    enrichedById: new Map(enriched.map(v => [v.id, v])), rawById: new Map(visits.map(v => [v.id, v])),
     status: id => { const e = empMap.get(id); return e ? derivedStatus(e, loggedCount.get(id) || 0, settings) : null; },
     reessayer: id => reessayerState(id, events, visits, settings, empMap.get(id)),
     loggedCount: id => loggedCount.get(id) || 0,
@@ -34,3 +34,21 @@ export async function ensure() { return cache || load(); }
 // Display names
 export const empName = (e) => (e ? `${e.prefix ? e.prefix + ' ' : ''}${e.displayName}` : '');
 export const locName = (l) => (l ? l.displayName : '');
+
+// Averages across profiles (for "above average" underlining): mean of each employee's / location's figure
+import { profileStats } from '../engine/labels.js';
+import { mean } from '../engine/stats.js';
+let avgCache = null;
+export function averages(D) {
+  if (avgCache?.D === D) return avgCache.a;
+  const by = key => { const m = new Map(); for (const v of D.enriched) if (v[key]) { if (!m.has(v[key])) m.set(v[key], []); m.get(v[key]).push(v); } return [...m.values()].map(vs => profileStats(vs, null)); };
+  const m = xs => { const a = xs.filter(x => x !== null && x !== undefined); return a.length ? mean(a) : null; };
+  const E = by('employeeId'), L = by('locationId');
+  const a = {
+    employee: { rating: m(E.map(s => s.ratingMean)), value: m(E.map(s => s.valueMed)), ome: m(E.map(s => m(s.visits.map(v => v.ome)))), ohim: m(E.map(s => m(s.visits.map(v => v.ohim)))),
+      beau: m(D.employees.map(e => e.beau)), size: m(D.employees.map(e => e.size)), tech: m(D.employees.map(e => e.tech)) },
+    location: { rating: m(L.map(s => s.ratingMean)), value: m(L.map(s => s.valueMed)) },
+  };
+  avgCache = { D, a };
+  return a;
+}

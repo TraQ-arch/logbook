@@ -9,7 +9,7 @@
   import { todayISO } from '../engine/everyday.js';
   import { esc } from './colors.js';
   import Dialog from './Dialog.svelte';
-  let { onBack, onOpen } = $props();
+  let { onBack, onOpen, onEditProfile = () => {} } = $props();
 
   let D = $state.raw(data());
   let selected = $state([]), dialog = $state(null);
@@ -114,11 +114,11 @@
 
   <section class="fam emps">
     <div class="sec"><span class="ttl">EMPLOYEES<span class="n">{emps.length}</span></span></div>
-    {#each emps as x}<div class="card"><div class="what"><span class="emp">{empName(x.e)}</span><div class="tags">{#each x.miss as m}<span class="tag">{m}</span>{/each}</div></div></div>{/each}
+    {#each emps as x}<button class="card row" onclick={() => onEditProfile({ type: 'employee', id: x.e.id })}><div class="what"><span class="emp">{empName(x.e)}</span><div class="tags">{#each x.miss as m}<span class="tag">{m}</span>{/each}</div></div></button>{/each}
   </section>
   <section class="fam locs">
     <div class="sec"><span class="ttl">LOCATIONS<span class="n">{locs.length}</span></span></div>
-    {#each locs as x}<div class="card"><div class="what"><span class="loc">{locName(x.l)}</span><div class="tags">{#each x.miss as m}<span class="tag">{m}</span>{/each}</div></div></div>{/each}
+    {#each locs as x}<button class="card row" onclick={() => onEditProfile({ type: 'location', id: x.l.id })}><div class="what"><span class="loc">{locName(x.l)}</span><div class="tags">{#each x.miss as m}<span class="tag">{m}</span>{/each}</div></div></button>{/each}
     <div style="height:90px"></div>
   </section>
 </div>

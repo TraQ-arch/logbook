@@ -43,3 +43,13 @@ export function matches(text, query) {
   const q = query.trim().normalize('NFC');
   return hasAccents(q) ? text.normalize('NFC').toLowerCase().includes(q.toLowerCase()) : fold(text).includes(fold(q));
 }
+
+// Word-start search (Explore): every word of the query must begin a word of the text, with the same accent rule.
+export function matchesWords(text, query) {
+  if (!query?.trim()) return true;
+  if (!text) return false;
+  const acc = hasAccents(query.trim());
+  const norm = s => (acc ? s.normalize('NFC').toLowerCase() : fold(s));
+  const words = norm(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return norm(query.trim()).split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(q => words.some(w => w.startsWith(q)));
+}

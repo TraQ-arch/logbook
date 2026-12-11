@@ -191,3 +191,26 @@ describe('planned visits (11 Dec)', () => {
     expect(continueOffers([far, soon, due, old], t, 4).map(v => v.id)).toEqual(['soon', 'far', 'due']);
   });
 });
+
+import { saveEmployee, saveLocation, blankEmployee, blankLocation } from '../src/data/profiles.js';
+describe('profile edit forms', () => {
+  it('creates and edits an employee, its contacts, new words and a Réessayer switch, without touching visits', async () => {
+    const d = openDb('t-prof-' + Math.random());
+    await d.contacts.put({ id: 'CON-0007', ownerType: 'employee', ownerId: 'X', type: 'Phone', value: '1', status: null });
+    await d.visits.put({ id: 'V1', state: 'logged', employeeId: 'EMP-0001', date: '2026-01-01' });
+    const e = await saveEmployee({ ...blankEmployee(), displayName: ' Alpha ', features: ['new word'] },
+      { contacts: [{ type: 'Zalo', value: 'https://zaloapp.com/qr/p/abc', status: 'current' }, { type: 'Phone', value: '  ' }], newWords: ['new word'], reessayer: true, at: '2026-02-01 10:00' }, d);
+    expect(e.id).toBe('EMP-0001'); expect(e.displayName).toBe('Alpha');
+    expect((await d.contacts.where('ownerId').equals('EMP-0001').toArray()).map(c => [c.id, c.type])).toEqual([['CON-0008', 'Zalo']]);
+    expect(await d.features.get('new word')).toBeTruthy();
+    expect(await d.events.toArray()).toMatchObject([{ employeeId: 'EMP-0001', on: true, at: '2026-02-01 10:00' }]);
+    await saveEmployee({ ...e, displayName: 'Beta' }, { contacts: [] }, d);
+    expect(await d.contacts.where('ownerId').equals('EMP-0001').count()).toBe(0);
+    expect((await d.visits.get('V1')).employeeId).toBe('EMP-0001');
+  });
+  it('creates a location with cs by default', async () => {
+    const d = openDb('t-prof-' + Math.random());
+    const l = await saveLocation({ ...blankLocation(), prefix: '', displayName: 'Place', kind: 'K1' }, {}, d);
+    expect(l).toMatchObject({ id: 'LOC-0001', prefix: 'cs' });
+  });
+});

@@ -84,3 +84,12 @@ describe('helpers', () => {
     expect([s.total, s.per90, s.value, s.kinds.length]).toEqual([0, null, null, 0]);
   });
 });
+
+import { matchesWords } from '../src/engine/everyday.js';
+import { describe as d2, it as i2, expect as e2 } from 'vitest';
+d2('word-start search', () => {
+  i2('matches the start of words, accents ignored unless typed', () => {
+    e2(matchesWords('Bờ Hồ Thịnh', 'thi')).toBe(true); e2(matchesWords('Bờ Hồ Thịnh', 'inh')).toBe(false);
+    e2(matchesWords('Bờ Hồ Thịnh', 'ho thi')).toBe(true); e2(matchesWords('Bờ Hồ Thịnh', 'Thí')).toBe(false); e2(matchesWords('Đăng', 'dang')).toBe(true);
+  });
+});
