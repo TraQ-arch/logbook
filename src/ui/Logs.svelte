@@ -12,10 +12,9 @@
   const D = data();
   const S = D.settings;
   const today = todayISO(S.timezone);
-  const store = { get: () => { try { return localStorage.getItem('traq.logsView'); } catch { return null; } }, set: x => { try { localStorage.setItem('traq.logsView', x); } catch {} } };
-  let view = $state(store.get() === 'detailed' ? 'detailed' : 'condensed');
+  let view = $state('detailed');   // Logs always open detailed (Olivier, 11 Dec); condensed stays a tap away
   let q = $state(''), shown = $state(6);   // cycles rendered (more on scroll)
-  const setView = x => { view = x; store.set(x); };
+  const setView = x => (view = x);
 
   const inc = { drafts: 0, priority: 0, optional: 0 };
   for (const v of D.visits) { const s = incompleteSection(v, today, S); if (s) inc[s]++; }
@@ -84,7 +83,7 @@
 
   {#each L.cycles.slice(0, q.trim() ? L.cycles.length : shown) as c (c.key)}
     {@const s = c.sub}{@const cnt = arrow(c.cmp?.count, x => String(Math.round(x)))}{@const p = arrow(c.cmp?.per90, x => Math.round(x * 100) + '%')}
-    <div class="sub">
+    <div class="sub copy">
       <div class="st"><span class="rg">{range(c)}{#if c.current}{' '}<span class="cur">· current</span>{/if}</span><span class="tot">{th(s.total)}<span class="k">k</span></span></div>
       <div class="grid">
         <div><span class="lb">visits</span><b>{s.count}</b>{#if cnt}{' '}<span class={cnt.up ? 'up' : 'dn'}>{cnt.up ? '▲' : '▼'}{cnt.t}</span>{/if}</div>

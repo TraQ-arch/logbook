@@ -78,6 +78,16 @@ export function nearbyDrafts(visits, now, hours = 4, tz) {
   )).sort((a, b) => (Date.parse(b.updatedAt || 0) - Date.parse(a.updatedAt || 0)));
 }
 
+// Planned visits, soonest first (always shown on Home and offered on New Visit; Olivier, 11 Dec)
+export const plannedDrafts = (visits, now, tz) => visits.filter(v => isPlanned(v, now, tz)).sort((a, b) => visitTime(a, tz) - visitTime(b, tz));
+// Home: open visits = drafts whose time has come (most recent first), then planned ones (soonest first)
+export const homeDrafts = (visits, now, tz) => [...dueDrafts(visits, now, tz), ...plannedDrafts(visits, now, tz)];
+// New Visit "continue…" offers: planned visits first, then other drafts close in time; no duplicates
+export function continueOffers(visits, now, hours, tz) {
+  const p = plannedDrafts(visits, now, tz), ids = new Set(p.map(v => v.id));
+  return [...p, ...nearbyDrafts(visits, now, hours, tz).filter(v => !ids.has(v.id))];
+}
+
 // Home card: drafts whose planned time has come, until they are logged (or discarded); most recent first
 export function dueDrafts(visits, now, tz) {
   return visits.filter(v => v.state === 'draft' && has(v.start) && visitTime(v, tz) <= now)

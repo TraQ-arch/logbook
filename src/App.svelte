@@ -78,8 +78,7 @@
     <Settings onBack={pop} onLock={lockNow} onChanged={() => version++} />
   {:else if page?.name === 'new' || page?.name === 'edit'}
     {#key page.key}
-      <NewVisit visitId={page.id || null} prefill={page.prefill || {}} onClose={afterVisit}
-        onLogged={(rec, o) => replace({ name: 'new', prefill: { date: o.date, next: true, loggedVis: rec.vis } })} />
+      <NewVisit visitId={page.id || null} prefill={page.prefill || {}} onClose={afterVisit} />
     {/key}
   {:else if page?.name === 'view'}
     {#key page.key}<VisitView visitId={page.id} onBack={pop} onEdit={id => openPage({ name: 'edit', id })} />{/key}

@@ -3,7 +3,7 @@
   import { backupDue } from '../data/store.js';
   import { payPeriod, todayISO, formatK } from '../engine/everyday.js';
   import { load as loadStore, empName, locName } from './store.svelte.js';
-  import { dueDrafts, incompleteSection, missingOf, visitTime } from '../engine/visit.js';
+  import { homeDrafts, incompleteSection, missingOf, visitTime } from '../engine/visit.js';
   import { discardDrafts } from '../data/visits.js';
   import { esc } from './colors.js';
   import Dialog from './Dialog.svelte';
@@ -23,7 +23,7 @@
     const D = await loadStore();
     const now = Date.now();
     state = {
-      open: dueDrafts(D.visits, now, D.settings.timezone).map(v => ({ v, l: D.locMap.get(v.locationId), e: D.empMap.get(v.employeeId), mins: Math.round((now - visitTime(v, D.settings.timezone)) / 60000) })),
+      open: homeDrafts(D.visits, now, D.settings.timezone).map(v => ({ v, l: D.locMap.get(v.locationId), e: D.empMap.get(v.employeeId), mins: Math.round((now - visitTime(v, D.settings.timezone)) / 60000) })),
       incomplete: D.visits.filter(v => incompleteSection(v, today, D.settings)).length,
       today, period, empty: !visits.length,
       spent: inPeriod.reduce((n, v) => n + (v.fee || 0) + (v.tip || 0), 0), count: inPeriod.length,
@@ -51,18 +51,20 @@
     dialog = { q: 'Discard this draft?', s: `${o.v.date === state.today ? 'Today' : dateLabel(o.v.date)}${o.v.start ? ' ' + o.v.start : ''}${who ? ' · ' + who : ''}. This can't be undone.`,
       buttons: [{ label: 'discard', kind: 'rf', act: async () => { await discardDrafts([o.v.id]); dialog = null; load(); } }, { label: 'keep', kind: 'g', act: () => (dialog = null) }] };
   }
+  const ago = m => (m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.round(m / 1440) + ' days');
   const dateLabel = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
 
 <div class="page">
   <div class="head"><h1>Home</h1><span class="sec">{state ? dateLabel(state.today) : ''} <button class="gear" aria-label="Settings" onclick={onSettings}>⚙</button></span></div>
   {#if state}
-    {#each state.open.slice(0, 2) as o}
+    {#each state.open.slice(0, 4) as o}
       <div class="open" role="group" aria-label="Open visit" onpointerdown={e => hold(e, o)} onpointermove={moved} onpointerup={letGo} onpointerleave={letGo} onpointercancel={letGo} oncontextmenu={e => e.preventDefault()}>
-        <div class="ot"><span class="ok">OPEN VISIT</span><span class="om">started {o.v.start} · {o.mins < 60 ? o.mins + ' min' : Math.floor(o.mins / 60) + ' h ' + (o.mins % 60) + ' min'} ago</span></div>
+        <div class="ot">{#if o.mins < 0}<span class="ok">PLANNED VISIT</span><span class="om">in {ago(-o.mins)}</span>
+          {:else}<span class="ok">OPEN VISIT</span><span class="om">started {o.v.start} · {ago(o.mins)} ago</span>{/if}</div>
         <div class="ow"><span class="owd">{o.v.date === state.today ? 'Today' : dateLabel(o.v.date)} {o.v.start}</span>{#if o.v.duration}<span class="od">{o.v.duration}p</span>{/if}</div>
         <div class="op">{#if o.l}<span class="lp">{locName(o.l)}</span>{/if}{#if o.e}<span class="ep">{empName(o.e)}</span>{/if}</div>
-        <div class="of"><span class="om">{missingOf(o.v).length ? 'missing: ' + missingOf(o.v).filter(m => m !== 'date').map(m => (m === 'codes' ? 'codes' : m)).join(' · ') : ''}</span><button class="fin" onclick={() => onFinish(o.v.id)}>finish →</button></div>
+        <div class="of"><span class="om">{missingOf(o.v).length ? 'missing: ' + missingOf(o.v).filter(m => m !== 'date').map(m => (m === 'codes' ? 'codes' : m)).join(' · ') : ''}</span><button class="fin" onclick={() => onFinish(o.v.id)}>{o.mins < 0 ? 'open →' : 'finish →'}</button></div>
       </div>
     {/each}
     {#if state.empty}

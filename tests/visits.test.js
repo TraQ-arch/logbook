@@ -174,3 +174,20 @@ describe('incomplete profiles', () => {
     expect(incompleteLocation({ id: 'L1', kind: null, lat: null }, [])).toEqual(['kind', 'address', 'position', 'contact']);
   });
 });
+
+import { plannedDrafts, homeDrafts, continueOffers } from '../src/engine/visit.js';
+describe('planned visits (11 Dec)', () => {
+  const t = Date.parse('2026-12-11T05:00:00Z');   // 12:00 in Hanoi
+  const d = (id, date, start, extra = {}) => ({ id, state: 'draft', date, start, ...extra });
+  const far = d('far', '2026-12-14', '20:00'), soon = d('soon', '2026-12-11', '20:00'), due = d('due', '2026-12-11', '10:00'), old = d('old', '2026-12-01', '10:00');
+  const logged = { id: 'lg', state: 'logged', date: '2026-12-12', start: '10:00' };
+  it('planned drafts are listed soonest first, whatever their distance', () => {
+    expect(plannedDrafts([far, soon, due, logged], t).map(v => v.id)).toEqual(['soon', 'far']);
+  });
+  it('Home shows due drafts, then planned ones', () => {
+    expect(homeDrafts([far, soon, due, old], t).map(v => v.id)).toEqual(['due', 'old', 'soon', 'far']);
+  });
+  it('New Visit offers planned visits first, then nearby drafts, once each', () => {
+    expect(continueOffers([far, soon, due, old], t, 4).map(v => v.id)).toEqual(['soon', 'far', 'due']);
+  });
+});

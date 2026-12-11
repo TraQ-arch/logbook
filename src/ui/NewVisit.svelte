@@ -7,7 +7,7 @@
   import { blankVisit, saveVisit, logVisit, discardDrafts } from '../data/visits.js';
   import { liveFigures, shownCopy } from '../engine/live.js';
   import {
-    missingEssentials, canLog, codeGrid, toggleCode, nearbyDrafts, sameDayClash, employeeHistory, gaps, pendingNextTime,
+    missingEssentials, canLog, codeGrid, toggleCode, continueOffers, isPlanned, sameDayClash, employeeHistory, gaps, pendingNextTime,
     staffAt, recentIds, nearest, feeSuggestion, visShort,
   } from '../engine/visit.js';
   import { matches, parseMoney, todayISO, nowTime } from '../engine/everyday.js';
@@ -16,7 +16,7 @@
   import Dialog from './Dialog.svelte';
   import QuickLocation from './QuickLocation.svelte';
   import QuickEmployee from './QuickEmployee.svelte';
-  let { visitId = null, prefill = {}, onClose, onLogged } = $props();
+  let { visitId = null, prefill = {}, onClose } = $props();
 
   let D = $state.raw(data());
   const S = data().settings;
@@ -27,7 +27,7 @@
   let dialog = $state(null), sheet = $state(null);
   let locQ = $state(''), empQ = $state(''), locOpen = $state(false), empOpen = $state(false);
   let pos = $state(null), feeText = $state(''), tipText = $state(''), headH = $state(130);
-  let continueOffer = $state(null);
+  let offers = $state([]);
 
   const today = todayISO(S.timezone);
   const roundTime = () => { const [h, m] = nowTime(S.timezone).split(':').map(Number); const t = h * 60 + Math.floor(m / 5) * 5; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
@@ -41,7 +41,7 @@
       v = blankVisit({ date: prefill.date || today, start: prefill.date && prefill.date !== today ? null : roundTime(), duration: S.defaultDuration });
       if (prefill.locationId) pickLocation(D.locMap.get(prefill.locationId), false);
       if (prefill.employeeId) v.employeeId = prefill.employeeId;
-      if (!prefill.next) { const near = nearbyDrafts(D.visits, Date.now(), S.continueHours, S.timezone); if (near.length) continueOffer = near[0]; }
+      offers = continueOffers(D.visits, Date.now(), S.continueHours, S.timezone).slice(0, 3);
     }
     feeText = kText(v.fee); tipText = kText(v.tip);
     if (v.date === today && navigator.geolocation) navigator.geolocation.getCurrentPosition(p => (pos = { lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 60000, timeout: 10000 });
@@ -126,20 +126,26 @@
   };
 
   // ---------- rating
-  // Only a tap or a sideways drag sets the rating; a vertical swipe that starts on the slider scrolls the page.
-  let drag = null;
-  function rDown(e) { drag = { x: e.clientX, y: e.clientY, on: false }; }
+  // Only a tap or a clearly sideways drag sets the rating. A swipe that starts on the slider scrolls the page, and a
+  // touch that only stops a moving page (fling) is not a tap. Thresholds tightened after the 11 Dec phone report.
+  let drag = null, lastScroll = 0;
+  onMount(() => { const f = () => (lastScroll = Date.now()); window.addEventListener('scroll', f, { capture: true, passive: true }); return () => window.removeEventListener('scroll', f, { capture: true }); });
+  function rDown(e) { drag = { x: e.clientX, y: e.clientY, t: Date.now(), on: false, still: Date.now() - lastScroll > 250 }; }
   function rMove(e) {
     if (!drag) return;
     if (e.pointerType === 'mouse' && !e.buttons) { drag = null; return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.on) {
-      if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
-      if (Math.abs(dx) > 6) { drag.on = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} }
+      if (Math.abs(dy) > 6) { drag = null; return; }
+      if (Math.abs(dx) > 14 && Math.abs(dx) > 2.5 * Math.abs(dy)) { drag.on = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} }
     }
     if (drag.on) rate(e);
   }
-  function rUp(e) { if (drag && (drag.on || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8)) rate(e); drag = null; }
+  function rUp(e) {
+    const tap = drag && !drag.on && drag.still && Date.now() - drag.t < 400 && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6 && Date.now() - lastScroll > 250;
+    if (drag && (drag.on || tap)) rate(e);
+    drag = null;
+  }
   function rate(e) {
     const r = e.currentTarget.getBoundingClientRect();
     change({ rating: Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100) / 10 });
@@ -155,6 +161,8 @@
     }
     done();
   }
+  // Bottom button while an essential is missing: keep it as a draft and go Home (a bare new form just closes)
+  async function saveDraft() { await flush(); if (mode === 'new') return done(); done({ draft: true }); }
   async function done(result = null) { await flush(); await load(); onClose(result); }
 
   let committing = false;
@@ -186,11 +194,10 @@
     const rec = await logVisit(v, shownCopy(F));
     Object.assign(v, rec); mode = 'logged';
     D = await load();
-    if (next) { onLogged?.(rec, { next: true, date: rec.date }); return; }
     onClose({ logged: rec.id, vis: rec.vis });
   }
   async function continueDraft(d) {
-    continueOffer = null; clearTimeout(timer); timer = null;
+    offers = []; clearTimeout(timer); timer = null;
     if (mode === 'draft' && !visitId) await discardDrafts([v.id]);     // the blank one just started is not kept
     onClose({ edit: d.id });
   }
@@ -209,7 +216,7 @@
     <div class="hr">
       <button class="back" aria-label="Back" onclick={back}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#BDB3C4" stroke-width="1.2"/></svg></button>
       <div class="hs">
-        <span class="st">{mode === 'logged' ? 'LOGGED' : mode === 'draft' ? 'DRAFT' : prefill.loggedVis ? `VIS ${visShort(prefill.loggedVis)} LOGGED · NEXT` : ''}{savedAt && mode !== 'new' ? ` · saved ${hm(savedAt)}` : ''}</span>
+        <span class="st">{mode === 'logged' ? 'LOGGED' : mode === 'draft' ? 'DRAFT' : ''}{savedAt && mode !== 'new' ? ` · saved ${hm(savedAt)}` : ''}</span>
         {#if mode === 'logged'}<button class="logb ok" onclick={() => done({ view: v.id })}>done</button>
         {:else}<button class="logb" class:ok={canLog(v)} onclick={() => tryLog(false)}>log</button>{/if}
       </div>
@@ -220,12 +227,17 @@
     </div>
   </div>
 
-  {#if continueOffer}
-    {@const cl = D.locMap.get(continueOffer.locationId)}{@const ce = D.empMap.get(continueOffer.employeeId)}
+  {#if offers.length}
     <div class="cont">
-      <div class="q">Continue the {continueOffer.start || shortDay(continueOffer.date)} visit{#if cl}{' at '}<span class="locc">{locName(cl)}</span>{/if}?</div>
-      <div class="s">Draft{#if ce}{' with '}<span class="empc">{empName(ce)}</span>{/if}{#if missingEssentials(continueOffer).length}{` · ${missingWords(continueOffer)} missing`}{/if}</div>
-      <div class="bs"><button class="b p" onclick={() => continueDraft(continueOffer)}>continue it</button><button class="b g" onclick={() => (continueOffer = null)}>start a new visit</button></div>
+      {#each offers as o}
+        {@const cl = D.locMap.get(o.locationId)}{@const ce = D.empMap.get(o.employeeId)}
+        <div class="co">
+          <div class="q">Continue the {o.date !== today ? shortDay(o.date) + ' ' : ''}{o.start || ''} visit{#if cl}{' at '}<span class="locc">{locName(cl)}</span>{/if}?</div>
+          <div class="s">{isPlanned(o, Date.now(), S.timezone) ? 'Planned' : 'Draft'}{#if ce}{' with '}<span class="empc">{empName(ce)}</span>{/if}{#if missingEssentials(o).length}{` · ${missingWords(o)} missing`}{/if}</div>
+          <button class="b p" onclick={() => continueDraft(o)}>continue it</button>
+        </div>
+      {/each}
+      <div class="bs"><button class="b g" onclick={() => (offers = [])}>start a new visit</button></div>
     </div>
   {/if}
 
@@ -366,7 +378,8 @@
   <div class="dotline"></div>
   <div class="bottom">
     {#if mode === 'logged'}<button class="next" onclick={() => done({ view: v.id })}>done</button>
-    {:else}<button class="next" onclick={() => tryLog(true)}>log &amp; next</button>{/if}
+    {:else if canLog(v)}<button class="next" onclick={() => tryLog()}>log</button>
+    {:else}<button class="next draft" onclick={saveDraft}>save draft</button>{/if}
   </div>
 </div>
 {/if}
@@ -405,6 +418,8 @@
   .cont .q { font-size: 16px; color: #3E3C3A; } .cont .s { font-size: 12px; color: #666766; margin-top: 4px; }
   .locc { color: #9C7479; } .empc { color: #6E7D4C; }
   .bs { display: flex; gap: 8px; margin-top: 10px; }
+  .co + .co { border-top: 1px solid #EDE9E6; margin-top: 10px; padding-top: 10px; } .co .b { margin-top: 8px; }
+  .next.draft { background: #fff; color: #8A6E9A; border: 1px solid #C9B8D0; box-shadow: none; }
   .b { height: 38px; border-radius: 999px; font-size: 14px; font-weight: 300; padding: 0 16px; }
   .b.p { background: #5F5C59; color: #fff; } .b.g { background: #fff; border: 1px solid #D5D1CE; color: #666766; }
 

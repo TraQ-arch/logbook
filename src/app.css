@@ -14,6 +14,9 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font); font-size: 15px; }
 body { overscroll-behavior-y: none; }
+/* No selection or look-up on a long press, except fields to type in and values worth copying (Olivier, 11 Dec) */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable], .copy, .copy * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 input, select, textarea { font: inherit; color: inherit; }
 #app.veiled { filter: blur(24px); }
