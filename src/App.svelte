@@ -13,6 +13,7 @@
   import LocationProfile from './ui/LocationProfile.svelte';
   import EmployeeEdit from './ui/EmployeeEdit.svelte';
   import LocationEdit from './ui/LocationEdit.svelte';
+  import ShareSheet from './ui/ShareSheet.svelte';
   import { load as loadStore } from './ui/store.svelte.js';
   import { hasPin, lockDue, markActive, clearActive } from './ui/pin.js';
   import { db, currentSettings, askPersistence } from './data/db.js';
@@ -50,12 +51,21 @@
   // Profiles: display → edit (cancel goes back; save shows the profile, refreshed)
   const openProfile = p => openPage({ name: p.type === 'employee' ? 'emp' : 'loc', id: p.id });
   const editProfile = p => openPage({ name: p.type === 'employee' ? 'empEdit' : 'locEdit', id: p.id || null, prefill: p.prefill || null });
-  function savedProfile(type, id) {
+  async function savedProfile(type, id) {
+    // A new place made for the open visit (Maps share): attach it to that draft, then continue the visit
+    if (page?.forVisit) {
+      const v = await db.visits.get(page.forVisit), l = await db.locations.get(id);
+      if (v && !v.locationId) await db.visits.update(v.id, { locationId: id, kind: v.kind || l?.kind || null, updatedAt: new Date().toISOString() });
+      await loadStore(); return replace({ name: 'edit', id: page.forVisit });
+    }
     const below = stack[stack.length - 2];
     const name = type === 'employee' ? 'emp' : 'loc';
     if (below?.name === name && below.id === id) { stack = [...stack.slice(0, -2), { ...below, key: ++seq }]; ignorePop++; history.back(); return; }
     replace({ name, id });
   }
+  // Share target: Maps opens TraQ with ?title=…&text=…; the sheet appears once TraQ is unlocked
+  let shared = $state(null);
+  { const q = new URLSearchParams(location.search); if (q.get('title') || q.get('text') || q.get('url')) { shared = { title: q.get('title') || '', text: q.get('text') || '', url: q.get('url') || '' }; history.replaceState(null, '', location.pathname); } }
   let relockHours = 3, lastMark = 0;
 
   onMount(async () => {
@@ -117,6 +127,9 @@
     {/if}
     <BottomBar {tab} onTab={t => { logFlash = null; tab = t; }} onPlus={() => openPage({ name: 'new' })} />
   {/if}
+  {#if shared}{#await loadStore() then _}<ShareSheet {shared} onCancel={() => (shared = null)}
+      onNew={(prefill, forVisit) => { shared = null; openPage({ name: 'locEdit', id: null, prefill, forVisit }); }}
+      onUpdate={(id, prefill) => { shared = null; openPage({ name: 'locEdit', id, prefill }); }} />{/await}{/if}
   {#if needRefresh.v}
     <div class="update"><span>A new version of TraQ is ready.</span><button class="pill" onclick={() => updateSW?.(true)}>Update</button></div>
   {/if}

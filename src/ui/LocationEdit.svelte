@@ -15,8 +15,16 @@
   const orig = id ? D.locMap.get(id) : { ...blankLocation(), ...(prefill || {}) };
   let f = $state(JSON.parse(JSON.stringify(orig)));
   f.prices = f.prices || {};
+  // Updating an existing place from a Maps share: the fields that would change are shown before saving
+  const fromMaps = [];
+  if (id && prefill) {
+    const link = prefill.shortLinks?.[0];
+    if (link && !(f.shortLinks || []).includes(link)) { f.shortLinks = [link, ...(f.shortLinks || [])]; fromMaps.push('short link added'); }
+    if (Number.isFinite(prefill.lat) && (prefill.lat !== f.lat || prefill.lng !== f.lng)) fromMaps.push(`position ${Number.isFinite(f.lat) ? f.lat.toFixed(5) + ', ' + f.lng.toFixed(5) : 'none'} → ${prefill.lat.toFixed(5)}, ${prefill.lng.toFixed(5)}`);
+    if (prefill.displayName && prefill.displayName !== f.mapsName) { fromMaps.push(`Maps name: ${prefill.displayName}`); f.mapsName = prefill.displayName; }
+  }
   let contacts = $state(id ? contactsOf(D.contacts, 'location', id).all.map(c => ({ ...c })) : []);
-  let pasted = $state(''), posText = $state(Number.isFinite(f.lat) ? `${f.lat}, ${f.lng}` : ''), dialog = $state(null), busy = $state(false);
+  let pasted = $state(''), posText = $state(id && Number.isFinite(prefill?.lat) ? `${prefill.lat}, ${prefill.lng}` : Number.isFinite(f.lat) ? `${f.lat}, ${f.lng}` : ''), dialog = $state(null), busy = $state(false);
   let priceText = $state(Object.fromEntries(S.durations.map(d => [d, f.prices[d] != null ? String(Math.round(f.prices[d] / 1000)) : ''])));
   const original = JSON.stringify({ f, contacts, priceText, posText });
   const dirty = () => JSON.stringify({ f, contacts, priceText, posText }) !== original;
@@ -60,6 +68,7 @@
 <div class="ed loc">
   <div class="hdr"><button onclick={cancel}>cancel</button><span class="idt">{f.id ? f.id.replace('-', ' ') : 'NEW LOCATION'}</span><button class="sv" disabled={!valid || busy} onclick={save}>save</button></div>
 
+  {#if fromMaps.length}<div class="maps">From Maps · {fromMaps.join(' · ')}</div>{/if}
   <div class="sec">IDENTITY</div>
   <div class="two">
     <div><div class="fl">PREFIX</div><div class="opts">{#each ['cs', 'h', 'x'] as p}<button class="opt" class:on={f.prefix === p} onclick={() => (f.prefix = p)}>{p}</button>{/each}</div></div>
@@ -132,6 +141,7 @@
   .opts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; } .opts.col { flex-direction: column; align-items: flex-start; }
   .opt { min-width: 44px; height: 34px; border-radius: 999px; border: 1px solid #DADAD4; color: #666766; font-size: 15px; padding: 0 12px; }
   .opt.on { background: var(--pill); border-color: var(--pill); color: #fff; }
+  .maps { margin-top: 14px; background: #F4EDED; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #8E5A63; }
   .hint { font-size: 12px; color: #A0603A; margin-top: 6px; line-height: 1.35; }
   .prev { margin-top: 12px; background: #F7F5F4; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #666766; }
   .pl { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; color: #666766; } .pl a { color: var(--ink); white-space: nowrap; }

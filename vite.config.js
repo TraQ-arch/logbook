@@ -15,6 +15,8 @@ export default defineConfig({
         name: 'TraQ', short_name: 'TraQ', description: 'Personal logbook',
         start_url: '/logbook/', scope: '/logbook/', display: 'standalone', orientation: 'portrait',
         background_color: '#EDE9E6', theme_color: '#EDE9E6',
+        // Share from Google Maps → TraQ (UI_UX_GUIDELINES §3): name in title, short link in text
+        share_target: { action: '/logbook/index.html', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

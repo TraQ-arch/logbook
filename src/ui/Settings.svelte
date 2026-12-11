@@ -9,6 +9,8 @@
   import { sharedCandidates } from '../engine/visit.js';
   import { saveSettings } from '../data/db.js';
   let { onBack, onLock, onChanged } = $props();
+  let zaloNum = $state('');   // stage-3 phone test: does a zalo.me link open the profile in Zalo?
+  const zaloLink = $derived(zaloNum.replace(/[^\d]/g, '').replace(/^84/, '0'));
 
   let view = $state('main');           // main | import | pin
   let info = $state(null), msg = $state(''), busy = $state(false);
@@ -161,6 +163,11 @@
       </div>
     {/if}
 
+    <details class="card"><summary><h2 style="display:inline">Zalo link test</h2></summary>
+      <input class="zin" inputmode="tel" placeholder="phone number" bind:value={zaloNum} />
+      {#if zaloLink.length >= 9}<div class="btns"><a class="pill ghost" href={'https://zalo.me/' + zaloLink} target="_blank" rel="noopener">zalo.me/{zaloLink}</a></div>{/if}
+    </details>
+
     <div class="card">
       <h2>Security</h2>
       <div class="btns"><button class="pill ghost" onclick={() => (view = 'pin')}>Change PIN</button><button class="pill ghost" onclick={onLock}>Lock now</button></div>
@@ -186,4 +193,5 @@
   .txt { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--paper); }
   .r { text-align: right; }
   summary { list-style: none; cursor: pointer; }
+  .zin { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin: 10px 0; background: var(--paper); font-size: 16px; }
 </style>
