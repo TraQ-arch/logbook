@@ -19,7 +19,7 @@
   .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #3E3F38; }
   .pre { text-transform: none; letter-spacing: 0; font-size: 11px; }
   .nt { font-size: 10px; color: #5C5D56; }
-  .big { font-family: Roboto, sans-serif; font-size: 40px; font-weight: 300; line-height: 1.15; height: 50px; white-space: nowrap; }
+  .big { font-family: 'Roboto Condensed', sans-serif; font-size: 40px; font-weight: 300; line-height: 1.15; height: 50px; white-space: nowrap; }
   .big.up { font-weight: 500; text-decoration: underline; text-underline-offset: 5px; }
   .sx { font-family: 'Roboto Condensed', sans-serif; font-size: 11px; font-weight: 400; margin-left: 4px; display: inline-block; text-decoration: none; }
   .sq { display: flex; gap: 2px; margin: 6px -12px 0; padding: 2.5px 0; }

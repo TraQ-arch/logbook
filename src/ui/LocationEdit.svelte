@@ -9,6 +9,7 @@
   import { parseMoney } from '../engine/everyday.js';
   import Dialog from './Dialog.svelte';
   import ContactsEditor from './ContactsEditor.svelte';
+  import ViaPicker from './ViaPicker.svelte';
   let { id = null, prefill = null, onCancel, onSaved } = $props();
 
   const D = data(), S = D.settings;
@@ -111,17 +112,13 @@
 
   <div class="sec">CONTACTS</div>
   <ContactsEditor bind:contacts family="location" />
-  <label class="fld"><span class="fl">CONTACT VIA</span>
-    <select class="in" value={f.contactVia ? f.contactVia.type + '|' + f.contactVia.id : ''} onchange={e => { const [type, cid] = e.target.value.split('|'); f.contactVia = cid ? { type, id: cid } : null; }}>
-      <option value="">–</option>
-      <optgroup label="Employees">{#each D.employees.filter(e => !e.retired).sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi')) as e}<option value={'employee|' + e.id}>{empName(e)}</option>{/each}</optgroup>
-      <optgroup label="Locations">{#each D.locations.filter(l => l.id !== f.id).sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi')) as l}<option value={'location|' + l.id}>{locName(l)}</option>{/each}</optgroup>
-    </select></label>
+  <div class="fld"><span class="fl">CONTACT VIA</span><ViaPicker bind:value={f.contactVia} selfId={f.id} /></div>
   <label class="fld"><span class="fl">WEBSITE</span><input class="in" bind:value={f.website} inputmode="url" autocomplete="off" /></label>
 
   <div class="sec">NOTES</div>
   <label class="fld"><textarea class="in" rows="3" bind:value={f.notes} placeholder="Notes"></textarea></label>
   <button class="sw" onclick={() => (f.archived = !f.archived)}><i class:on={f.archived}></i>Archived <small>(closed, moved)</small></button>
+  <button class="savebar" disabled={!valid || busy} onclick={save}>save</button>
 </div>
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
@@ -150,4 +147,6 @@
   .sw i { width: 36px; height: 20px; border-radius: 999px; background: #E3E3DE; position: relative; flex: none; }
   .sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
   .sw i.on { background: var(--pill); } .sw i.on::after { left: 18px; } .sw small { font-size: 12px; color: #8C8A93; }
+  .savebar { display: block; width: 100%; height: 48px; margin-top: 28px; border-radius: 999px; background: var(--pill); color: #fff; font-size: 17px; font-weight: 300; letter-spacing: 0.04em; }
+  .savebar:disabled { opacity: 0.35; }
 </style>

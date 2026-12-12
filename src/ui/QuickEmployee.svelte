@@ -3,6 +3,7 @@
   import { data, empName } from './store.svelte.js';
   import { createEmployee } from '../data/visits.js';
   import { matches } from '../engine/everyday.js';
+  import { steadySlider } from './slider.js';
   let { name: initial = '', onDone, onCancel } = $props();
 
   const D = data();
@@ -22,11 +23,8 @@
   const shown = $derived(more ? words : words.slice(0, 11));
   const toggle = w => (feats = feats.includes(w) ? feats.filter(x => x !== w) : [...feats, w]);
 
-  function slide(k, e) {
-    const r = e.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    sc[k] = Math.round(x * 50) / 10;
-  }
+  // Steady sliders, same drag rule as the rating slider (Olivier, 12 Dec)
+  const sliders = Object.fromEntries(['beau', 'size', 'tech'].map(k => [k, steadySlider(x => (sc[k] = Math.round(x * 50) / 10))]));
   async function create() {
     if (!name.trim() || !prefix) return;
     busy = true;
@@ -42,7 +40,7 @@
   <div class="hd"><span>NEW EMPLOYEE</span><button aria-label="Close" onclick={onCancel}><svg width="14" height="14" aria-hidden="true"><path d="m1 1 12 12M13 1 1 13" stroke="#5E7350" stroke-width="1.4"/></svg></button></div>
 
   <div class="fl">Prefix *</div>
-  <div class="opts">{#each ['e', 'nv', 'b', 'x'] as p}<button class="opt" class:on={prefix === p} onclick={() => (prefix = p)}>{p}</button>{/each}</div>
+  <div class="opts">{#each ['e', 'nv', 'b', 'x', 'a'] as p}<button class="opt" class:on={prefix === p} onclick={() => (prefix = p)}>{p}</button>{/each}</div>
   <div class="fl" style="margin-top:14px">Display name *</div>
   <input class="in name" bind:value={name} autocomplete="off" />
   {#if clash.length}
@@ -59,7 +57,7 @@
   {#each [['beau', 'Beau'], ['size', 'Size'], ['tech', 'Tech']] as [k, label]}
     <div class="sl"><span>{label}</span>
       <div class="tr" role="slider" tabindex="0" aria-label={label} aria-valuemin="0" aria-valuemax="5" aria-valuenow={sc[k] ?? 0}
-        onpointerdown={e => { e.currentTarget.setPointerCapture(e.pointerId); slide(k, e); }} onpointermove={e => e.buttons && slide(k, e)}>
+        {...sliders[k]}>
         {#if sc[k] !== null}<div class="fill" style="width:{sc[k] * 20}%"></div><div class="th" style="left:{sc[k] * 20}%"></div>{/if}
       </div>
       <button class="val" onclick={() => (sc[k] = null)} aria-label="Clear {label}">{sc[k] === null ? '–' : sc[k].toFixed(1)}</button>
@@ -97,7 +95,7 @@
   .hint b { font-weight: 500; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
   .sl { display: grid; grid-template-columns: 44px 1fr 34px; align-items: center; gap: 10px; margin-top: 4px; font-size: 13px; color: #5E7350; height: 36px; }
-  .tr { height: 28px; position: relative; touch-action: none; }
+  .tr { height: 28px; position: relative; touch-action: pan-y; }
   .tr::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: #E4E8DA; }
   .fill { position: absolute; left: 0; top: 12px; height: 4px; background: #B9C49C; border-radius: 2px; }
   .th { position: absolute; top: 4px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }

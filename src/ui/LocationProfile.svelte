@@ -24,8 +24,8 @@
   const last90 = st?.visits.filter(v => v.duration === 90 && v.fee != null).pop()?.fee ?? null;
   const ref = l?.prices?.[90] ?? last90;
   let prices = $state(false);
-  // Address in the structured style: small grey prefixes (số, ngách, ngõ, phố) and the values
-  const addr = l ? [l.house && ['số', l.house], l.ngach && ['ngách', l.ngach], l.ngo && ['ngõ', l.ngo], l.street && [l.streetType || '', l.street], ...(l.places || []).map(p => ['', p]), l.ward && ['', l.ward], l.district && ['', l.district]].filter(Boolean) : [];
+  // Address: small light labels (số, ngách, ngõ, phố) and the values; place markers are stored and searchable, not shown (Olivier, 12 Dec)
+  const addr = l ? [l.house && ['số', l.house], l.ngach && ['ngách', l.ngach], l.ngo && ['ngõ', l.ngo], l.street && [l.streetType || '', l.street], l.ward && ['', l.ward], l.district && ['', l.district]].filter(Boolean) : [];
   const up = (x, a) => x != null && a != null && x > a;
   const W = P?.staff;
   const nm = x => empName(D.empMap.get(x.id));
@@ -38,16 +38,17 @@
     <div class="top"><button aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#F4F1F1" stroke-width="1.4"/></svg></button>
       <button aria-label="Edit" onclick={() => onEdit(l.id)}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l1-4 9-9 3 3-9 9-4 1zM12 19h7" fill="none" stroke="#F4F1F1" stroke-width="1.4"/></svg></button></div>
     <div class="idl"><span>LOC</span><span>{l.id.replace(/^LOC-/, '')}</span>{#if missing.length}<span class="miss">missing: {missing.join(' · ')}</span>{/if}</div>
-    <div class="nm">
-      <span></span><span class="pre">{l.prefix || ''}</span>
-      {#if map}<a class="map" href={map} target="_blank" rel="noopener" aria-label="Open in Google Maps"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="#9C7479" stroke-width="1.4"/><circle cx="12" cy="10" r="2.6" fill="none" stroke="#9C7479" stroke-width="1.4"/></svg></a>{:else}<span></span>{/if}
-      <span></span><span class="dn">{l.displayName}</span>
-      {#if l.fullName}<span></span><span class="fn">{l.fullName}</span>{/if}
+    <!-- Header (Location Mock-ups_03, Section 1): names right-aligned on one invisible line, a column kept for the map icon -->
+    <div class="hd">
+      <span class="pre">{l.prefix || ''}</span><span></span>
+      <span class="dn">{l.displayName}</span>
+      {#if map}<a class="map" href={map} target="_blank" rel="noopener" aria-label="Open in Google Maps"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M13 23s7.5-6.6 7.5-12.7a7.5 7.5 0 1 0-15 0C5.5 16.4 13 23 13 23z" fill="none" stroke="#C2A8AB" stroke-width="1.5"/><circle cx="13" cy="10.5" r="2.8" fill="none" stroke="#C2A8AB" stroke-width="1.5"/><path d="M7.5 21.5C4.3 22.3 2.5 23.5 2.5 24.8c0 2.2 4.7 3.9 10.5 3.9s10.5-1.7 10.5-3.9c0-1.3-1.8-2.5-5-3.3" fill="none" stroke="#C2A8AB" stroke-width="1.5"/></svg></a>{:else}<span></span>{/if}
     </div>
     <div class="ad">
-      <button class="price" use:longPress={() => (prices = !prices)} aria-label="Reference price, hold for the price list"><span class="pl">90P</span><span class="pv">{ref != null ? k(ref) + 'k' : '–'}</span></button>
-      <span class="addr copy">{#each addr as [p, x], i}{#if p}<small>{p}</small>{' '}{/if}{#if p}<b>{x}</b>{:else}{x}{/if}{i < addr.length - 1 ? ', ' : ''}{/each}{#if !addr.length && l.addressText}{l.addressText}{/if}</span>
-      <span class="kc"><span class="kd">{l.kind || ''}</span><br /><span class="city">{l.city || ''}</span></span>
+      <span class="pl">FEE 90P</span><span class="fn">{l.fullName || ''}</span><span class="kd">{l.kind || ''}</span>
+      <button class="price" use:longPress={() => (prices = !prices)} aria-label="Reference price, hold for the price list">{ref != null ? k(ref) + 'k' : '–'}</button>
+      <span class="addr copy">{#each addr as [p, x], i}{#if p}<small>{p}</small>{' '}{/if}{x}{i < addr.length - 1 ? ', ' : ''}{/each}{#if !addr.length && l.addressText}{l.addressText}{/if}</span>
+      <span class="city">{l.city || ''}</span>
     </div>
     {#if prices}<div class="plist">{#each S.durations as d}<span><i>{d}p</i> {l.prices?.[d] != null ? k(l.prices[d]) + 'k' : '–'}</span>{/each}</div>{/if}
     {#if l.notes}<div class="notes copy">{l.notes}</div>{/if}
@@ -136,17 +137,18 @@
   .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #666766; }
   .idl { display: grid; grid-template-columns: 76px auto 1fr; column-gap: 10px; border-bottom: 1px solid #EAE5E5; padding-bottom: 4px; font-size: 10px; color: #666766; letter-spacing: 0.05em; }
   .idl span:first-child { text-align: right; } .miss { text-align: right; color: #A0603A; letter-spacing: 0; }
-  .nm { display: grid; grid-template-columns: 76px 1fr 44px; column-gap: 10px; margin-top: 8px; align-items: end; }
-  .pre { font-size: 20px; font-weight: 300; line-height: 1; } .dn { grid-column: 2 / 4; font-size: 50px; line-height: 1.05; overflow-wrap: anywhere; }
-  .fn { grid-column: 2 / 4; font-size: 13px; color: #F4F1F1; margin-top: 4px; font-weight: 300; }
-  .map { width: 44px; height: 44px; border-radius: 50%; background: #EFEAEA; display: flex; align-items: center; justify-content: center; }
-  .ad { display: grid; grid-template-columns: 76px 1fr auto; column-gap: 10px; align-items: center; margin-top: 14px; }
-  .price { height: 44px; border-radius: 999px; background: #F4F1F1; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-  .pl { font-size: 8px; letter-spacing: 0.06em; color: #8F8284; } .pv { font-size: 20px; font-weight: 300; color: #3E3C3A; }
-  .addr { font-size: 15px; line-height: 1.3; color: #666766; } .addr small { font-size: 11px; } .addr b { font-weight: 400; }
-  .kc { text-align: right; font-size: 13px; line-height: 1.3; } .kd { color: #F4F1F1; } .city { color: #666766; font-size: 11px; }
-  .plist { margin: 8px 0 0 86px; display: flex; gap: 12px; font-size: 14px; color: #3E3C3A; } .plist i { font-style: normal; font-size: 9px; color: #8F8284; }
-  .notes { margin: 10px 0 0 86px; font-size: 11px; font-style: italic; font-weight: 300; color: #7D7375; line-height: 1.35; white-space: pre-line; }
+  .hd { display: grid; grid-template-columns: 1fr 44px; column-gap: 10px; margin-top: 10px; align-items: center; }
+  .pre { font-size: 18px; line-height: 16px; text-align: right; } .dn { font-size: 34px; line-height: 1.15; text-align: right; overflow-wrap: anywhere; }
+  .map { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+  .ad { display: grid; grid-template-columns: 84px 1fr 44px; column-gap: 10px; row-gap: 3px; align-items: center; margin-top: 12px; }
+  .pl { font-size: 8px; letter-spacing: 0.06em; color: #F4EDED; text-align: center; }
+  .fn { font-size: 11px; font-weight: 300; color: #F4EDED; text-align: right; line-height: 16px; }
+  .kd { font-size: 12px; color: #F4EDED; text-align: center; }
+  .price { height: 30px; border-radius: 999px; border: 1.2px solid #C2A8AB; background: transparent; font-size: 16px; font-weight: 300; color: #8E5A63; }
+  .addr { font-size: 11px; font-weight: 300; line-height: 1.35; color: #666766; text-align: right; } .addr small { font-size: 8.5px; font-weight: 300; }
+  .city { font-size: 12px; color: #666766; text-align: center; }
+  .plist { margin: 8px 0 0 0; justify-content: flex-end; display: flex; gap: 12px; font-size: 14px; color: #3E3C3A; } .plist i { font-style: normal; font-size: 9px; color: #8F8284; }
+  .notes { margin: 12px 0 0 0; font-size: 11px; font-style: italic; font-weight: 300; color: #7D7375; line-height: 1.35; white-space: pre-line; }
   .contact { border-top: 1px solid #EAE5E5; margin-top: 14px; padding-top: 14px; display: flex; gap: 12px; align-items: flex-start; }
   .cl { flex: 1; min-width: 0; } .icons { display: flex; align-items: center; gap: 10px; }
   .ic { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; } .ic img { width: 44px; height: 44px; } .ic.add { border: 1.5px solid #EFEAEA; }

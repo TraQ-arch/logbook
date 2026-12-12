@@ -7,6 +7,7 @@
   import { matches } from '../engine/everyday.js';
   import Dialog from './Dialog.svelte';
   import ContactsEditor from './ContactsEditor.svelte';
+  import ViaPicker from './ViaPicker.svelte';
   let { id = null, onCancel, onSaved } = $props();
 
   const D = data();
@@ -29,6 +30,14 @@
   const clash = $derived(f.displayName.trim() ? D.employees.filter(e => e.id !== f.id && e.prefix === f.prefix && matches(base(e.displayName), base(f.displayName)) && base(e.displayName).length === base(f.displayName).length) : []);
   const num = (x, lo, hi) => { const n = Number(String(x).trim()); return String(x).trim() && Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
   const valid = $derived(!!f.displayName.trim() && !!f.prefix);
+  // Beau / Size / Tech: tap-to-type numbers 0–5, one decimal (no slider; Olivier, 12 Dec). "3,7" reads as 3.7.
+  const fmtT = x => (x == null ? '' : Number(x).toFixed(1));
+  let traitText = $state({ beau: fmtT(f.beau), size: fmtT(f.size), tech: fmtT(f.tech) });
+  function setTrait(k, t) {
+    traitText[k] = t;
+    const n = Number(t.replace(',', '.').trim());
+    f[k] = t.trim() === '' || !Number.isFinite(n) ? null : Math.round(Math.max(0, Math.min(5, n)) * 10) / 10;
+  }
 
   async function save() {
     if (!valid || busy) return;
@@ -51,7 +60,7 @@
 
   <div class="sec">IDENTITY</div>
   <div class="fl">PREFIX</div>
-  <div class="opts">{#each ['e', 'nv', 'b', 'x'] as p}<button class="opt" class:on={f.prefix === p} onclick={() => (f.prefix = p)}>{p}</button>{/each}</div>
+  <div class="opts">{#each ['e', 'nv', 'b', 'x', 'a'] as p}<button class="opt" class:on={f.prefix === p} onclick={() => (f.prefix = p)}>{p}</button>{/each}</div>
   <label class="fld"><span class="fl">DISPLAY NAME</span><input class="in name" bind:value={f.displayName} autocomplete="off" /></label>
   {#if clash.length}<div class="hint">“{f.prefix} {base(f.displayName)}” is already used: {#each clash as e, i}{i ? ', ' : ''}<b>{empName(e)}</b> · {D.loggedCount(e.id)} visit{D.loggedCount(e.id) === 1 ? '' : 's'}{/each}. Add a tag.</div>{/if}
   <label class="fld"><span class="fl">FULL NAME</span><input class="in" bind:value={f.fullName} autocomplete="off" /></label>
@@ -68,8 +77,8 @@
   {#each [['beau', 'BEAU', 'beauNotes'], ['size', 'SIZE', 'sizeNotes'], ['tech', 'TECH', 'techNotes']] as [k, label, n]}
     <div class="trait">
       <span class="fl">{label}</span>
-      <input type="range" min="0" max="5" step="0.1" value={f[k] ?? 0} class:empty={f[k] == null} oninput={e => (f[k] = Number(e.target.value))} aria-label={label} />
-      <button class="tv" onclick={() => (f[k] = null)} aria-label="Clear {label}">{f[k] == null ? '–' : Number(f[k]).toFixed(1)}</button>
+      <input class="in tnum" inputmode="decimal" placeholder="–" aria-label={label} value={traitText[k]} oninput={e => setTrait(k, e.target.value)} onblur={() => (traitText[k] = f[k] == null ? '' : Number(f[k]).toFixed(1))} />
+      <span class="tr5">0–5</span>
     </div>
     <label class="fld note"><span class="fl">{label} NOTE</span><input class="in" bind:value={f[n]} /></label>
   {/each}
@@ -89,13 +98,8 @@
 
   <div class="sec">CONTACTS</div>
   <ContactsEditor bind:contacts family="employee" />
-  <label class="fld"><span class="fl">CONTACT VIA</span>
-    <select class="in" value={f.contactVia ? f.contactVia.type + '|' + f.contactVia.id : ''} onchange={e => { const [type, cid] = e.target.value.split('|'); f.contactVia = cid ? { type, id: cid } : null; }}>
-      <option value="">–</option>
-      <optgroup label="Locations">{#each D.locations.filter(l => !l.archived).sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi')) as l}<option value={'location|' + l.id}>{locName(l)}</option>{/each}</optgroup>
-      <optgroup label="Employees">{#each D.employees.filter(e => e.id !== f.id).sort((a, b) => a.displayName.localeCompare(b.displayName, 'vi')) as e}<option value={'employee|' + e.id}>{empName(e)}</option>{/each}</optgroup>
-    </select></label>
-  <div class="foot">Works at: read from the visits</div>
+  <div class="fld"><span class="fl">CONTACT VIA</span><ViaPicker bind:value={f.contactVia} selfId={f.id} /></div>
+  <button class="savebar" disabled={!valid || busy} onclick={save}>save</button>
 </div>
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
@@ -115,9 +119,8 @@
   .opt { min-width: 44px; height: 34px; border-radius: 999px; border: 1px solid #DADAD4; color: #666766; font-size: 15px; padding: 0 12px; }
   .opt.on { background: var(--pill); border-color: var(--pill); color: #fff; }
   .hint { font-size: 12px; color: #A0603A; margin-top: 6px; line-height: 1.35; }
-  .trait { display: grid; grid-template-columns: 44px 1fr 44px; gap: 10px; align-items: center; margin-top: 14px; }
-  .trait input { width: 100%; accent-color: var(--ink); } .trait input.empty { opacity: 0.35; }
-  .tv { font-size: 20px; text-align: right; height: 36px; }
+  .trait { display: grid; grid-template-columns: 44px 72px 1fr; gap: 10px; align-items: baseline; margin-top: 14px; }
+  .tnum { font-size: 22px; text-align: center; } .tr5 { font-size: 10px; color: #A8A8A0; }
   .note { margin: 0 0 0 54px; } .note .in { font-size: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .chip { height: 34px; border-radius: 999px; border: 1px solid #DADAD4; color: #666766; font-size: 14px; padding: 0 13px; }
@@ -129,4 +132,6 @@
   .sw i.on { background: var(--pill); } .sw i.on::after { left: 18px; }
   .sw small { font-size: 12px; color: #8C8A93; }
   .foot { font-size: 11px; color: #9D9A96; margin-top: 18px; }
+  .savebar { display: block; width: 100%; height: 48px; margin-top: 28px; border-radius: 999px; background: var(--pill); color: #fff; font-size: 17px; font-weight: 300; letter-spacing: 0.04em; }
+  .savebar:disabled { opacity: 0.35; }
 </style>

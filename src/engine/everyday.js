@@ -53,3 +53,13 @@ export function matchesWords(text, query) {
   const words = norm(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   return norm(query.trim()).split(/[^\p{L}\p{N}]+/u).filter(Boolean).every(q => words.some(w => w.startsWith(q)));
 }
+
+// Stray spaces: trimmed at both ends, runs of spaces made single (line breaks kept). Applied to every string
+// of a record when it is saved (Olivier, 12 Dec). Returns a plain copy (no Svelte proxies).
+export const tidyText = s => s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').trim();
+export function tidy(x) {
+  if (typeof x === 'string') return tidyText(x);
+  if (Array.isArray(x)) return x.map(tidy);
+  if (x && typeof x === 'object') { const o = {}; for (const [k, v] of Object.entries(x)) o[k] = tidy(v); return o; }
+  return x;
+}

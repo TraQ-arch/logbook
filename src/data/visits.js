@@ -1,6 +1,7 @@
 // Saving visits and profiles created while logging. Facts only: every figure is recalculated by the engine.
 import { db as defaultDb, currentSettings, touch } from './db.js';
-import { carryNextTime, nextId, nextVis, pendingNextTime } from '../engine/visit.js';
+import { carryNextTime, nextId, nextVis, pendingNextTime, isComplete, shownEmpty } from '../engine/visit.js';
+import { tidy } from '../engine/everyday.js';
 import { visitSortKey } from '../engine/compute.js';
 
 const now = () => new Date().toISOString();
@@ -18,12 +19,19 @@ export function blankVisit({ date, start = null, duration = null, locationId = n
   };
 }
 
-// Save on every change (drafts and revisions alike)
-export async function saveVisit(v, d = defaultDb) {
-  const rec = { ...$plain(v), updatedAt: now() };
+// Save on every change (drafts and revisions alike). Strings are tidied (stray spaces).
+// shown: what the screen shows now; used only to fill an empty history copy the first time a logged visit is complete.
+export async function saveVisit(v, d = defaultDb, { shown = null } = {}) {
+  const rec = { ...tidy($plain(v)), updatedAt: now() };
   // A logged visit is never turned back into a draft, and keeps its number and history copy
   const stored = await d.visits.get(rec.id);
-  if (stored?.state === 'logged') Object.assign(rec, { state: 'logged', vis: stored.vis, shown: stored.shown, loggedAt: stored.loggedAt });
+  if (stored?.state === 'logged') {
+    Object.assign(rec, { state: 'logged', vis: stored.vis, shown: stored.shown, loggedAt: stored.loggedAt });
+    if (shown && shownEmpty(stored.shown) && isComplete(rec)) {
+      const s = await currentSettings(d);
+      rec.shown = { ...shown, settingsVersion: s.version, at: stored.shown?.at || stored.loggedAt, filledAt: now() };
+    }
+  }
   await d.visits.put(rec); await touch(d);
   return rec;
 }
@@ -36,7 +44,7 @@ export async function logVisit(v, shown, d = defaultDb) {
     const s = await currentSettings(d);
     const stored = all.find(x => x.id === v.id);
     const already = stored?.state === 'logged';      // a revision, or a second tap: same number, same history copy, no second carry
-    const rec = { ...$plain(v), state: 'logged', vis: already ? stored.vis : v.vis || nextVis(all), loggedAt: already ? stored.loggedAt : v.loggedAt || now(), updatedAt: now(),
+    const rec = { ...tidy($plain(v)), state: 'logged', vis: already ? stored.vis : v.vis || nextVis(all), loggedAt: already ? stored.loggedAt : v.loggedAt || now(), updatedAt: now(),
       shown: already ? stored.shown : v.shown || { ...shown, settingsVersion: s.version, at: now() } };
     if (rec.employeeId && !already) {
       const prev = pendingNextTime(rec.employeeId, all, rec.id);
@@ -64,7 +72,7 @@ export async function createLocation(fields, d = defaultDb) {
     shortLinks: fields.shortLinks || [], mapsName: '', website: '', otherUrls: '', notes: '',
     prices: { 60: null, 75: null, 90: null, 120: null }, contactVia: null, archived: false, importNote: null, createdAt: now().slice(0, 10),
   };
-  await d.locations.add(rec); await touch(d);
+  await d.locations.add(tidy($plain(rec))); await touch(d);
   return rec;
 }
 
@@ -77,7 +85,7 @@ export async function createEmployee(fields, d = defaultDb) {
     notes: '', additionalNotes: '', knownSince: null, statusSeed: null, quenManual: false, retired: false, archived: false,
     contactVia: null, features: fields.features || [], createdAt: now().slice(0, 10),
   };
-  await d.employees.add(rec); await touch(d);
+  await d.employees.add(tidy($plain(rec))); await touch(d);
   return rec;
 }
 

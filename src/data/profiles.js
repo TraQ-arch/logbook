@@ -5,7 +5,8 @@ import { nextId } from '../engine/visit.js';
 import { todayISO, nowTime } from '../engine/everyday.js';
 
 const now = () => new Date().toISOString();
-const plain = x => JSON.parse(JSON.stringify(x));
+import { tidy } from '../engine/everyday.js';
+const plain = x => tidy(JSON.parse(JSON.stringify(x)));
 
 // contacts: the full list for this owner after editing ({ id?, type, value, status, label, notes }); rows without a value are dropped
 async function syncContacts(d, ownerType, ownerId, contacts) {
@@ -16,7 +17,7 @@ async function syncContacts(d, ownerType, ownerId, contacts) {
   for (const c of before) if (!ids.has(c.id)) await d.contacts.delete(c.id);
   const pool = [...all];
   for (const c of keep) {
-    const rec = { id: c.id || nextId(pool, 'CON'), ownerType, ownerId, type: c.type, value: String(c.value).trim(), label: c.label || '', status: c.status || null, notes: c.notes || '' };
+    const rec = tidy({ id: c.id || nextId(pool, 'CON'), ownerType, ownerId, type: c.type, value: String(c.value).trim(), label: c.label || '', status: c.status || null, notes: c.notes || '' });
     if (!c.id) pool.push(rec);
     await d.contacts.put(rec);
   }
@@ -30,7 +31,7 @@ export async function saveEmployee(emp, { contacts = null, newWords = [], reessa
     rec.displayName = (rec.displayName || '').trim();
     rec.updatedAt = now();
     await d.employees.put(rec);
-    for (const w of newWords) if (w.trim() && !(await d.features.get(w.trim()))) await d.features.put({ word: w.trim(), category: '' });
+    for (const w of newWords.map(x => x.replace(/\s+/g, ' '))) if (w.trim() && !(await d.features.get(w.trim()))) await d.features.put({ word: w.trim(), category: '' });
     if (contacts) await syncContacts(d, 'employee', rec.id, contacts);
     // Réessayer switched from the profile: an event dated now (turning it on counts as ticked today)
     if (reessayer !== undefined) await d.events.add({ employeeId: rec.id, on: !!reessayer, at: at || `${todayISO()} ${nowTime()}`, source: 'profile' });

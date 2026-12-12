@@ -8,12 +8,14 @@
   import { liveFigures, shownCopy } from '../engine/live.js';
   import {
     missingEssentials, canLog, codeGrid, toggleCode, continueOffers, isPlanned, sameDayClash, employeeHistory, gaps, pendingNextTime,
-    staffAt, recentIds, nearest, feeSuggestion, visShort,
+    staffAt, recentIds, feeSuggestion, visShort, locationDrawer, stripCells, STRIP_LABELS, lastCodes,
   } from '../engine/visit.js';
+  import { slide } from 'svelte/transition';
   import { matches, parseMoney, todayISO, nowTime } from '../engine/everyday.js';
   import { visitSortKey } from '../engine/compute.js';
   import { tone, ink, fmt1, kNum, esc } from './colors.js';
   import Dialog from './Dialog.svelte';
+  import { steadySlider } from './slider.js';
   import QuickLocation from './QuickLocation.svelte';
   import QuickEmployee from './QuickEmployee.svelte';
   let { visitId = null, prefill = {}, onClose } = $props();
@@ -44,7 +46,7 @@
       offers = continueOffers(D.visits, Date.now(), S.continueHours, S.timezone).slice(0, 3);
     }
     feeText = kText(v.fee); tipText = kText(v.tip);
-    if (v.date === today && navigator.geolocation) navigator.geolocation.getCurrentPosition(p => (pos = { lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 60000, timeout: 10000 });
+    if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => (pos = { lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 60000, timeout: 10000 });
   });
   onMount(() => document.addEventListener('visibilitychange', flush));
   onDestroy(() => { document.removeEventListener('visibilitychange', flush); flush(); });
@@ -55,7 +57,7 @@
   async function persist() {
     timer = null;
     if (!v || committing || (mode === 'new' && (!touched || !substantive))) return;
-    const rec = await saveVisit(v);
+    const rec = await saveVisit(v, undefined, { shown: mode === 'logged' && F ? shownCopy(F) : null });
     if (mode === 'new') mode = 'draft';
     stored = true; savedAt = rec.updatedAt;
   }
@@ -76,7 +78,10 @@
     const p = pendingNextTime(v.employeeId, D.visits, v.id);
     return p && visitSortKey(p) < visitSortKey(v) ? p : null;
   });
-  const recent5 = $derived(history.slice(-5).map(h => D.enrichedById.get(h.id)).filter(Boolean));
+  const histE = $derived(history.map(h => D.enrichedById.get(h.id)).filter(Boolean));
+  // Strips: min, max, latest, 2nd, 3rd; Ome and Rating read left to right, Ohim and Value mirrored (Olivier, 12 Dec)
+  const strip = key => stripCells(histE, key);
+  const prevCodes = $derived(lastCodes(history));
   const status = $derived(emp ? D.status(emp.id) : null);
   const ree = $derived(emp ? D.reessayer(emp.id) : null);
 
@@ -84,7 +89,7 @@
   const isToday = $derived(v?.date === today);
   const locResults = $derived(locQ.trim() ? D.locations.filter(l => !l.archived && [l.displayName, l.fullName, l.aliases, l.mapsName].some(t => matches(t, locQ))).slice(0, 6) : []);
   const empResults = $derived(empQ.trim() ? D.employees.filter(e => !e.archived && [empName(e), e.displayName, e.fullName].some(t => matches(t, empQ))).sort((a, b) => D.loggedCount(b.id) - D.loggedCount(a.id)).slice(0, 6) : []);
-  const nearList = $derived(isToday && pos ? nearest(pos, D.locations, 7).map(x => ({ l: x.l, d: x.d })) : recentIds(D.visits, 'locationId', 7).map(id => ({ l: D.locMap.get(id), d: null })).filter(x => x.l));
+  const drawer = $derived(locationDrawer(pos, D.locations, D.visits));
   const staffList = $derived(v?.locationId ? staffAt(v.locationId, D.visits).map(x => ({ e: D.empMap.get(x.id), n: x.count })).filter(x => x.e && !x.e.retired)
     : recentIds(D.visits, 'employeeId', 8).map(id => ({ e: D.empMap.get(id), n: D.loggedCount(id) })).filter(x => x.e));
   const km = d => (d === null ? '' : d < 1000 ? `${Math.round(d / 10) * 10}m` : (d / 1000).toFixed(1));
@@ -113,6 +118,15 @@
   function tipInput() { change({ tip: parseMoney(tipText) }); }
   function copyTip(x) { if (x == null) return; const t = Math.round(x / 1000) * 1000; tipText = kText(t); change({ tip: t }); }
   const total = $derived(v && (v.fee != null || v.tip != null) ? (v.fee || 0) + (v.tip || 0) : null);
+  // Typing a TOTAL keeps the fee and sets tip = total − fee (Olivier, 12 Dec). Changing the fee keeps the tip.
+  let totFocus = $state(false), totText = $state('');
+  function totalInput(t) {
+    totText = t;
+    const x = parseMoney(t);
+    if (x == null) return;
+    const tip = Math.max(0, x - (v.fee || 0));
+    tipText = kText(tip); change({ tip });
+  }
 
   // ---------- codes
   const sel = (sys, c) => (sys === 'shared' ? v.omeCodes.includes(c) || v.ohimCodes.includes(c) : (sys === 'Ome' ? v.omeCodes : v.ohimCodes).includes(c));
@@ -125,31 +139,8 @@
     return sys === 'Ome' ? (on ? '#A5ACBA' : '#DDE0EB') : on ? '#BCA4B3' : '#E6DEEA';
   };
 
-  // ---------- rating
-  // Only a tap or a clearly sideways drag sets the rating. A swipe that starts on the slider scrolls the page, and a
-  // touch that only stops a moving page (fling) is not a tap. Thresholds tightened after the 11 Dec phone report.
-  let drag = null, lastScroll = 0;
-  onMount(() => { const f = () => (lastScroll = Date.now()); window.addEventListener('scroll', f, { capture: true, passive: true }); return () => window.removeEventListener('scroll', f, { capture: true }); });
-  function rDown(e) { drag = { x: e.clientX, y: e.clientY, t: Date.now(), on: false, still: Date.now() - lastScroll > 250 }; }
-  function rMove(e) {
-    if (!drag) return;
-    if (e.pointerType === 'mouse' && !e.buttons) { drag = null; return; }
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.on) {
-      if (Math.abs(dy) > 6) { drag = null; return; }
-      if (Math.abs(dx) > 14 && Math.abs(dx) > 2.5 * Math.abs(dy)) { drag.on = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch {} }
-    }
-    if (drag.on) rate(e);
-  }
-  function rUp(e) {
-    const tap = drag && !drag.on && drag.still && Date.now() - drag.t < 400 && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6 && Date.now() - lastScroll > 250;
-    if (drag && (drag.on || tap)) rate(e);
-    drag = null;
-  }
-  function rate(e) {
-    const r = e.currentTarget.getBoundingClientRect();
-    change({ rating: Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100) / 10 });
-  }
+  // ---------- rating (steady slider: a tap or a clearly sideways drag; ui/slider.js)
+  const rSlider = steadySlider(x => change({ rating: Math.round(x * 100) / 10 }));
 
   // ---------- leaving, logging
   async function back() {
@@ -250,46 +241,59 @@
     </div>
   </div>
 
-  <!-- Location -->
+  <!-- Location: once picked, the search and drawer fold away; × clears the selection (Olivier, 12 Dec) -->
   <div class="sec locs">
     <div class="tt"><span class="t">LOCATION</span><span class="tag">{loc ? (D.visits.some(o => o.state === 'logged' && o.locationId === loc.id && o.id !== v.id) ? loc.prefix : 'NEW') : ''}</span></div>
-    <div class="srch">
-      <div class="sb"><input placeholder="SEARCH LOCATION…" bind:value={locQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#D8C6C9"/><path d="m9.5 9.5 3.5 3.5" stroke="#D8C6C9"/></svg></div>
-      <button class="rnd" aria-label="New location" onclick={() => (sheet = { type: 'loc', name: locQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#D8C6C9" stroke-width="1.6"/></svg></button>
-    </div>
-    {#if locResults.length}<div class="res">{#each locResults as l}<button class="chip lc" onclick={() => pickLocation(l)}>{l.displayName}<span class="k">{l.kind}</span></button>{/each}</div>{/if}
-    <div class="sub"><span class="lb lcol">Selected</span><span class="lb">{isToday && pos ? 'Near you' : 'Recent'}</span></div>
+    {#if !loc}
+      <div class="fold" transition:slide={{ duration: 180 }}>
+        <div class="srch">
+          <div class="sb"><input placeholder="SEARCH LOCATION…" bind:value={locQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#D8C6C9"/><path d="m9.5 9.5 3.5 3.5" stroke="#D8C6C9"/></svg></div>
+          <button class="rnd" aria-label="New location" onclick={() => (sheet = { type: 'loc', name: locQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#D8C6C9" stroke-width="1.6"/></svg></button>
+        </div>
+        {#if locResults.length}<div class="res">{#each locResults as l}<button class="chip lc" onclick={() => pickLocation(l)}>{l.displayName}<span class="k">{l.kind}</span></button>{/each}</div>{/if}
+      </div>
+    {/if}
+    <div class="sub"><span class="lb lcol">Selected</span></div>
     <div class="selrow">
-      {#if loc}<button class="pill lp" onclick={() => change({ locationId: null })}>{locName(loc)}</button>{:else}<div class="pill empty lpe">—</div>{/if}
+      {#if loc}<div class="pill lp">{locName(loc)}</div>{:else}<div class="pill empty lpe">—</div>{/if}
       <div class="dots">{#each kinds as k}<button class="kd" onclick={() => change({ kind: v.kind === k ? null : k })}><i class:on={v.kind === k}></i><span class:sel={v.kind === k}>{k}</span></button>{/each}</div>
-      <button class="rnd dd lcd" aria-label="Near you" onclick={() => (locOpen = !locOpen)}><svg width="14" height="8" aria-hidden="true"><path d={locOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>
+      {#if loc}<button class="rnd clr" aria-label="Clear location" onclick={() => { change({ locationId: null }); locOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="#D8C6C9" stroke-width="1.6"/></svg></button>
+      {:else}<button class="rnd dd lcd" aria-label="Places nearby" onclick={() => (locOpen = !locOpen)}><svg width="14" height="8" aria-hidden="true"><path d={locOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>{/if}
     </div>
-    {#if locOpen}
-      <div class="near2">{#each nearList.slice(0, 2) as x}<button class="chip lc wide" onclick={() => pickLocation(x.l)}><span>{x.l.displayName}</span><span class="k">{km(x.d)}</span></button>{/each}</div>
-      <div class="minis">{#each nearList.slice(2) as x}<button class="mini lm" onclick={() => pickLocation(x.l)}>{x.l.displayName} <span class="k">{km(x.d)}</span></button>{/each}</div>
+    {#if locOpen && !loc}
+      <div class="fold" transition:slide={{ duration: 180 }}>
+        <div class="near2">{#each drawer.closest as x}<button class="chip lc wide" onclick={() => pickLocation(x.l)}><span>{x.l.displayName}</span><span class="k">{km(x.d)}</span></button>{/each}</div>
+        <div class="minis">{#each drawer.next as x}<button class="mini lm" onclick={() => pickLocation(x.l)}>{x.l.displayName} <span class="k">{km(x.d)}</span></button>{/each}</div>
+        {#if drawer.top.length}<div class="top3">{#each drawer.top as x}<button class="mini lm" onclick={() => pickLocation(x.l)}>{x.l.displayName} <span class="k">{x.count}</span></button>{/each}</div>{/if}
+      </div>
     {/if}
   </div>
 
   <!-- Employee -->
   <div class="sec emps">
     <div class="tt"><span class="t">EMPLOYEE</span><span class="tag">{status ? status.toUpperCase() : ''}{ree?.active ? ` · RÉESSAYER ${ree.remaining}` : ''}</span></div>
-    <div class="srch">
-      <div class="sb"><input placeholder="SEARCH EMPLOYEE…" bind:value={empQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#CDD3BA"/><path d="m9.5 9.5 3.5 3.5" stroke="#CDD3BA"/></svg></div>
-      <button class="rnd" aria-label="New employee" onclick={() => (sheet = { type: 'emp', name: empQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#CDD3BA" stroke-width="1.6"/></svg></button>
-    </div>
-    {#if empQ.trim()}<div class="res">{#each empResults as e}<button class="chip ec" onclick={() => pickEmployee(e)}>{empName(e)}<span class="k">{D.loggedCount(e.id)}</span></button>{/each}<button class="chip ec unk" onclick={() => pickEmployee(null)}>Unknown</button></div>{/if}
-    <div class="sub"><span class="lb ecol">Selected</span><span class="lb">{v.locationId ? 'At location' : 'Recent'}</span></div>
+    {#if !emp && !v.employeeUnknown}
+      <div class="fold" transition:slide={{ duration: 180 }}>
+        <div class="srch">
+          <div class="sb"><input placeholder="SEARCH EMPLOYEE…" bind:value={empQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#CDD3BA"/><path d="m9.5 9.5 3.5 3.5" stroke="#CDD3BA"/></svg></div>
+          <button class="rnd" aria-label="New employee" onclick={() => (sheet = { type: 'emp', name: empQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#CDD3BA" stroke-width="1.6"/></svg></button>
+        </div>
+        {#if empQ.trim()}<div class="res">{#each empResults as e}<button class="chip ec" onclick={() => pickEmployee(e)}>{empName(e)}<span class="k">{D.loggedCount(e.id)}</span></button>{/each}<button class="chip ec unk" onclick={() => pickEmployee(null)}>Unknown</button></div>{/if}
+      </div>
+    {/if}
+    <div class="sub"><span class="lb ecol">Selected</span></div>
     <div class="selrow">
-      {#if emp}<button class="pill ep" onclick={() => change({ employeeId: null })}>{empName(emp)}</button>
-      {:else if v.employeeUnknown}<button class="pill ep unkp" onclick={() => change({ employeeUnknown: false })}>Unknown</button>
+      {#if emp}<div class="pill ep">{empName(emp)}</div>
+      {:else if v.employeeUnknown}<div class="pill ep unkp">Unknown</div>
       {:else}<div class="pill empty epe">—</div>{/if}
       <div class="gaps">
         <div><div class="gn">{gap.sinceLast ?? '–'}<small>{gap.sinceLast != null ? 'd' : ''}</small></div><div class="gl">SINCE LAST</div></div>
         <div><div class="gn">{gap.avgGap ?? '–'}<small>{gap.avgGap != null ? 'd' : ''}</small></div><div class="gl">AVG GAP</div></div>
       </div>
-      <button class="rnd dd ecd" aria-label="At location" onclick={() => (empOpen = !empOpen)}><svg width="14" height="8" aria-hidden="true"><path d={empOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>
+      {#if emp || v.employeeUnknown}<button class="rnd clr" aria-label="Clear employee" onclick={() => { change({ employeeId: null, employeeUnknown: false }); empOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="#CDD3BA" stroke-width="1.6"/></svg></button>
+      {:else}<button class="rnd dd ecd" aria-label={v.locationId ? 'Staff at this place' : 'Recent'} onclick={() => (empOpen = !empOpen)}><svg width="14" height="8" aria-hidden="true"><path d={empOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>{/if}
     </div>
-    {#if empOpen}<div class="res">{#each staffList as x}<button class="chip ec" onclick={() => pickEmployee(x.e)}>{empName(x.e)} <span class="k">{x.n}</span></button>{/each}</div>{/if}
+    {#if empOpen && !emp && !v.employeeUnknown}<div class="fold" transition:slide={{ duration: 180 }}><div class="res">{#each staffList as x}<button class="chip ec" onclick={() => pickEmployee(x.e)}>{empName(x.e)} <span class="k">{x.n}</span></button>{/each}</div></div>{/if}
     {#if pendingNote}<div class="fnt"><span>FOR NEXT TIME · {shortDay(pendingNote.date)}</span><br />{pendingNote.forNextTime}</div>{/if}
   </div>
 
@@ -312,7 +316,8 @@
       <span>+</span>
       <input class="mb" inputmode="numeric" placeholder="–" bind:value={tipText} oninput={tipInput} onfocus={() => (tipText = tipText.replace(/k$/, ''))} onblur={() => (tipText = kText(v.tip))} />
       <span>=</span>
-      <div class="tot">{total == null ? '–' : kNum(total)}{#if total != null}<small>k</small>{/if}</div>
+      <input class="tot" inputmode="numeric" placeholder="–" aria-label="Total" value={totFocus ? totText : total == null ? '' : kNum(total) + 'k'}
+        onfocus={() => { totFocus = true; totText = total == null ? '' : String(Math.round(total / 1000)); }} oninput={e => totalInput(e.target.value)} onblur={() => (totFocus = false)} />
     </div>
     <div class="cols under">
       <span></span><span></span>
@@ -322,13 +327,14 @@
   </div>
 
   <!-- Ome / Ohim -->
-  <div class="oo-h"><span class="ome-t">OME</span><span class="ohim-t">OHIM</span></div>
+  <div class="oo-h"><span class="ome-t">OME</span><button class="copyc" disabled={!prevCodes} onclick={() => prevCodes && change({ omeCodes: [...prevCodes.omeCodes], ohimCodes: [...prevCodes.ohimCodes] })}>copy last codes</button><span class="ohim-t">OHIM</span></div>
   <div class="oo">
     {#each grid as row}
       {@const cells = [...row.ome.map(c => ['Ome', c]), ...row.shared.map(c => ['shared', c]), ...row.ohim.map(c => ['Ohim', c])]}
       <div class="gr" style="grid-template-columns:repeat({cells.length},1fr)">
         {#each cells as [sys, c]}<button class="cp" class:on={sel(sys, c)} style="background:{pillColor(sys, c, row.level)}" onclick={() => tick(sys, c)}>{c}</button>{/each}
       </div>
+      {#if row.level === S.scoring.exclusiveLevel}<div class="rdiv"></div>{/if}
     {/each}
     <div class="plusrow">
       <button class="cp pl" style="background:{v.omePlus ? '#A5ACBA' : '#DDE0EB'}" onclick={() => change({ omePlus: !v.omePlus })}>+0.5</button>
@@ -337,18 +343,22 @@
     </div>
     <div class="scores">
       <span><span class="big" style="color:#7E8AA5">{fmt1(F.ome)}</span>{#if F.omeBonus} <span class="bon">+{F.omeBonus.toFixed(1)}</span>{/if}</span>
+      <span class="cach"><button class="cc" class:on={v.ca} onclick={() => change({ ca: !v.ca })}>CA</button><button class="cc" class:on={v.ch} onclick={() => change({ ch: !v.ch })}>CH</button></span>
       <span>{#if F.ohimBonus}<span class="bon">+{F.ohimBonus.toFixed(1)}</span> {/if}<span class="big" style="color:#A37C9A">{fmt1(F.ohim)}</span></span>
     </div>
   </div>
 
-  <!-- Recent scores with this employee -->
+  <!-- Recent scores with this employee: min, max, latest, 2nd, 3rd (Ohim and Value mirrored) -->
   <div class="strips">
     {#each [['ome', 'ohim'], ['rating', 'value']] as [a, b], i}
+      {#if i === 0}<div class="srow lbls"><div class="cs">{#each STRIP_LABELS as t}<span>{t}</span>{/each}</div><div class="cs">{#each [...STRIP_LABELS].reverse() as t}<span>{t}</span>{/each}</div></div>{/if}
+      {@const ca = strip(a)}{@const cb = [...strip(b)].reverse()}
       <div class="srow">
-        <div class="cs">{#each Array(5) as _, k}{@const h = recent5[recent5.length - 1 - k]}<div class="c" style="background:{tone(a, h?.[a])};color:{ink(a, h?.[a])}">{h?.[a] != null ? fmt1(h[a]) : ''}</div>{/each}</div>
-        <div class="cs">{#each Array(5) as _, k}{@const h = recent5[recent5.length - 5 + k]}<div class="c" style="background:{tone(b, h?.[b])};color:{ink(b, h?.[b])}">{h?.[b] != null ? fmt1(h[b]) : ''}</div>{/each}</div>
+        <div class="cs">{#each ca as x}<div class="c" style="background:{tone(a, x)};color:{ink(a, x)}">{x != null ? fmt1(x) : ''}</div>{/each}</div>
+        <div class="cs">{#each cb as x}<div class="c" style="background:{tone(b, x)};color:{ink(b, x)}">{x != null ? fmt1(x) : ''}</div>{/each}</div>
       </div>
       {#if i === 0}<div class="slab">RECENT SCORES</div>{/if}
+      {#if i === 1}<div class="srow lbls"><div class="cs">{#each STRIP_LABELS as t}<span>{t}</span>{/each}</div><div class="cs">{#each [...STRIP_LABELS].reverse() as t}<span>{t}</span>{/each}</div></div>{/if}
     {/each}
   </div>
 
@@ -359,7 +369,7 @@
       <button class="big rv" class:set={v.rating != null} onclick={() => change({ rating: null })}>{fmt1(v.rating)}</button>
     </div>
     <div class="track" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="10" aria-valuenow={v.rating ?? 0}
-      onpointerdown={rDown} onpointermove={rMove} onpointerup={rUp} onpointercancel={() => (drag = null)}>
+      {...rSlider}>
       <div class="bar"></div>{#if v.rating != null}<div class="thumb" style="left:{v.rating * 10}%"></div>{/if}
     </div>
     {#if v.rating == null}<div class="st center">not rated</div>{/if}
@@ -369,8 +379,6 @@
   <div class="other">
     <div class="orow"><span class="t">OTHER</span>
       <button class="op ree" class:on={v.reessayer} onclick={() => change({ reessayer: !v.reessayer })}>Réessayer</button>
-      <button class="op" class:on={v.ca} onclick={() => change({ ca: !v.ca })}>CA</button>
-      <button class="op" class:on={v.ch} onclick={() => change({ ch: !v.ch })}>CH</button>
     </div>
     <textarea class="note" rows="1" placeholder="VISIT NOTES…" value={v.notes} oninput={e => change({ notes: e.target.value })}></textarea>
     {#if emp}<textarea class="note fn" rows="1" placeholder={`FOR NEXT TIME WITH ${empName(emp).toUpperCase()}…`} value={v.forNextTime} oninput={e => change({ forNextTime: e.target.value })}></textarea>{/if}
@@ -487,14 +495,21 @@
   .money { margin-top: 4px; color: #666766; }
   .mb { height: 36px; width: 100%; border-radius: 999px; border: 1.5px solid #DCCFA0; background: #FAF8EB; text-align: center; font-size: 17px; font-weight: 300; outline: none; color: #666766; }
   .mb::placeholder { color: #C2BFAE; } .mb:focus { border-color: #B9A86A; }
-  .tot { height: 48px; border-radius: 999px; background: #D7CC9F; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 300; color: #fff; }
+  .tot { height: 48px; width: 100%; min-width: 0; border-radius: 999px; background: #D7CC9F; border: 0; outline: none; text-align: center; font-size: 28px; font-weight: 300; color: #fff; }
+  .tot::placeholder { color: #fff; } .tot:focus { box-shadow: 0 0 0 2px #C5B983 inset; }
   .tot small { font-size: 11px; }
   .under { margin-top: 4px; font-size: 10px; color: #666766; min-height: 14px; } .under b { font-size: 14px; font-weight: 300; }
   .tagt { font-weight: 700; color: #C5B983; letter-spacing: 0.04em; font-size: 10px; }
 
-  .oo-h { display: grid; grid-template-columns: 1fr 1fr; }
-  .oo-h span { padding-top: 12px; font-size: 20px; }
-  .ome-t { background: #EDF3F5; padding-left: 16px; color: #7E8AA5; } .ohim-t { background: #F5EFF6; padding-right: 16px; text-align: right; color: #A37C9A; }
+  .oo-h { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; background: linear-gradient(90deg, #EDF3F5 50%, #F5EFF6 50%); padding: 12px 16px 0; }
+  .oo-h span { font-size: 20px; }
+  .ome-t { color: #7E8AA5; } .ohim-t { text-align: right; color: #A37C9A; }
+  .copyc { height: 28px; border-radius: 999px; padding: 0 12px; background: #fff; border: 1px solid #DCD6E2; color: #8A6E9A; font-size: 11px; letter-spacing: 0.04em; }
+  .copyc:disabled { color: #C4C2C8; border-color: #E6E4E8; background: rgba(255, 255, 255, 0.5); }
+  .rdiv { height: 0; border-top: 1px solid rgba(140, 130, 150, 0.22); margin: 0 30%; }
+  .cach { display: flex; gap: 6px; align-self: center; }
+  .cc { height: 30px; min-width: 46px; border-radius: 999px; background: #E7EAEA; color: #fff; font-size: 14px; font-weight: 300; padding: 0 10px; }
+  .cc.on { background: #A9A9A9; }
   .oo { background: linear-gradient(90deg, #EDF3F5 50%, #F5EFF6 50%); padding: 8px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
   .gr { display: grid; gap: 6px; }
   .cp { height: 34px; border-radius: 999px; color: #fff; font-size: 15px; font-weight: 300; padding: 0 4px; }
@@ -507,6 +522,11 @@
   .strips { padding: 12px 16px; border-top: 1px dashed #DCDAE0; }
   .srow { display: flex; justify-content: space-between; } .cs { display: flex; gap: 4px; }
   .c { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 300; color: #fff; }
+  .srow.lbls .cs span { width: 30px; text-align: center; font-size: 7px; letter-spacing: 0.03em; color: #A9A7AD; text-transform: uppercase; }
+  .srow.lbls { margin: 2px 0; }
+  .rnd.clr { background: #fff; }
+  .top3 { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dotted #E3D6D8; }
+  .fold { overflow: hidden; }
   .slab { text-align: center; font-size: 9px; letter-spacing: 0.06em; color: #666766; margin: 6px 0; }
 
   .rating { background: #F8F8EA; padding: 14px 16px 16px; border-top: 1px dashed #E5E1C6; }

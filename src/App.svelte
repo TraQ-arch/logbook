@@ -105,7 +105,7 @@
       <NewVisit visitId={page.id || null} prefill={page.prefill || {}} onClose={afterVisit} />
     {/key}
   {:else if page?.name === 'view'}
-    {#key page.key}<VisitView visitId={page.id} onBack={pop} onEdit={id => openPage({ name: 'edit', id })} />{/key}
+    {#key page.key}<VisitView visitId={page.id} onBack={pop} onEdit={id => openPage({ name: 'edit', id })} onOpenProfile={openProfile} />{/key}
   {:else if page?.name === 'incomplete'}
     {#key page.key}<Incomplete onBack={pop} onOpen={id => openPage({ name: 'edit', id })} onEditProfile={editProfile} />{/key}
   {:else if page?.name === 'emp'}

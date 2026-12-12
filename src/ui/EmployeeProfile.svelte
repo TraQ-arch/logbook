@@ -139,7 +139,7 @@
   .idl { display: grid; grid-template-columns: 44px auto 1fr; column-gap: 10px; border-bottom: 1px solid #EDEFE9; padding-bottom: 4px; font-size: 10px; color: #666766; letter-spacing: 0.05em; }
   .idl span:first-child { text-align: right; } .miss { text-align: right; color: #A0603A; letter-spacing: 0; }
   .g3 { display: grid; grid-template-columns: 44px 1fr auto; column-gap: 10px; align-items: baseline; }
-  .name { margin-top: 12px; } .pre { font-size: 34px; font-weight: 300; text-align: right; } .dn { font-size: 60px; line-height: 1; overflow-wrap: anywhere; }
+  .name { margin-top: 12px; } .pre { font-size: 22px; font-weight: 400; text-align: right; } .dn { font-size: 34px; font-weight: 400; line-height: 1.1; overflow-wrap: anywhere; }
   .kd { font-size: 14px; color: #F3F4EE; text-align: right; margin-top: 4px; } .stl { font-size: 14px; margin-top: 4px; } .sts { color: #F3F4EE; letter-spacing: 0.04em; }
   .since { font-size: 10px; color: #666766; } .ree { font-size: 14px; color: #AAD154; } .ree small { font-size: 10px; }
   .bio { margin-top: 16px; font-weight: 300; } .by { font-size: 17px; text-align: right; } .que { font-size: 20px; } .fn { font-size: 14px; }
@@ -154,13 +154,13 @@
   .via { height: 30px; border-radius: 999px; padding: 0 14px; background: #B9C49C; color: #fff; font-size: 15px; font-weight: 300; } .via.locv { background: #C2A8AB; }
   .pic { width: 96px; height: 112px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: #E9EADD; }
   .g4 { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 8px; }
-  .bn { font-family: Roboto, sans-serif; font-size: 34px; font-weight: 300; line-height: 1.15; } .bn small { font-size: 15px; }
+  .bn { font-family: 'Roboto Condensed', sans-serif; font-size: 34px; font-weight: 300; line-height: 1.15; } .bn small { font-size: 15px; }
   .sub { border-top: 1px solid #DADBCD; margin-top: 6px; padding-top: 4px; font-size: 11px; color: #666766; } .sub .fg { grid-column: 1 / 3; } .sub b { font-weight: 500; }
   .tv { font-size: 15px; font-weight: 300; color: #161813; }
   .feat { text-align: center; font-size: 14px; margin: 16px 0 10px; }
   .traits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
   .trait { background: #FBFBF7; border-radius: 10px; padding: 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
-  .tv2 { font-family: Roboto, sans-serif; font-size: 30px; font-weight: 300; } .tv2.up { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; } .tv2.none { color: #B5B3AD; }
+  .tv2 { font-family: 'Roboto Condensed', sans-serif; font-size: 30px; font-weight: 300; } .tv2.up { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; } .tv2.none { color: #B5B3AD; }
   .tn { font-size: 11px; color: #555; line-height: 1.25; }
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
   .trend { margin-top: 14px; display: flex; align-items: center; gap: 10px; } .trend .lb { width: 44px; } .trend svg { flex: 1; }

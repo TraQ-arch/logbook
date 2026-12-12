@@ -26,6 +26,10 @@ export function missingOf(v) {
   if (!hasCodes(v)) out.push('codes');
   return out;
 }
+// Completed: nothing left for the Incomplete page (essentials, employee, rating, codes)
+export const isComplete = v => missingOf(v).length === 0;
+// The history copy "shown at save" holds nothing (a visit logged before its figures existed)
+export const shownEmpty = sh => !sh || (!sh.imported && ['prev', 'past', 'tier', 'live', 'rec'].every(k => !has(sh[k])));
 export function incompleteSection(v, today, s) {
   if (v.state === 'draft') return 'drafts';
   if (v.state !== 'logged') return null;
@@ -215,3 +219,30 @@ export function toggleCode(v, sys, code, rules, exclusiveLevel = 1) {
 
 // Gradient bracket (0–10 → 0..10) for the 11-bracket colour engine
 export const bracket = x => (has(x) && Number.isFinite(x) ? Math.max(0, Math.min(10, Math.floor(x))) : null);
+
+// New Visit location drawer, the same structure whatever the date (Olivier, 12 Dec): the 2 closest, the next 6
+// closest (recent places, without distance, when no position is known), and the 3 most visited with their counts.
+export function locationDrawer(pos, locations, visits) {
+  const live = locations.filter(l => !l.archived);
+  const byId = new Map(live.map(l => [l.id, l]));
+  const near = pos ? nearest(pos, live, 8) : recentIds(visits, 'locationId', 8).map(id => ({ l: byId.get(id), d: null })).filter(x => x.l);
+  const n = new Map(); for (const v of visits) if (v.state === 'logged' && byId.has(v.locationId)) n.set(v.locationId, (n.get(v.locationId) || 0) + 1);
+  const top = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, count]) => ({ l: byId.get(id), count }));
+  return { closest: near.slice(0, 2), next: near.slice(2, 8), top };
+}
+
+// Recent-score strip for one measure: lowest, highest, latest, 2nd and 3rd latest of the employee's earlier visits
+// (enriched, oldest first). Missing places are null.
+export const STRIP_LABELS = ['min', 'max', 'latest', '2nd', '3rd'];
+export function stripCells(history, key) {
+  const xs = history.map(h => h?.[key]).filter(has);
+  if (!xs.length) return [null, null, null, null, null];
+  const r = xs.slice(-3).reverse();
+  return [Math.min(...xs), Math.max(...xs), r[0] ?? null, r[1] ?? null, r[2] ?? null];
+}
+
+// The codes of the employee's latest earlier visit that has codes ("copy last codes")
+export function lastCodes(history) {
+  for (let i = history.length - 1; i >= 0; i--) if ((history[i].omeCodes?.length || 0) + (history[i].ohimCodes?.length || 0)) return { omeCodes: [...history[i].omeCodes], ohimCodes: [...history[i].ohimCodes] };
+  return null;
+}

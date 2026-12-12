@@ -4,7 +4,7 @@
   import { liveFigures } from '../engine/live.js';
   import { visShort, missingOf } from '../engine/visit.js';
   import { tone, fmt1, kNum } from './colors.js';
-  let { visitId, onBack, onEdit } = $props();
+  let { visitId, onBack, onEdit, onOpenProfile = () => {} } = $props();
 
   const D = data();
   const S = D.settings;
@@ -34,9 +34,9 @@
   <div class="pad">
     <div class="when">{when}</div>
     <div class="who">
-      {#if loc}<span class="pill lp">{locName(loc)}</span>{/if}
+      {#if loc}<button class="pill lp" onclick={() => onOpenProfile({ type: 'location', id: loc.id })}>{locName(loc)}</button>{/if}
       {#if v.kind}<span class="kind">{v.kind}</span>{/if}
-      {#if emp}<span class="pill ep">{empName(emp)}</span>{:else if v.employeeUnknown}<span class="pill ep unk">Unknown</span>{/if}
+      {#if emp}<button class="pill ep" onclick={() => onOpenProfile({ type: 'employee', id: emp.id })}>{empName(emp)}</button>{:else if v.employeeUnknown}<span class="pill ep unk">Unknown</span>{/if}
     </div>
     {#if missing.length}<div class="miss">missing: {missing.join(' · ')}</div>{/if}
   </div>
