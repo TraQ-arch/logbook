@@ -10,7 +10,9 @@
   let { today, onOpen, onNewAt } = $props();
 
   const D = data(), S = D.settings;
-  let ym = $state(today.slice(0, 7));
+  import { recall, keepIn } from './session.js';
+  let ym = $state(recall('logs:month', today.slice(0, 7)));
+  $effect(() => keepIn('logs:month', ym));
   const M = $derived(calendarMonth(D.enriched, ym));
   const sub = $derived(subtotal(M.visits.map(f => ({ v: D.rawById.get(f.id) || f, f })), S));
   const firstYm = D.enriched.find(v => v.date)?.date.slice(0, 7) || ym;

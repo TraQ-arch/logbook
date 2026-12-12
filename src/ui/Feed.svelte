@@ -15,7 +15,10 @@
   const R = recommendations({ employees: D.employees, enriched: D.enriched, rawById: D.rawById, rules: D.rules, settings: S, reessayer: D.reessayer, asOf: today });
   const baseName = S.baseGroup || 'base', otherName = S.kinds.filter(x => !isBaseGroup(S, groupOf(S, x.name))).map(x => x.name).join(' + ') || 'other';
   const CATS = [['bestValue', 'Best Value'], ['overdue', 'Overdue'], ['sweetSpot', 'Sweet Spot'], ['unvisited', 'Unvisited']];
-  let side = $state('base'), only = $state('all'), sheet = $state(null);
+  import { recall, keepIn } from './session.js';
+  const mem = recall('feed', { side: 'base', only: 'all' });
+  let side = $state(mem.side), only = $state(mem.only), sheet = $state(null);
+  $effect(() => keepIn('feed', { side, only }));
   function why(cat, r) {
     if (cat === 'bestValue') return { big: fmt1(r.valueLast), sub: `value · ${r.n} visits` };
     if (cat === 'overdue') return { big: r.since + ' d', sub: `usual ${Math.round(r.gap)} d` };

@@ -17,7 +17,10 @@
   let { onSettings, version, onFinish, onIncomplete, onFeed = () => {}, onInsights = () => {}, onOpenProfile = () => {}, onLog = () => {} } = $props();
 
   // Stage 4: pulse line, weekly line, Near You, recommendations (Mù / XB + FT), rhythm
-  let pos = $state(null), recTab = $state('bestValue'), side = $state('base'), sheet = $state(null);
+  import { recall, keepIn } from './session.js';
+  const mem = recall('home', { recTab: 'bestValue', side: 'base' });
+  let pos = $state(null), recTab = $state(mem.recTab), side = $state(mem.side), sheet = $state(null);
+  $effect(() => keepIn('home', { recTab, side }));
   if (typeof navigator !== 'undefined') navigator.geolocation?.getCurrentPosition(p => (pos = { lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 120000, timeout: 10000 });
 
   let state = $state(null);

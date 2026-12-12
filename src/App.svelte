@@ -17,6 +17,8 @@
   import Feed from './ui/Feed.svelte';
   import Insights from './ui/Insights.svelte';
   import { load as loadStore } from './ui/store.svelte.js';
+  import { recall, keepIn, forget, visibility, onSessionReset, restoreScroll, toTop } from './ui/session.js';
+  import { tick } from 'svelte';
   import { hasPin, lockDue, markActive, clearActive } from './ui/pin.js';
   import { db, currentSettings, askPersistence } from './data/db.js';
   import { runAutomaticRules } from './data/auto.js';
@@ -27,21 +29,37 @@
   // Pages over the tabs, as a stack (Android back pops it). Each: { name, id?, prefill?, key }
   let stack = $state([]), seq = 0, ignorePop = 0;
   const page = $derived(stack.length ? stack[stack.length - 1] : null);
-  function push(p) { stack = [...stack, { ...p, key: ++seq }]; history.pushState({ traq: stack.length }, ''); }
-  function replace(p) { stack = [...stack.slice(0, -1), { ...p, key: ++seq }]; }
+  // Where the window is scrolled, per place (tab root or page), within the session
+  const here = () => (stack.length ? 'scroll:page:' + stack[stack.length - 1].key : 'scroll:tab:' + tab);
+  const saveScroll = () => keepIn(here(), window.scrollY);
+  async function arrive(fresh) { await tick(); if (fresh) toTop(); else restoreScroll(recall(here(), 0)); }
+  function push(p) { saveScroll(); stack = [...stack, { ...p, key: ++seq }]; history.pushState({ traq: stack.length }, ''); arrive(true); }
+  function replace(p) { stack = [...stack.slice(0, -1), { ...p, key: ++seq }]; arrive(true); }
   function pop() { if (stack.length) history.back(); }      // the popstate handler removes the page
   async function openPage(p) { await loadStore(); push(p); }
   // Leave every page and show a tab (one history step back for the whole stack)
-  function toTab(t) {
+  function toTab(t, { top = false } = {}) {
+    saveScroll();
+    if (stack.length) for (const x of stack) forget('scroll:page:' + x.key);
     tab = t;
+    if (top) forget('scroll:tab:' + t);
+    arrive(top);
     if (stack.length) { const n = stack.length; stack = []; ignorePop++; history.go(-n); }
     version++;
+  }
+  // Bottom bar: another tab → it comes back as left in this session. The tab already shown: a first tap scrolls
+  // to the top, a second tap clears its search, view and filters (Olivier, 12 Dec).
+  function tapTab(t) {
+    logFlash = null;
+    if (t !== tab) { saveScroll(); tab = t; arrive(false); return; }
+    if (window.scrollY > 4) { window.scrollTo({ top: 0, behavior: 'smooth' }); forget('scroll:tab:' + t); return; }
+    forget(t); forget('scroll:tab:' + t); version++;
   }
   let logFlash = $state(null);     // { id, vis } of the visit just logged, shown on Logs
   function afterVisit(r) {
     if (!r) return pop();
     if (r.draft) return toTab('home');
-    if (r.logged) { logFlash = { id: r.logged, vis: r.vis }; return toTab('logs'); }
+    if (r.logged) { logFlash = { id: r.logged, vis: r.vis }; return toTab('logs', { top: true }); }
     const id = r.logged || r.view || r.open;
     if (id) {
       const below = stack[stack.length - 2];
@@ -84,7 +102,10 @@
     window.addEventListener('pageshow', () => { if (!document.hidden) app.classList.remove('veiled'); });
     const poke = () => { if (phase === 'app' && Date.now() - lastMark > 30000) { lastMark = Date.now(); markActive(); } };
     window.addEventListener('pointerdown', poke, { passive: true });
-    window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } if (stack.length) { stack = stack.slice(0, -1); setTimeout(() => version++, 400); } });
+    window.addEventListener('popstate', () => { if (ignorePop) { ignorePop--; return; } if (stack.length) { forget('scroll:page:' + stack[stack.length - 1].key); stack = stack.slice(0, -1); arrive(false); setTimeout(() => version++, 400); } });
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    document.addEventListener('visibilitychange', () => visibility(document.hidden));
+    onSessionReset(() => { if (!stack.length) toTop(); version++; });
   });
 
   const unlocked = () => { markActive(); phase = 'app'; askPersistence(); runAutomaticRules().then(n => { if (n.length) version++; }).catch(() => {}); };
@@ -128,7 +149,7 @@
         onIncomplete={() => openPage({ name: 'incomplete' })} onNew={type => editProfile({ type })} />{/await}{/key}
     {:else if tab === 'insights'}{#key version}{#await loadStore() then _}<Insights onOpenVisit={id => openPage({ name: 'view', id })} onSettings={() => push({ name: 'settings' })} />{/await}{/key}
     {/if}
-    <BottomBar {tab} onTab={t => { logFlash = null; tab = t; }} onPlus={() => openPage({ name: 'new' })} />
+    <BottomBar {tab} onTab={tapTab} onPlus={() => openPage({ name: 'new' })} />
   {/if}
   {#if shared}{#await loadStore() then _}<ShareSheet {shared} onCancel={() => (shared = null)}
       onNew={(prefill, forVisit) => { shared = null; openPage({ name: 'locEdit', id: null, prefill, forVisit }); }}

@@ -13,8 +13,12 @@
   const D = data();
   const S = D.settings;
   const today = todayISO(S.timezone);
-  let view = $state('detailed');   // Logs always open detailed (Olivier, 11 Dec); condensed stays a tap away
-  let q = $state(''), shown = $state(6);   // cycles rendered (more on scroll)
+  import { recall, keepIn } from './session.js';
+  // Logs open detailed (Olivier, 11 Dec); within a session the view, search and depth come back as left
+  const mem = recall('logs', { view: 'detailed', q: '', shown: 6 });
+  let view = $state(mem.view);
+  let q = $state(mem.q), shown = $state(mem.shown);   // cycles rendered (more on scroll)
+  $effect(() => keepIn('logs', { view, q, shown }));
   const setView = x => (view = x);
 
   const inc = { drafts: 0, priority: 0, optional: 0 };

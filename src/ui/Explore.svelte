@@ -1,9 +1,8 @@
-<script module>
-  // Kept while the app is open, so coming back from a profile finds the same search and filters
-  const keep = $state({ q: '', scope: 'all', who: 'everyone', sort: 'recent', kinds: [], tags: [], above: [], labels: [], moreLabels: false });
-</script>
-
 <script>
+  import { recall, keepIn } from './session.js';
+  // Search, scope, sort and filters last for the session (10 minutes off screen resets them; ui/session.js)
+  const keep = $state(recall('explore', { q: '', scope: 'all', who: 'everyone', sort: 'recent', kinds: [], tags: [], above: [], labels: [], moreLabels: false }));
+  $effect(() => keepIn('explore', $state.snapshot(keep)));
   // Explore (mock-ups 16–20): one directory of people and places, newest first; search with scopes, sort and filter,
   // incomplete strip, + New. Tapping a capsule opens the Quick Action Sheet.
   import { data, empName, locName, averages } from './store.svelte.js';
