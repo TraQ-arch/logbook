@@ -7,7 +7,8 @@
   import { buildLogs, topCodes, visitText } from '../engine/logs.js';
   import { todayISO, matches } from '../engine/everyday.js';
   import { tone, ink, fmt1, kNum } from './colors.js';
-  let { onOpen, onIncomplete, highlight = null, logged = null, onShown = null } = $props();
+  import LogsCalendar from './LogsCalendar.svelte';
+  let { onOpen, onIncomplete, onNewAt = () => {}, highlight = null, logged = null, onShown = null } = $props();
 
   const D = data();
   const S = D.settings;
@@ -72,8 +73,12 @@
   <div class="views">
     <button class="vw" class:on={view === 'condensed'} onclick={() => setView('condensed')}>condensed</button>
     <button class="vw" class:on={view === 'detailed'} onclick={() => setView('detailed')}>detailed</button>
-    <button class="vw" disabled>calendar</button>
+    <button class="vw" class:on={view === 'calendar'} onclick={() => setView('calendar')}>calendar</button>
   </div>
+  {#if view === 'calendar'}
+    {#if incWords.length}<button class="strip" onclick={onIncomplete}><span>INCOMPLETE · {incWords.join(' · ')}</span><span>→</span></button>{/if}
+    <LogsCalendar {today} {onOpen} {onNewAt} />
+  {:else}
   <label class="search"><span class="sr">Search visits</span>
     <input type="search" placeholder="SEARCH VISITS…" bind:value={q} autocomplete="off" spellcheck="false" />
     {#if q}<button class="clr" aria-label="Clear search" onclick={() => (q = '')}>✕</button>
@@ -143,6 +148,7 @@
   {:else}
     <div class="none sec">{q.trim() ? 'No visit matches.' : 'No visits logged yet.'}</div>
   {/each}
+  {/if}
 </div>
 
 <style>

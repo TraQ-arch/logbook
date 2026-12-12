@@ -7,7 +7,18 @@
   import { discardDrafts } from '../data/visits.js';
   import { esc } from './colors.js';
   import Dialog from './Dialog.svelte';
-  let { onSettings, version, onFinish, onIncomplete } = $props();
+  import QuickActions from './QuickActions.svelte';
+  import { pulse, weeklyLine, rhythm, nearYou, recGroupMatch } from '../engine/insights.js';
+  import { recommendations } from '../engine/labels.js';
+  import { ptone, k } from './profile.js';
+  import { fmt1 } from './colors.js';
+  import { itemOf } from './items.js';
+  import { groupOf, isBaseGroup } from '../engine/settings.js';
+  let { onSettings, version, onFinish, onIncomplete, onFeed = () => {}, onInsights = () => {}, onOpenProfile = () => {}, onLog = () => {} } = $props();
+
+  // Stage 4: pulse line, weekly line, Near You, recommendations (Mù / XB + FT), rhythm
+  let pos = $state(null), recTab = $state('bestValue'), side = $state('base'), sheet = $state(null);
+  if (typeof navigator !== 'undefined') navigator.geolocation?.getCurrentPosition(p => (pos = { lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 120000, timeout: 10000 });
 
   let state = $state(null);
   const fmt = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -22,7 +33,12 @@
     const locs = new Map((await db.locations.toArray()).map(l => [l.id, l]));
     const D = await loadStore();
     const now = Date.now();
+    const S = D.settings;
+    const others = S.kinds.filter(x => !isBaseGroup(S, groupOf(S, x.name))).map(x => x.name);
     state = {
+      D, S, P: pulse(D.enriched, S, today), W: weeklyLine(D.enriched, today), R: rhythm(D.enriched, 10),
+      recs: recommendations({ employees: D.employees, enriched: D.enriched, rawById: D.rawById, rules: D.rules, settings: S, reessayer: D.reessayer, asOf: today }),
+      baseName: S.baseGroup || 'base', otherName: others.join(' + ') || 'other',
       open: homeDrafts(D.visits, now, D.settings.timezone).map(v => ({ v, l: D.locMap.get(v.locationId), e: D.empMap.get(v.employeeId), mins: Math.round((now - visitTime(v, D.settings.timezone)) / 60000) })),
       incomplete: D.visits.filter(v => incompleteSection(v, today, D.settings)).length,
       today, period, empty: !visits.length,
@@ -50,6 +66,17 @@
     const who = [o.l && `<span class="loc">${esc(locName(o.l))}</span>`, o.e && `<span class="emp">${esc(empName(o.e))}</span>`].filter(Boolean).join(' · ');
     dialog = { q: 'Discard this draft?', s: `${o.v.date === state.today ? 'Today' : dateLabel(o.v.date)}${o.v.start ? ' ' + o.v.start : ''}${who ? ' · ' + who : ''}. This can't be undone.`,
       buttons: [{ label: 'discard', kind: 'rf', act: async () => { await discardDrafts([o.v.id]); dialog = null; load(); } }, { label: 'keep', kind: 'g', act: () => (dialog = null) }] };
+  }
+  const CATS = [['bestValue', 'Best Value'], ['overdue', 'Overdue'], ['sweetSpot', 'Sweet Spot'], ['unvisited', 'Unvisited']];
+  const th = x => Math.round(x / 1000).toLocaleString('en-US');
+  const mny = x => (x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : Math.round(x / 1000) + 'k');
+  const weekday = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' });
+  const avg = xs => { const a = xs.filter(x => x != null); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; };
+  function why(cat, r) {
+    if (cat === 'bestValue') return { big: fmt1(r.valueLast), sub: 'value, last visits' };
+    if (cat === 'overdue') return { big: r.since + ' d', sub: `usual ${Math.round(r.gap)} d` };
+    if (cat === 'sweetSpot') return { big: fmt1(r.codes), sub: 'codes per visit' };
+    return r.never ? { big: 'new', sub: 'no visit yet' } : { big: r.since + ' d', sub: 'one visit' };
   }
   const ago = m => (m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.round(m / 1440) + ' days');
   const dateLabel = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -90,13 +117,70 @@
         <div style="display:flex;gap:10px"><button class="pill" onclick={() => answer(p, true)}>Switch to cs</button><button class="pill ghost" onclick={() => answer(p, false)}>Not now</button></div>
       </div>
     {/each}
-    <div class="pulse sec"><span class="caps">Pay cycle {fmt(state.period.start)} – {fmt(state.period.end)}</span>
-      <span class="pr">{state.count} · {formatK(state.spent)}{#if state.incomplete}<button class="inc" onclick={onIncomplete}>{state.incomplete} incomplete</button>{/if}</span></div>
-    <div class="card placeholder">Near you · stage 4</div>
-    <div class="card placeholder">Smart recommendations · stage 4</div>
-    <div class="card placeholder">Rhythm · budget · stage 4</div>
+    {#if !state.empty}
+      {@const P = state.P}{@const W = state.W}
+      <!-- Pulse line: day of the pay cycle, spent against the cap, XB share, incomplete count -->
+      <div class="pl1"><span>DAY <b>{P.day}</b>/{P.len}</span>
+        <span><b>{mny(P.spent)}</b>{#if P.cap}{' of ' + mny(P.cap) + ' cap · ' + Math.round(P.capShare * 100) + '%'}{:else}{' · ' + P.count + ' visits'}{/if}</span>
+        {#if P.otherShare != null}<span>{state.otherName} {Math.round(P.otherShare * 100)}%</span>{/if}
+        {#if state.incomplete}<button class="inc" onclick={onIncomplete}>{state.incomplete} incomplete</button>{/if}</div>
+      <div class="pbar"><div class="pf" class:over={P.capShare > P.elapsed} style="width:{Math.min(100, (P.cap ? P.capShare : P.elapsed) * 100)}%"></div>{#if P.cap}<div class="pt" style="left:{P.elapsed * 100}%"></div>{/if}</div>
+      <div class="pl2"><span>{P.cap ? 'spent' : 'cycle ' + fmt(P.start) + ' – ' + fmt(P.end)}</span><span>{P.cap ? `today ▲ ${Math.round(P.elapsed * 100)}% of the cycle` : 'no cap set'}</span></div>
+      <!-- Weekly line (Monday–Sunday) -->
+      {#if W.usual}
+        <button class="wl" onclick={onInsights}>{#if W.below}<span class="badge">BELOW USUAL</span>{/if}
+          <span>This week {th(W.spent)}k · <b>{Math.abs(Math.round(W.change * 100))}% {W.change < 0 ? 'less' : 'more'}</b> than usual {W.dayIdx === 6 ? 'for a week' : 'by ' + weekday(state.today)}</span></button>
+      {/if}
+    {/if}
+    {#if !state.empty}
+      {@const near = nearYou(pos, state.D.locations, state.D.enriched, 6)}
+      {#if near.length}
+        <div class="sh"><span class="lb">Near you</span></div>
+        <div class="near">{#each near as x}<button class="nc" onclick={() => (sheet = itemOf(state.D, 'location', x.l.id, state.today))}><span class="nn">{x.l.displayName}</span>
+          <span class="ns"><b>{x.d < 1000 ? Math.round(x.d / 10) * 10 + ' m' : (x.d / 1000).toFixed(1) + ' km'}</b>{#if x.l.kind} · <span class="kd">{x.l.kind}</span>{/if} · {x.visits} visit{x.visits === 1 ? '' : 's'}</span></button>{/each}</div>
+      {/if}
+
+      {@const list = state.recs[recTab].filter(recGroupMatch(state.S, side))}
+      <div class="card recs">
+        <div class="rh"><span class="lb">Recommendations</span>
+          <span class="sw"><button class:on={side === 'base'} onclick={() => (side = 'base')}>{state.baseName}</button><button class:on={side === 'other'} onclick={() => (side = 'other')}>{state.otherName}</button></span></div>
+        <div class="tabs">{#each CATS as [key, t]}{@const n = state.recs[key].filter(recGroupMatch(state.S, side)).length}<button class="chip" class:on={recTab === key} onclick={() => (recTab = key)}>{t}{#if key === 'overdue' && n}{' '}<span class="ov">{n}</span>{/if}</button>{/each}</div>
+        {#each list.slice(0, state.S.labels.recs.top) as r (r.id)}
+          {@const it = itemOf(state.D, 'employee', r.id, state.today)}
+          {#if it}<button class="rr" onclick={() => (sheet = it)}>
+            <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? '#fff' : '#9D9A96'}">{fmt1(r.rating)}</span>
+            <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{#if it.loc}<span class="lc">{it.loc.displayName}</span>{' · '}{/if}{r.n ? r.n + ' visit' + (r.n > 1 ? 's' : '') : 'no visit yet'}</span></span>
+            <span class="rw"><b>{why(recTab, r).big}</b><small>{why(recTab, r).sub}</small></span></button>{/if}
+        {:else}<div class="none">Nobody in this list today.</div>{/each}
+        <button class="all" onclick={onFeed}>SEE ALL →</button>
+      </div>
+
+      {#if state.R.length >= 2}
+        {@const R = state.R}{@const X = i => 8 + i * (310 / Math.max(1, R.length - 1))}{@const Y = x => 10 + (10 - x) * 10}
+        <button class="card rhy" onclick={onInsights}>
+          <div class="rh"><span class="lb">Rhythm · last {R.length} visits</span><span class="leg"><i class="dr"></i>rating <i class="dv"></i>value</span></div>
+          <svg width="100%" viewBox="0 0 326 124" role="img" aria-label="Rating and Value of the last visits">
+            {#each [2, 4, 6, 8, 10] as g}<line x1="0" x2="326" y1={Y(g)} y2={Y(g)} stroke="#DCD6D2" stroke-dasharray={g === 6 ? '' : '2 3'} />{/each}
+            <polyline points={R.filter(r => r.rating != null).map(r => `${X(R.indexOf(r))},${Y(r.rating)}`).join(' ')} fill="none" stroke="#9CCBA6" stroke-width="1.5" />
+            <polyline points={R.filter(r => r.value != null).map(r => `${X(R.indexOf(r))},${Y(r.value)}`).join(' ')} fill="none" stroke="#B5A684" stroke-width="1.2" stroke-dasharray="3 2" />
+            {#each R as r, i}
+              {#if r.rating != null}<circle cx={X(i)} cy={Y(r.rating)} r="4" fill="#9CCBA6" />{/if}
+              {#if r.value != null}<circle cx={X(i)} cy={Y(r.value)} r="4" fill="#fff" stroke="#B5A684" stroke-width="1.5" />{/if}
+              <rect x={X(i) - 6} y="120" width="12" height="3" rx="1.5" fill={isBaseGroup(state.S, groupOf(state.S, r.kind)) ? '#BDB6B2' : '#C2A8AB'} />
+            {/each}
+          </svg>
+          <div class="rf"><span>{fmt(R[0].date)}</span><span>Insights →</span><span>{fmt(R[R.length - 1].date)}</span></div>
+          <div class="rt">Rating {fmt1(avg(R.map(r => r.rating)))} · Value {fmt1(avg(R.map(r => r.value)))} · <i class="kb"></i>{state.baseName} <i class="ko"></i>{state.otherName}</div>
+        </button>
+      {/if}
+    {/if}
   {/if}
 </div>
+{#if sheet}
+  <button class="dim" aria-label="Close" onclick={() => (sheet = null)}></button>
+  <QuickActions item={sheet} onClose={() => (sheet = null)} onOpen={() => { const i = sheet; sheet = null; onOpenProfile({ type: i.type, id: i.id }); }}
+    onLog={prefill => { sheet = null; onLog(prefill); }} />
+{/if}
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
@@ -115,5 +199,39 @@
   .fin { height: 36px; border-radius: 999px; background: #5F5C59; color: #fff; font-size: 15px; font-weight: 300; padding: 0 20px; }
   .pr { display: inline-flex; align-items: center; gap: 8px; }
   .inc { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: #E5E0DD; font-size: 11px; color: #5F5C59; }
-  .pulse { display: flex; justify-content: space-between; margin: 18px 0 12px; font-size: 15px; }
+  .pl1 { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 11px; letter-spacing: 0.05em; color: #666766; gap: 6px; }
+  .pl1 b { font-weight: 500; color: #3E3C3A; }
+  .pbar { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: #DDD8D4; }
+  .pf { position: absolute; left: 0; top: 0; bottom: 0; background: #7D7874; border-radius: 4px; } .pf.over { background: #A0603A; }
+  .pt { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #3E3C3A; }
+  .pl2 { display: flex; justify-content: space-between; font-size: 9px; color: #A29E9A; margin-top: 3px; }
+  .wl { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: #3E3C3A; text-align: left; width: 100%; min-height: 32px; }
+  .wl b { font-weight: 500; }
+  .badge { flex: none; height: 20px; border-radius: 999px; background: #C8DCC6; color: #3E5A3F; font-size: 10px; letter-spacing: 0.06em; padding: 0 8px; display: inline-flex; align-items: center; }
+  .sh { margin-top: 18px; } .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #666766; }
+  .near { display: flex; gap: 8px; margin: 8px calc(-1 * var(--m)) 0; padding: 0 var(--m) 4px; overflow-x: auto; scrollbar-width: none; }
+  .nc { flex: none; background: #E8DDDE; border-radius: 16px; padding: 9px 12px; min-width: 118px; text-align: left; display: flex; flex-direction: column; }
+  .nn { font-size: 15px; color: #7E4C55; white-space: nowrap; } .ns { font-size: 11px; color: #666766; margin-top: 2px; white-space: nowrap; } .ns b { font-weight: 400; color: #3E3C3A; }
+  .kd { font-size: 10px; color: #8C8A93; letter-spacing: 0.04em; }
+  .recs { margin-top: 18px; padding: 12px 14px 4px; }
+  .rh { display: flex; justify-content: space-between; align-items: center; }
+  .sw { display: flex; border: 1px solid #D5D1CE; border-radius: 999px; overflow: hidden; }
+  .sw button { height: 28px; padding: 0 12px; font-size: 12px; color: #5F5C59; } .sw button.on { background: #5F5C59; color: #fff; }
+  .tabs { display: flex; gap: 6px; margin: 10px 0 6px; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; white-space: nowrap; height: 32px; border-radius: 999px; border: 1px solid #D5D1CE; background: #F7F5F3; font-size: 12px; color: #5F5C59; padding: 0 11px; }
+  .chip.on { background: #5F5C59; border-color: #5F5C59; color: #fff; } .ov { color: #A0603A; } .chip.on .ov { color: #F2D3C0; }
+  .rr { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #E6E1DD; width: 100%; text-align: left; }
+  .c { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 300; }
+  .rm { display: flex; flex-direction: column; min-width: 0; } .rn { font-size: 17px; color: #4E5C3C; } .rs { font-size: 11px; color: #666766; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lc { color: #9C7479; } .ree { font-size: 9px; letter-spacing: 0.06em; color: #7E9A3C; }
+  .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: #3E3C3A; } .rw small { font-size: 9px; color: #A29E9A; }
+  .none { font-size: 12px; color: #9D9A96; padding: 10px 0; }
+  .all { width: 100%; height: 40px; font-size: 12px; letter-spacing: 0.06em; color: #5F5C59; text-align: right; }
+  .rhy { display: block; width: 100%; text-align: left; margin-top: 14px; }
+  .leg { font-size: 10px; color: #666766; display: inline-flex; align-items: center; gap: 4px; }
+  .dr, .dv { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #9CCBA6; } .dv { background: #fff; border: 1.5px solid #B5A684; box-sizing: border-box; margin-left: 6px; }
+  .rf { display: flex; justify-content: space-between; font-size: 9px; color: #A29E9A; }
+  .rt { font-size: 12px; color: #3E3C3A; margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+  .kb, .ko { width: 10px; height: 3px; display: inline-block; background: #BDB6B2; margin-left: 4px; } .ko { background: #C2A8AB; }
+  .dim { position: fixed; inset: 0; z-index: 30; background: rgba(40, 36, 32, 0.28); }
 </style>

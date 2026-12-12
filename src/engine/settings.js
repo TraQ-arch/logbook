@@ -67,6 +67,7 @@ export const DEFAULT_SETTINGS = {
   durations: [60, 75, 90, 120],
   defaultDuration: 90,
   periodStartDay: 15,
+  budgetCap: null,          // monthly (pay-cycle) budget cap in VND: a soft pacing indicator only, never blocks logging
   timezone: 'Asia/Ho_Chi_Minh',
   relockHours: 3,
   backupReminderDays: 7,

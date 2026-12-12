@@ -28,9 +28,19 @@
     onChanged?.();
   }
 
+  // Monthly budget cap (per pay cycle): a soft pacing indicator on Home and Insights, never a block
+  let capText = $state('');
+  async function saveCap() {
+    const n = Number(String(capText).replace(/[^0-9.]/g, ''));
+    const cap = capText.trim() === '' || !n ? null : Math.round(n < 100000 ? n * 1000 : n);   // typed in k, like money elsewhere
+    settings = await saveSettings({ budgetCap: cap }, 'Budget cap');
+    capText = cap ? String(Math.round(cap / 1000)) : '';
+    onChanged?.();
+  }
   async function refresh() {
     info = { counts: await counts(), lastBackupAt: await getMeta('lastBackupAt'), importedAt: await getMeta('importedAt'), report: await getMeta('importReport') };
     settings = await currentSettings();
+    capText = settings.budgetCap ? String(Math.round(settings.budgetCap / 1000)) : '';
     candidates = sharedCandidates(await db.rules.toArray()).filter(x => x.level !== settings.scoring.exclusiveLevel && x.level !== settings.scoring.bonusLevel);
     const rules = await db.rules.toArray();
     bonusCodes = [...new Set(rules.filter(r => r.level === settings.scoring.bonusLevel).flatMap(r => r.codes))];
@@ -128,6 +138,14 @@
       {/if}
     </div>
 
+    {#if settings}
+      <div class="card">
+        <h2>Budget cap</h2>
+        <p class="tiny muted">Per pay cycle ({settings.periodStartDay}th to the day before). Shown on Home and Insights; never blocks logging.</p>
+        <div class="cap"><input class="zin" inputmode="numeric" placeholder="none" bind:value={capText} onblur={saveCap} onkeydown={e => e.key === 'Enter' && e.currentTarget.blur()} /><span class="small muted">k</span></div>
+      </div>
+    {/if}
+
     {#if summary}
       <div class="card">
         <h2>Engine check</h2>
@@ -194,4 +212,5 @@
   .r { text-align: right; }
   summary { list-style: none; cursor: pointer; }
   .zin { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin: 10px 0; background: var(--paper); font-size: 16px; }
+  .cap { display: flex; align-items: baseline; gap: 6px; } .cap .zin { max-width: 140px; }
 </style>

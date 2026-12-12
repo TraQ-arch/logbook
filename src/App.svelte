@@ -14,6 +14,8 @@
   import EmployeeEdit from './ui/EmployeeEdit.svelte';
   import LocationEdit from './ui/LocationEdit.svelte';
   import ShareSheet from './ui/ShareSheet.svelte';
+  import Feed from './ui/Feed.svelte';
+  import Insights from './ui/Insights.svelte';
   import { load as loadStore } from './ui/store.svelte.js';
   import { hasPin, lockDue, markActive, clearActive } from './ui/pin.js';
   import { db, currentSettings, askPersistence } from './data/db.js';
@@ -114,16 +116,17 @@
     {#key page.key}<LocationProfile id={page.id} onBack={pop} onEdit={id => editProfile({ type: 'location', id })} onOpenVisit={id => openPage({ name: 'view', id })} onOpenProfile={openProfile} />{/key}
   {:else if page?.name === 'empEdit'}
     {#key page.key}<EmployeeEdit id={page.id} onCancel={pop} onSaved={id => savedProfile('employee', id)} />{/key}
+  {:else if page?.name === 'feed'}
+    {#key page.key}<Feed onBack={pop} onOpenProfile={openProfile} onLog={prefill => openPage({ name: 'new', prefill })} />{/key}
   {:else if page?.name === 'locEdit'}
     {#key page.key}<LocationEdit id={page.id} prefill={page.prefill} onCancel={pop} onSaved={id => savedProfile('location', id)} />{/key}
   {:else}
-    {#if tab === 'home'}<Home onSettings={() => push({ name: 'settings' })} {version} onFinish={id => openPage({ name: 'edit', id })} onIncomplete={() => openPage({ name: 'incomplete' })} />
-    {:else if tab === 'logs'}{#key version}{#await loadStore() then _}<Logs onOpen={id => openPage({ name: 'view', id })} onIncomplete={() => openPage({ name: 'incomplete' })} highlight={logFlash?.id} logged={logFlash?.vis} onShown={() => (logFlash = null)} />{/await}{/key}
+    {#if tab === 'home'}<Home onSettings={() => push({ name: 'settings' })} {version} onFinish={id => openPage({ name: 'edit', id })} onIncomplete={() => openPage({ name: 'incomplete' })}
+      onFeed={() => openPage({ name: 'feed' })} onInsights={() => { tab = 'insights'; version++; }} onOpenProfile={openProfile} onLog={prefill => openPage({ name: 'new', prefill })} />
+    {:else if tab === 'logs'}{#key version}{#await loadStore() then _}<Logs onOpen={id => openPage({ name: 'view', id })} onIncomplete={() => openPage({ name: 'incomplete' })} onNewAt={date => openPage({ name: 'new', prefill: { date } })} highlight={logFlash?.id} logged={logFlash?.vis} onShown={() => (logFlash = null)} />{/await}{/key}
     {:else if tab === 'explore'}{#key version}{#await loadStore() then _}<Explore onOpenProfile={openProfile} onLog={prefill => openPage({ name: 'new', prefill })}
         onIncomplete={() => openPage({ name: 'incomplete' })} onNew={type => editProfile({ type })} />{/await}{/key}
-    {:else}
-      <div class="page"><div class="head"><h1>{tab}</h1><span></span></div>
-        <div class="card placeholder">{tab === 'insights' ? 'stage 4' : 'stage 3'}</div></div>
+    {:else if tab === 'insights'}{#key version}{#await loadStore() then _}<Insights onOpenVisit={id => openPage({ name: 'view', id })} onSettings={() => push({ name: 'settings' })} />{/await}{/key}
     {/if}
     <BottomBar {tab} onTab={t => { logFlash = null; tab = t; }} onPlus={() => openPage({ name: 'new' })} />
   {/if}

@@ -139,7 +139,7 @@
   .idl { display: grid; grid-template-columns: 44px auto 1fr; column-gap: 10px; border-bottom: 1px solid #EDEFE9; padding-bottom: 4px; font-size: 10px; color: #666766; letter-spacing: 0.05em; }
   .idl span:first-child { text-align: right; } .miss { text-align: right; color: #A0603A; letter-spacing: 0; }
   .g3 { display: grid; grid-template-columns: 44px 1fr auto; column-gap: 10px; align-items: baseline; }
-  .name { margin-top: 12px; } .pre { font-size: 22px; font-weight: 400; text-align: right; } .dn { font-size: 34px; font-weight: 400; line-height: 1.1; overflow-wrap: anywhere; }
+  .name { margin-top: 12px; } .pre { font-size: 22px; font-weight: 400; text-align: right; } .dn { font-size: 37px; font-weight: 400; line-height: 1.1; overflow-wrap: anywhere; }
   .kd { font-size: 14px; color: #F3F4EE; text-align: right; margin-top: 4px; } .stl { font-size: 14px; margin-top: 4px; } .sts { color: #F3F4EE; letter-spacing: 0.04em; }
   .since { font-size: 10px; color: #666766; } .ree { font-size: 14px; color: #AAD154; } .ree small { font-size: 10px; }
   .bio { margin-top: 16px; font-weight: 300; } .by { font-size: 17px; text-align: right; } .que { font-size: 20px; } .fn { font-size: 14px; }

@@ -1,0 +1,69 @@
+<script>
+  // Recommendations feed (artboard 23): the four categories in full, split base kind / the others.
+  import { data } from './store.svelte.js';
+  import { recommendations } from '../engine/labels.js';
+  import { recGroupMatch } from '../engine/insights.js';
+  import { todayISO } from '../engine/everyday.js';
+  import { groupOf, isBaseGroup } from '../engine/settings.js';
+  import { ptone } from './profile.js';
+  import { fmt1 } from './colors.js';
+  import { itemOf } from './items.js';
+  import QuickActions from './QuickActions.svelte';
+  let { onBack, onOpenProfile, onLog } = $props();
+
+  const D = data(), S = D.settings, today = todayISO(S.timezone);
+  const R = recommendations({ employees: D.employees, enriched: D.enriched, rawById: D.rawById, rules: D.rules, settings: S, reessayer: D.reessayer, asOf: today });
+  const baseName = S.baseGroup || 'base', otherName = S.kinds.filter(x => !isBaseGroup(S, groupOf(S, x.name))).map(x => x.name).join(' + ') || 'other';
+  const CATS = [['bestValue', 'Best Value'], ['overdue', 'Overdue'], ['sweetSpot', 'Sweet Spot'], ['unvisited', 'Unvisited']];
+  let side = $state('base'), only = $state('all'), sheet = $state(null);
+  function why(cat, r) {
+    if (cat === 'bestValue') return { big: fmt1(r.valueLast), sub: `value · ${r.n} visits` };
+    if (cat === 'overdue') return { big: r.since + ' d', sub: `usual ${Math.round(r.gap)} d` };
+    if (cat === 'sweetSpot') return { big: fmt1(r.codes), sub: 'codes per visit' };
+    return r.never ? { big: 'new', sub: 'no visit yet' } : { big: r.since + ' d', sub: 'one visit' };
+  }
+</script>
+
+<div class="page fd">
+  <div class="top"><button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#666766" stroke-width="1.2" /></svg></button>
+    <span class="sw"><button class:on={side === 'base'} onclick={() => (side = 'base')}>{baseName}</button><button class:on={side === 'other'} onclick={() => (side = 'other')}>{otherName}</button></span></div>
+  <div class="hd">RECOMMENDATIONS</div>
+  <div class="tabs"><button class="chip" class:on={only === 'all'} onclick={() => (only = 'all')}>all</button>{#each CATS as [k, t]}<button class="chip" class:on={only === k} onclick={() => (only = k)}>{t}</button>{/each}</div>
+  {#each CATS.filter(([k]) => only === 'all' || only === k) as [key, title]}
+    {@const list = R[key].filter(recGroupMatch(S, side))}
+    <div class="card sec">
+      <div class="st"><span>{title.toUpperCase()}</span><span class="n">{list.length}</span></div>
+      {#each list as r (r.id)}
+        {@const it = itemOf(D, 'employee', r.id, today)}
+        {#if it}<button class="rr" onclick={() => (sheet = it)}>
+          <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? '#fff' : '#9D9A96'}">{fmt1(r.rating)}</span>
+          <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{it.loc?.displayName || '–'}</span></span>
+          <span class="rw"><b>{why(key, r).big}</b><small>{why(key, r).sub}</small></span></button>{/if}
+      {:else}<div class="none">Nobody in this list today.</div>{/each}
+    </div>
+  {/each}
+</div>
+{#if sheet}
+  <button class="dim" aria-label="Close" onclick={() => (sheet = null)}></button>
+  <QuickActions item={sheet} onClose={() => (sheet = null)} onOpen={() => { const i = sheet; sheet = null; onOpenProfile({ type: i.type, id: i.id }); }} onLog={p => { sheet = null; onLog(p); }} />
+{/if}
+
+<style>
+  .fd { padding-top: 36px; }
+  .top { display: flex; justify-content: space-between; align-items: center; } .back { width: 44px; height: 44px; display: flex; align-items: center; }
+  .hd { font-size: 24px; font-weight: 300; letter-spacing: 0.03em; color: #3E3C3A; border-bottom: 1px solid #D5D1CE; padding: 4px 0 6px; }
+  .sw { display: flex; border: 1px solid #D5D1CE; border-radius: 999px; overflow: hidden; }
+  .sw button { height: 30px; padding: 0 12px; font-size: 12px; color: #5F5C59; } .sw button.on { background: #5F5C59; color: #fff; }
+  .tabs { display: flex; gap: 6px; margin: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; white-space: nowrap; height: 32px; border-radius: 999px; border: 1px solid #D5D1CE; background: #F7F5F3; font-size: 12px; color: #5F5C59; padding: 0 11px; }
+  .chip.on { background: #5F5C59; border-color: #5F5C59; color: #fff; }
+  .sec { margin-top: 12px; padding: 12px 14px 6px; }
+  .st { display: flex; justify-content: space-between; font-size: 13px; letter-spacing: 0.1em; color: #3E3C3A; margin-bottom: 4px; } .n { font-size: 11px; color: #666766; letter-spacing: 0; }
+  .rr { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #E6E1DD; width: 100%; text-align: left; }
+  .c { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 300; }
+  .rm { display: flex; flex-direction: column; min-width: 0; } .rn { font-size: 16px; color: #4E5C3C; } .rs { font-size: 11px; color: #9C7479; }
+  .ree { font-size: 9px; letter-spacing: 0.06em; color: #7E9A3C; }
+  .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: #3E3C3A; } .rw small { font-size: 9px; color: #A29E9A; }
+  .none { font-size: 12px; color: #9D9A96; padding: 8px 0; }
+  .dim { position: fixed; inset: 0; z-index: 30; background: rgba(40, 36, 32, 0.28); }
+</style>

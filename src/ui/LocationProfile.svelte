@@ -138,7 +138,7 @@
   .idl { display: grid; grid-template-columns: 76px auto 1fr; column-gap: 10px; border-bottom: 1px solid #EAE5E5; padding-bottom: 4px; font-size: 10px; color: #666766; letter-spacing: 0.05em; }
   .idl span:first-child { text-align: right; } .miss { text-align: right; color: #A0603A; letter-spacing: 0; }
   .hd { display: grid; grid-template-columns: 1fr 44px; column-gap: 10px; margin-top: 10px; align-items: center; }
-  .pre { font-size: 18px; line-height: 16px; text-align: right; } .dn { font-size: 34px; line-height: 1.15; text-align: right; overflow-wrap: anywhere; }
+  .pre { font-size: 18px; line-height: 16px; text-align: right; } .dn { font-size: 37px; line-height: 1.15; text-align: right; overflow-wrap: anywhere; }
   .map { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
   .ad { display: grid; grid-template-columns: 84px 1fr 44px; column-gap: 10px; row-gap: 3px; align-items: center; margin-top: 12px; }
   .pl { font-size: 8px; letter-spacing: 0.06em; color: #F4EDED; text-align: center; }
