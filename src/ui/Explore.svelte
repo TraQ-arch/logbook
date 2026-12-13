@@ -1,7 +1,12 @@
 <script>
   import { recall, keepIn } from './session.js';
   // Search, scope, sort and filters last for the session (10 minutes off screen resets them; ui/session.js)
-  const keep = $state(recall('explore', { q: '', scope: 'all', who: 'everyone', sort: 'recent', kinds: [], tags: [], above: [], labels: [], moreLabels: false }));
+  const keep = $state(recall('explore', { q: '', scope: 'all', who: 'everyone', sort: 'recent', kinds: [], tags: [], above: [], labels: [], moreLabels: false, scores: 'mean' }));
+  if (!keep.scores) keep.scores = 'mean';
+  // SCORES (artboard 29): the rating and value pills, and the rating and value sorts, read the mean of the visits
+  // (Value: the median, as on profiles), the latest visit or the best visit.
+  const lastOf = (vs, k) => { for (let j = vs.length - 1; j >= 0; j--) if (has(vs[j][k])) return vs[j][k]; return null; };
+  const sc = (i, k) => (keep.scores === 'latest' ? lastOf(i.st.visits, k) : keep.scores === 'highest' ? (k === 'rating' ? i.st.ratingMax : i.st.valueMax) : k === 'rating' ? i.st.ratingMean : i.st.valueMed);
   $effect(() => keepIn('explore', $state.snapshot(keep)));
   // Explore (mock-ups 16–20): one directory of people and places, newest first; search with scopes, sort and filter,
   // incomplete strip, + New. Tapping a capsule opens the Quick Action Sheet.
@@ -75,7 +80,7 @@
   };
   const sorters = {
     recent: i => (i.st.last ? Date.parse(i.st.last) : -1e15 + Date.parse(i.rec.createdAt || '2000-01-01')),
-    value: i => i.st.valueMed ?? -1, rating: i => i.st.ratingMean ?? -1, Ome: i => i.ome ?? -1, Ohim: i => i.ohim ?? -1,
+    value: i => sc(i, 'value') ?? -1, rating: i => sc(i, 'rating') ?? -1, Ome: i => i.ome ?? -1, Ohim: i => i.ohim ?? -1,
     'Ome + Ohim': i => (has(i.ome) && has(i.ohim) ? i.ome + i.ohim : -1), 'avg spent': i => i.st.avgSpent ?? -1, visits: i => i.st.n,
     Beau: i => (i.type === 'employee' ? i.rec.beau ?? -1 : -2), Size: i => (i.type === 'employee' ? i.rec.size ?? -1 : -2), Tech: i => (i.type === 'employee' ? i.rec.tech ?? -1 : -2),
     distance: i => { const d = here ? distance(here, i.pos) : null; return d === null ? -1e12 : -d; },
@@ -135,24 +140,25 @@
 
 <svelte:window onscroll={onScroll} />
 <div class="page ex">
-  <div class="hd"><span class="t">EXPLORE</span><span class="r"><span class="cnt">{people} people · {places} places</span>
-    <button class="plus" aria-label="New employee or location" onclick={() => (sheet = 'new')}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="#5F5C59" stroke-width="1.5"/></svg></button></span></div>
+  <div class="head"><h1>Explore</h1><span class="r"><span class="cnt">{people} people · {places} places</span>
+    <button class="plus" aria-label="New employee or location" onclick={() => (sheet = 'new')}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="var(--f-5F5C59)" stroke-width="1.5"/></svg></button></span></div>
   {#if incE || incL}<button class="strip" onclick={onIncomplete}><span>INCOMPLETE · {#if incE}<span class="e">{incE} employee{incE > 1 ? 's' : ''}</span>{/if}{#if incE && incL}{' · '}{/if}{#if incL}<span class="l">{incL} location{incL > 1 ? 's' : ''}</span>{/if}</span><span>→</span></button>{/if}
   <label class="search"><span class="sr">Search people and places</span>
     <input type="search" placeholder="SEARCH PEOPLE AND PLACES…" bind:value={keep.q} autocomplete="off" spellcheck="false" />
     {#if keep.q}<button class="clr" aria-label="Clear search" onclick={() => (keep.q = '')}>✕</button>
-    {:else}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#A29E9A" /><path d="m9.5 9.5 3.5 3.5" stroke="#A29E9A" /></svg>{/if}
+    {:else}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--f-A29E9A)" /><path d="m9.5 9.5 3.5 3.5" stroke="var(--f-A29E9A)" /></svg>{/if}
   </label>
   <div class="row1">{#each [['all', 'all'], ['names', 'names'], ['locations', 'locations'], ['notes', 'highlights & notes']] as [k, t]}<button class="vw" class:on={keep.scope === k} onclick={() => (keep.scope = k)}>{t}</button>{/each}</div>
-  <div class="row2"><div class="who">{#each [['everyone', ''], ['employees', 'e'], ['locations', 'l']] as [k, c]}<button class="chip {c}" class:on={keep.who === k} onclick={() => (keep.who = k)}>{k}</button>{/each}</div>
-    <button class="chip srt" onclick={openFilters}><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 2h12M3 6h8M5 10h4" stroke="#5F5C59" stroke-width="1.3" stroke-linecap="round"/></svg>{keep.sort}{#if activeFilters} · {activeFilters}{/if}</button></div>
+  <div class="row2"><div class="who">{#each [['everyone', ''], ['employees', 'e'], ['locations', 'l']] as [k, c]}<button class="chip {c}" class:on={keep.who === k} onclick={() => (keep.who = k)}>{k}</button>{/each}</div></div>
+  <div class="row3"><span class="scl"><span class="sl">SCORES</span><span class="seg">{#each ['mean', 'latest', 'highest'] as m}<button class:on={keep.scores === m} onclick={() => (keep.scores = m)}>{m}</button>{/each}</span></span>
+    <button class="chip srt" onclick={openFilters}><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 2h12M3 6h8M5 10h4" stroke="var(--f-5F5C59)" stroke-width="1.3" stroke-linecap="round"/></svg>{keep.sort}{#if activeFilters} · {activeFilters}{/if}</button></div>
   {#if keep.q.trim()}<div class="res">{list.length} result{list.length === 1 ? '' : 's'}</div>{/if}
 
   {#each list.slice(0, shown) as i (i.type + i.id)}
-    {@const R = right(i)}
+    {@const R = right(i)}{@const pr = sc(i, 'rating')}{@const pv = sc(i, 'value')}
     <button class="cap" class:emp={i.type === 'employee'} class:loc={i.type === 'location'} class:ret={i.retired} onclick={() => onOpenProfile({ type: i.type, id: i.id })}>
       <span class="lh">
-        <span class="pills"><span class="c" style="background:{ptone(i.type, 'rating', i.st.ratingMean)};color:{i.st.ratingMean != null ? '#fff' : '#9D9A96'}">{fmt1(i.st.ratingMean)}</span><span class="c" style="background:{ptone(i.type, 'value', i.st.valueMed)};color:{i.st.valueMed != null && i.st.valueMed >= 5 ? '#fff' : '#666766'}">{fmt1(i.st.valueMed)}</span></span>
+        <span class="pills"><span class="c" style="background:{ptone(i.type, 'rating', pr)};color:{pr != null ? 'var(--f-FFFFFF)' : 'var(--f-9D9A96)'}">{fmt1(pr)}</span><span class="c" style="background:{ptone(i.type, 'value', pv)};color:{pv != null && pv >= 5 ? 'var(--f-FFFFFF)' : 'var(--f-666766)'}">{fmt1(pv)}</span></span>
         <span class="mid">
           <span class="nm">{i.name}{#if i.ree?.active && R.k !== 'ree'}{' '}<span class="ree">RÉE {i.ree.remaining}</span>{/if}{#if i.retired}{' '}<span class="kd">{i.type === 'employee' ? 'retired' : 'closed'}</span>{/if}</span>
           <span class="sub">{#if i.kind}<span class="kd">{i.kind}</span>{' · '}{/if}{i.st.n ? i.st.n + ' visit' + (i.st.n > 1 ? 's' : '') : 'no visit'}{#if i.type === 'employee' && i.loc}{' · '}<span class="lc">{locName(i.loc)}</span>{/if}</span>
@@ -164,9 +170,9 @@
           {#if R.frac != null}<span class="bar"><i style="width:{R.frac * 100}%" class:late={R.late}></i><b style="left:33.3%"></b></span>{/if}
           <span class="sm">{R.sub}</span>
         {:else if R.k === 'range'}
-          {#if R.q}<svg width="120" height="20" viewBox="0 0 120 20" aria-hidden="true"><line x1="2" x2="118" y1="10" y2="10" stroke="#D3CEC9" /><line x1={sx(R.q.min)} x2={sx(R.q.max)} y1="10" y2="10" stroke="#A9A39E" />
-            <rect x={sx(R.q.q1)} y="5" width={Math.max(2, sx(R.q.q3) - sx(R.q.q1))} height="10" rx="3" fill={ptone(i.type, R.scale, R.q.med)} stroke="#9C978F" stroke-width=".8" /><line x1={sx(R.q.med)} x2={sx(R.q.med)} y1="4" y2="16" stroke="#3E3C3A" stroke-width="1.3" />
-            <circle cx={sx(R.q.last)} cy="10" r="3.2" fill="#3E3C3A" /></svg>{:else}<span class="big">–</span>{/if}
+          {#if R.q}<svg width="120" height="20" viewBox="0 0 120 20" aria-hidden="true"><line x1="2" x2="118" y1="10" y2="10" stroke="var(--f-D3CEC9)" /><line x1={sx(R.q.min)} x2={sx(R.q.max)} y1="10" y2="10" stroke="var(--f-A9A39E)" />
+            <rect x={sx(R.q.q1)} y="5" width={Math.max(2, sx(R.q.q3) - sx(R.q.q1))} height="10" rx="3" fill={ptone(i.type, R.scale, R.q.med)} stroke="var(--f-9C978F)" stroke-width=".8" /><line x1={sx(R.q.med)} x2={sx(R.q.med)} y1="4" y2="16" stroke="var(--f-3E3C3A)" stroke-width="1.3" />
+            <circle cx={sx(R.q.last)} cy="10" r="3.2" fill="var(--b-3E3C3A)" /></svg>{:else}<span class="big">–</span>{/if}
           <span class="sm">{R.sub}</span>
         {:else if R.k === 'oo'}
           <span class="oo"><span class="o" class:em={R.em !== 'ohim'}>{fmt1(i.ome)}</span>{#if R.em === 'sum'}<span class="s">{fmt1(i.ome != null && i.ohim != null ? i.ome + i.ohim : null)}</span>{/if}<span class="h" class:em={R.em !== 'ome'}>{fmt1(i.ohim)}</span></span>
@@ -179,7 +185,7 @@
           {#if R.fee != null}<span class="bar two"><i style="width:{R.share * 100}%"></i></span>{/if}
           <span class="sm">{R.sub}</span>
         {:else if R.k === 'visits'}
-          <span class="vz">{#if R.spark.length > 1}<svg width={R.spark.length * 8} height="16" viewBox="0 0 {R.spark.length * 8} 16" aria-hidden="true">{#each R.spark as n, j}<rect x={j * 8} y={15 - n / R.sparkMax * 14} width="6" height={Math.max(1, n / R.sparkMax * 14)} rx="1" fill="#A9A39E" />{/each}</svg>{/if}
+          <span class="vz">{#if R.spark.length > 1}<svg width={R.spark.length * 8} height="16" viewBox="0 0 {R.spark.length * 8} 16" aria-hidden="true">{#each R.spark as n, j}<rect x={j * 8} y={15 - n / R.sparkMax * 14} width="6" height={Math.max(1, n / R.sparkMax * 14)} rx="1" fill="var(--b-A9A39E)" />{/each}</svg>{/if}
             <span class="vc"><span class="big">{i.st.n}</span><span class="sm">{R.sub}</span></span></span>
         {:else if R.k === 'label'}
           <span class="tag">{R.big}</span>
@@ -191,7 +197,7 @@
         {/if}
       </span>
     </button>
-  {:else}<div class="none">Nothing matches.</div>{/each}
+  {:else}<div class="none">No match.</div>{/each}
 </div>
 
 {#if sheet}
@@ -218,70 +224,72 @@
       <div class="sh"><span>NEW</span></div>
       <button class="big e" onclick={() => { sheet = null; onNew('employee'); }}><span class="pl">+</span>Employee</button>
       <button class="big l" onclick={() => { sheet = null; onNew('location'); }}><span class="pl">+</span>Location</button>
-      <div class="hint">opens the full form</div>
     </div>
   {/if}
 {/if}
 
 <style>
   .ex { padding-top: 0; }
-  .hd { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #D5D1CE; padding: 44px 0 6px; }
-  .t { font-size: 24px; font-weight: 300; letter-spacing: 0.03em; color: #3E3C3A; }
-  .r { display: flex; align-items: center; gap: 6px; } .cnt { font-size: 11px; color: #666766; }
+  .ex .head { margin-bottom: 12px; }
+  .r { display: flex; align-items: center; gap: 6px; } .cnt { font-size: 11px; color: var(--f-666766); }
   .plus { width: 44px; height: 44px; display: flex; align-items: center; justify-content: flex-end; }
-  .strip { margin-top: 10px; width: 100%; display: flex; justify-content: space-between; align-items: center; background: #E5E0DD; border-radius: 14px; padding: 9px 14px; font-size: 12px; letter-spacing: 0.06em; color: #5F5C59; }
-  .strip .e { color: #6E7D4C; } .strip .l { color: #9C7479; }
-  .search { margin-top: 10px; height: 38px; border-radius: 999px; background: #F7F5F3; border: 1px solid #DFDAD6; display: flex; align-items: center; padding: 0 6px 0 14px; }
+  .strip { margin-top: 10px; width: 100%; display: flex; justify-content: space-between; align-items: center; background: var(--b-E5E0DD); border-radius: 14px; padding: 9px 14px; font-size: 12px; letter-spacing: 0.06em; color: var(--f-5F5C59); }
+  .strip .e { color: var(--f-6E7D4C); } .strip .l { color: var(--f-9C7479); }
+  .search { margin-top: 10px; height: 38px; border-radius: 999px; background: var(--b-F7F5F3); border: 1px solid var(--l-DFDAD6); display: flex; align-items: center; padding: 0 6px 0 14px; }
   .search input { flex: 1; border: 0; background: transparent; font-size: 14px; outline: none; min-width: 0; }
-  .search input::placeholder { font-size: 12px; color: #A29E9A; letter-spacing: 0.04em; }
+  .search input::placeholder { font-size: 12px; color: var(--f-A29E9A); letter-spacing: 0.04em; }
   .search input::-webkit-search-cancel-button { display: none; }
-  .search svg { margin-right: 8px; } .clr { width: 32px; height: 32px; color: #A29E9A; }
+  .search svg { margin-right: 8px; } .clr { width: 32px; height: 32px; color: var(--f-A29E9A); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .row1 { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
-  .vw { height: 32px; border-radius: 999px; padding: 0 13px; font-size: 13px; border: 1px solid #D5D1CE; color: #666766; white-space: nowrap; }
-  .vw.on { background: #5F5C59; border-color: #5F5C59; color: #fff; }
-  .row2 { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 10px; gap: 6px; } .who { display: flex; gap: 6px; }
-  .chip { height: 34px; border-radius: 999px; border: 1px solid #D5D1CE; background: #F7F5F3; font-size: 13px; color: #5F5C59; padding: 0 12px; white-space: nowrap; }
-  .chip.on { background: #5F5C59; border-color: #5F5C59; color: #fff; }
-  .chip.e.on { background: #7E8F62; border-color: #7E8F62; } .chip.l.on { background: #A97F86; border-color: #A97F86; }
+  .vw { height: 32px; border-radius: 999px; padding: 0 13px; font-size: 13px; border: 1px solid var(--l-D5D1CE); color: var(--f-666766); white-space: nowrap; }
+  .vw.on { background: var(--b-5F5C59); border-color: var(--l-5F5C59); color: var(--f-FFFFFF); }
+  .row2 { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; gap: 6px; } .who { display: flex; gap: 6px; }
+  .row3 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; gap: 6px; }
+  .scl { display: flex; align-items: center; gap: 8px; } .sl { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; height: 30px; }
+  .seg button { font-size: 12px; color: var(--text2); padding: 0 11px; } .seg button.on { background: var(--act); color: var(--f-FFFFFF); }
+  .chip { height: 34px; border-radius: 999px; border: 1px solid var(--l-D5D1CE); background: var(--b-F7F5F3); font-size: 13px; color: var(--f-5F5C59); padding: 0 12px; white-space: nowrap; }
+  .chip.on { background: var(--b-5F5C59); border-color: var(--l-5F5C59); color: var(--f-FFFFFF); }
+  .chip.e.on { background: var(--b-7E8F62); border-color: var(--l-7E8F62); } .chip.l.on { background: var(--b-A97F86); border-color: var(--l-A97F86); }
   .srt { display: flex; align-items: center; gap: 6px; }
-  .res { font-size: 11px; color: #8C8A93; margin: 0 0 8px; }
+  .res { font-size: 11px; color: var(--f-8C8A93); margin: 0 0 8px; }
   .cap { display: grid; grid-template-columns: minmax(0, 1fr) 124px; gap: 8px; align-items: center; border-radius: 28px; padding: 7px 14px 7px 8px; margin-bottom: 7px; min-height: 56px; width: 100%; text-align: left; }
   .lh { display: flex; align-items: center; gap: 8px; min-width: 0; } .pills { display: flex; gap: 3px; flex: none; }
   .rh { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 0; text-align: right; }
-  .rh .big { font-size: 20px; font-weight: 300; color: #3E3C3A; line-height: 1.05; } .rh .big.late { color: #A0603A; }
-  .rh .sm { font-size: 9px; color: #8C8A93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 124px; }
-  .bar { position: relative; width: 110px; height: 5px; border-radius: 3px; background: #DCD6D0; margin: 3px 0 2px; }
-  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #BDB6B2; border-radius: 3px; } .bar i.late { background: #C9A08E; }
-  .bar b { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: #3E3C3A; }
-  .bar.two { background: #D7CC9F; overflow: hidden; } .bar.two i { background: #BDB6B2; border-radius: 0; }
-  .oo { display: flex; align-items: baseline; gap: 8px; } .oo span { font-size: 14px; font-weight: 300; } .oo .em { font-size: 22px; } .oo .o { color: #7E8AA5; } .oo .h { color: #A37C9A; } .oo .s { font-size: 22px; color: #3E3C3A; }
-  .tr { display: flex; gap: 3px; } .tp { width: 38px; height: 38px; border-radius: 50%; background: #F5F5EC; color: #5E7350; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .tp b { font-size: 13px; font-weight: 300; line-height: 1; } .tp small { font-size: 6.5px; letter-spacing: 0.05em; } .tp.on { background: #7E8F62; color: #fff; }
+  .rh .big { font-size: 20px; font-weight: 300; color: var(--f-3E3C3A); line-height: 1.05; } .rh .big.late { color: var(--f-A0603A); }
+  .rh .sm { font-size: 9px; color: var(--f-8C8A93); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 124px; }
+  .bar { position: relative; width: 110px; height: 5px; border-radius: 3px; background: var(--b-DCD6D0); margin: 3px 0 2px; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--b-BDB6B2); border-radius: 3px; } .bar i.late { background: var(--b-C9A08E); }
+  .bar b { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: var(--b-3E3C3A); }
+  .bar.two { background: var(--b-D7CC9F); overflow: hidden; } .bar.two i { background: var(--b-BDB6B2); border-radius: 0; }
+  .oo { display: flex; align-items: baseline; gap: 8px; } .oo span { font-size: 14px; font-weight: 300; } .oo .em { font-size: 22px; } .oo .o { color: var(--f-7E8AA5); } .oo .h { color: var(--f-A37C9A); } .oo .s { font-size: 22px; color: var(--f-3E3C3A); }
+  .tr { display: flex; gap: 3px; } .tp { width: 38px; height: 38px; border-radius: 50%; background: var(--b-F5F5EC); color: var(--f-5E7350); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .tp b { font-size: 13px; font-weight: 300; line-height: 1; } .tp small { font-size: 6.5px; letter-spacing: 0.05em; } .tp.on { background: var(--b-7E8F62); color: var(--f-FFFFFF); }
   .vz { display: flex; align-items: center; gap: 6px; } .vc { display: flex; flex-direction: column; align-items: flex-end; }
-  .tag { border: 1px solid #9AA77E; color: #5E7350; border-radius: 999px; padding: 4px 10px; font-size: 12px; white-space: nowrap; max-width: 124px; overflow: hidden; text-overflow: ellipsis; } .loc .tag { border-color: #C2A8AB; color: #8E5A63; }
-  .dots { display: flex; gap: 5px; } .dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #AAD154; box-sizing: border-box; } .dots i.on { background: #AAD154; }
-  .cap.emp { background: #E9EADD; } .cap.loc { background: #E8DDDE; } .cap.ret { opacity: 0.6; }
+  .tag { border: 1px solid var(--l-9AA77E); color: var(--f-5E7350); border-radius: 999px; padding: 4px 10px; font-size: 12px; white-space: nowrap; max-width: 124px; overflow: hidden; text-overflow: ellipsis; } .loc .tag { border-color: var(--l-C2A8AB); color: var(--f-8E5A63); }
+  .dots { display: flex; gap: 5px; } .dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--l-AAD154); box-sizing: border-box; } .dots i.on { background: var(--b-AAD154); }
+  .cap.emp { background: var(--b-E9EADD); } .cap.loc { background: var(--b-E8DDDE); } .cap.ret { opacity: 0.6; }
   .c { width: 36px; height: 36px; flex: none; border-radius: 50%; font-size: 13px !important; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 300; }
   .mid { display: flex; flex-direction: column; min-width: 0; }
-  .nm { font-size: 16px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .emp .nm { color: #4E5C3C; } .loc .nm { color: #7E4C55; }
-  .ree { font-size: 10px; color: #7E9A3C; letter-spacing: 0.04em; }
-  .sub { font-size: 11px; color: #666766; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lc { color: #9C7479; }
-  .kd { font-size: 10px; color: #8C8A93; letter-spacing: 0.04em; }
+  .nm { font-size: 16px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .emp .nm { color: var(--f-4E5C3C); } .loc .nm { color: var(--f-7E4C55); }
+  .ree { font-size: 10px; color: var(--f-7E9A3C); letter-spacing: 0.04em; }
+  .sub { font-size: 11px; color: var(--f-666766); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lc { color: var(--f-9C7479); }
+  .kd { font-size: 10px; color: var(--f-8C8A93); letter-spacing: 0.04em; }
   .rt { display: flex; align-items: center; gap: 8px; }
   .c2 { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 300; }
-  .d { font-size: 11px; color: #8C8A93; width: 28px; text-align: right; }
-  .none { color: #9D9A96; font-size: 13px; margin-top: 20px; }
+  .d { font-size: 11px; color: var(--f-8C8A93); width: 28px; text-align: right; }
+  .none { color: var(--f-9D9A96); font-size: 13px; margin-top: 20px; }
   .dim { position: fixed; inset: 0; background: rgba(40, 36, 32, 0.28); z-index: 30; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; border-radius: 24px 24px 0 0; background: rgba(250, 249, 247, 0.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; border-radius: 24px 24px 0 0; background: color-mix(in srgb, var(--b-FAF9F7) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14); padding: 10px 16px calc(24px + var(--safe-b)); max-height: 86vh; overflow-y: auto; }
-  .grab { width: 40px; height: 4px; border-radius: 2px; background: #CFCAC6; margin: 0 auto 14px; }
-  .sh { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: 0.1em; color: #3E3C3A; margin-bottom: 8px; }
-  .reset { font-size: 13px; color: #8C8A93; letter-spacing: 0; height: 32px; }
-  .lbl { font-size: 10px; letter-spacing: 0.08em; color: #666766; margin: 12px 0 6px; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--b-CFCAC6); margin: 0 auto 14px; }
+  .sh { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: 0.1em; color: var(--f-3E3C3A); margin-bottom: 8px; }
+  .reset { font-size: 13px; color: var(--f-8C8A93); letter-spacing: 0; height: 32px; }
+  .lbl { font-size: 10px; letter-spacing: 0.08em; color: var(--f-666766); margin: 12px 0 6px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .show { margin-top: 18px; width: 100%; height: 50px; border-radius: 999px; background: #5F5C59; color: #fff; font-size: 18px; font-weight: 300; }
+  .show { margin-top: 18px; width: 100%; height: 50px; border-radius: 999px; background: var(--b-5F5C59); color: var(--f-FFFFFF); font-size: 18px; font-weight: 300; }
   .big { width: 100%; min-height: 56px; border-radius: 18px; font-size: 17px; display: flex; align-items: center; gap: 12px; padding: 0 18px; margin-bottom: 10px; }
-  .big.e { background: #E9EADD; color: #4E5C3C; } .big.l { background: #E8DDDE; color: #7E4C55; } .pl { font-size: 22px; font-weight: 300; }
-  .hint { font-size: 11px; color: #8C8A93; text-align: center; }
+  .big.e { background: var(--b-E9EADD); color: var(--f-4E5C3C); } .big.l { background: var(--b-E8DDDE); color: var(--f-7E4C55); } .pl { font-size: 22px; font-weight: 300; }
+  .hint { font-size: 11px; color: var(--f-8C8A93); text-align: center; }
 </style>

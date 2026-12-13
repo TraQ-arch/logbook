@@ -1,12 +1,12 @@
 /* The owner's palette (UI_UX_GUIDELINES §1). Neutral pages: warm grey / sepia. */
 :root {
-  --page: #EDE9E6; --card: #E5E0DD; --line: #D5D1CE; --paper: #F8F6F4;
-  --text: #161813; --text2: #666766; --muted: #918E8B;
-  --emp: #F5F5EC; --emp1: #DBDFD8; --emp2: #E9EADD; --emp-pill: #B7C49C; --emp-ink: #5E7350;
-  --loc: #F2EDED; --loc1: #DDD7D8; --loc2: #E8DDDE; --loc-pill: #C3A5AA; --loc-ink: #8E5A63;
-  --mauve: #C9B8D2; --mauve-ink: #8A6E9A;   /* New Visit only (§3d) */
-  --act: #5F5C59; --act-soft: #DDD8D4;      /* actions outside New Visit: greys */
-  --warn: #A0603A;
+  --page: var(--b-EDE9E6); --card: var(--b-E5E0DD); --line: var(--l-D5D1CE); --paper: var(--b-F8F6F4);
+  --text: var(--f-161813); --text2: var(--f-666766); --muted: var(--f-918E8B);
+  --emp: var(--b-F5F5EC); --emp1: var(--b-DBDFD8); --emp2: var(--b-E9EADD); --emp-pill: var(--b-B7C49C); --emp-ink: var(--f-5E7350);
+  --loc: var(--b-F2EDED); --loc1: var(--b-DDD7D8); --loc2: var(--b-E8DDDE); --loc-pill: var(--b-C3A5AA); --loc-ink: var(--f-8E5A63);
+  --mauve: var(--b-C9B8D2); --mauve-ink: var(--f-8A6E9A);   /* New Visit only (§3d) */
+  --act: var(--b-5F5C59); --act-soft: var(--b-DDD8D4);      /* actions outside New Visit: greys */
+  --warn: var(--f-A0603A);
   --font: 'Roboto Condensed', 'Roboto', system-ui, sans-serif;
   --m: 16px;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -29,7 +29,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .card.paper { background: var(--paper); box-shadow: 0 6px 18px rgba(60, 40, 30, 0.08); }
 .card h2 { margin: 0 0 10px; font-weight: 400; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text2); }
 .big { font-size: 40px; font-weight: 300; line-height: 1; }
-.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--act); color: #fff; font-size: 17px; }
+.pill { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--act); color: var(--f-FFFFFF); font-size: 17px; }
 .pill.ghost { background: transparent; color: var(--text2); border: 1px solid var(--line); }
 .pill.dark { background: var(--text2); }
 .pill:disabled { opacity: 0.45; }
@@ -47,7 +47,10 @@ input, select, textarea { font: inherit; color: inherit; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-vt="pop"]::view-transition-old(root), html[data-vt="nvClose"]::view-transition-old(root),
 html[data-vt="land"]::view-transition-old(root) { z-index: 2; }
-::view-transition-group(tabbar) { animation-duration: 300ms; z-index: 3; }
+/* The coloured shape growing out of a capsule (motion.js draws it; its pictures are never shown) */
+::view-transition-group(morph) { animation: none; z-index: 3; overflow: hidden; }
+::view-transition-old(morph), ::view-transition-new(morph) { animation: none; opacity: 0; }
+::view-transition-group(tabbar) { animation-duration: 300ms; z-index: 5; }
 ::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation-duration: 200ms; }
 html[data-vt-bar="hide"]::view-transition-old(tabbar) { animation: vt-bar-out 180ms cubic-bezier(0.4, 0, 1, 1) both; }
 html[data-vt-bar="show"]::view-transition-new(tabbar) { animation: vt-bar-in 300ms cubic-bezier(0.2, 0, 0, 1) 90ms both; }

@@ -1,4 +1,6 @@
 <script>
+  import { visitCard } from '../engine/glossary.js';
+  import { openGloss, holdGloss } from './glossary.svelte.js';
   // New Visit (mock-up 1, UI_UX_GUIDELINES §3b–3c): new visits, drafts and revisions of logged visits.
   // Every change is saved at once; figures are recalculated on every tap by the shared engine.
   import { onMount, onDestroy } from 'svelte';
@@ -65,6 +67,8 @@
 
   // ---------- figures
   const F = $derived(v ? liveFigures(v, { ...D.ctx, enriched: D.enriched }) : null);
+  // Glossary cards for the live figures (a long press where a tap copies the tip or accepts REC)
+  const card = key => (v && F && (key !== 'value' || F.valueShown != null) ? visitCard(key, { ...$state.snapshot(v), state: 'draft' }, key === 'value' && F.valuePreview ? { ...F, value: F.valueShown, F: null, B: null } : F, { settings: S, enriched: D.enriched, empMap: D.empMap }) : null);
   const missing = $derived(v ? missingEssentials(v) : []);
   const grid = $derived(codeGrid(D.rules, S.sharedCodes || []));
   const kinds = S.kinds.map(k => k.name);
@@ -133,10 +137,10 @@
   function tick(sys, c) { change(toggleCode(v, sys, c, D.rules, S.scoring.exclusiveLevel)); }
   const pillColor = (sys, c, level) => {
     const on = sel(sys, c);
-    if (level === S.scoring.exclusiveLevel) return on ? '#C2A8AB' : '#E9DEE0';
-    if (level === S.scoring.bonusLevel) return on ? '#C1C1C1' : '#E7EAEA';
-    if (sys === 'shared') return on ? '#B9C49C' : '#E9ECDF';
-    return sys === 'Ome' ? (on ? '#A5ACBA' : '#DDE0EB') : on ? '#BCA4B3' : '#E6DEEA';
+    if (level === S.scoring.exclusiveLevel) return on ? 'var(--b-C2A8AB)' : 'var(--b-E9DEE0)';
+    if (level === S.scoring.bonusLevel) return on ? 'var(--b-C1C1C1)' : 'var(--b-E7EAEA)';
+    if (sys === 'shared') return on ? 'var(--b-B9C49C)' : 'var(--b-E9ECDF)';
+    return sys === 'Ome' ? (on ? 'var(--b-A5ACBA)' : 'var(--b-DDE0EB)') : on ? 'var(--b-BCA4B3)' : 'var(--b-E6DEEA)';
   };
 
   // ---------- rating (steady slider: a tap or a clearly sideways drag; ui/slider.js)
@@ -205,7 +209,7 @@
   <!-- Sticky header: back, state, log; NEW / VIS; the five lights -->
   <div class="nvhead" bind:clientHeight={headH}>
     <div class="hr">
-      <button class="back" aria-label="Back" onclick={back}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#BDB3C4" stroke-width="1.2"/></svg></button>
+      <button class="back" aria-label="Back" onclick={back}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="var(--f-BDB3C4)" stroke-width="1.2"/></svg></button>
       <div class="hs">
         <span class="st">{mode === 'logged' ? 'LOGGED' : mode === 'draft' ? 'DRAFT' : ''}{savedAt && mode !== 'new' ? ` · saved ${hm(savedAt)}` : ''}</span>
         {#if mode === 'logged'}<button class="logb ok" onclick={() => done({ view: v.id })}>done</button>
@@ -247,8 +251,8 @@
     {#if !loc}
       <div class="fold" in:foldT out:foldT>
         <div class="srch">
-          <div class="sb"><input placeholder="SEARCH LOCATION…" bind:value={locQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#D8C6C9"/><path d="m9.5 9.5 3.5 3.5" stroke="#D8C6C9"/></svg></div>
-          <button class="rnd" aria-label="New location" onclick={() => (sheet = { type: 'loc', name: locQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#D8C6C9" stroke-width="1.6"/></svg></button>
+          <div class="sb"><input placeholder="SEARCH LOCATION…" bind:value={locQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--f-D8C6C9)"/><path d="m9.5 9.5 3.5 3.5" stroke="var(--f-D8C6C9)"/></svg></div>
+          <button class="rnd" aria-label="New location" onclick={() => (sheet = { type: 'loc', name: locQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="var(--f-D8C6C9)" stroke-width="1.6"/></svg></button>
         </div>
         {#if locResults.length}<div class="res">{#each locResults as l, i}<button class="chip lc" in:chipT|global={{ i }} onclick={() => pickLocation(l)}>{l.displayName}<span class="k">{l.kind}</span></button>{/each}</div>{/if}
       </div>
@@ -257,8 +261,8 @@
     <div class="selrow">
       {#if loc}<div class="pill lp" in:pillT>{locName(loc)}</div>{:else}<div class="pill empty lpe">—</div>{/if}
       <div class="dots">{#each kinds as k}<button class="kd" onclick={() => change({ kind: v.kind === k ? null : k })}><i class:on={v.kind === k}></i><span class:sel={v.kind === k}>{k}</span></button>{/each}</div>
-      {#if loc}<button class="rnd clr" aria-label="Clear location" onclick={() => { change({ locationId: null }); locOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="#D8C6C9" stroke-width="1.6"/></svg></button>
-      {:else}<button class="rnd dd lcd" aria-label="Places nearby" onclick={() => (locOpen = !locOpen)}><svg width="14" height="8" aria-hidden="true"><path d={locOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>{/if}
+      {#if loc}<button class="rnd clr" aria-label="Clear location" onclick={() => { change({ locationId: null }); locOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="var(--f-D8C6C9)" stroke-width="1.6"/></svg></button>
+      {:else}<button class="rnd dd lcd" aria-label="Places nearby" onclick={() => (locOpen = !locOpen)}><svg width="14" height="8" aria-hidden="true"><path d={locOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="var(--f-FFFFFF)" stroke-width="1.6"/></svg></button>{/if}
     </div>
     {#if locOpen && !loc}
       <div class="fold" in:foldT out:foldT>
@@ -275,8 +279,8 @@
     {#if !emp && !v.employeeUnknown}
       <div class="fold" in:foldT out:foldT>
         <div class="srch">
-          <div class="sb"><input placeholder="SEARCH EMPLOYEE…" bind:value={empQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#CDD3BA"/><path d="m9.5 9.5 3.5 3.5" stroke="#CDD3BA"/></svg></div>
-          <button class="rnd" aria-label="New employee" onclick={() => (sheet = { type: 'emp', name: empQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#CDD3BA" stroke-width="1.6"/></svg></button>
+          <div class="sb"><input placeholder="SEARCH EMPLOYEE…" bind:value={empQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--f-CDD3BA)"/><path d="m9.5 9.5 3.5 3.5" stroke="var(--f-CDD3BA)"/></svg></div>
+          <button class="rnd" aria-label="New employee" onclick={() => (sheet = { type: 'emp', name: empQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="var(--f-CDD3BA)" stroke-width="1.6"/></svg></button>
         </div>
         {#if empQ.trim()}<div class="res">{#each empResults as e, i}<button class="chip ec" in:chipT|global={{ i }} onclick={() => pickEmployee(e)}>{empName(e)}<span class="k">{D.loggedCount(e.id)}</span></button>{/each}<button class="chip ec unk" onclick={() => pickEmployee(null)}>Unknown</button></div>{/if}
       </div>
@@ -290,8 +294,8 @@
         <div><div class="gn">{gap.sinceLast ?? '–'}<small>{gap.sinceLast != null ? 'd' : ''}</small></div><div class="gl">SINCE LAST</div></div>
         <div><div class="gn">{gap.avgGap ?? '–'}<small>{gap.avgGap != null ? 'd' : ''}</small></div><div class="gl">AVG GAP</div></div>
       </div>
-      {#if emp || v.employeeUnknown}<button class="rnd clr" aria-label="Clear employee" onclick={() => { change({ employeeId: null, employeeUnknown: false }); empOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="#CDD3BA" stroke-width="1.6"/></svg></button>
-      {:else}<button class="rnd dd ecd" aria-label={v.locationId ? 'Staff at this place' : 'Recent'} onclick={() => (empOpen = !empOpen)}><svg width="14" height="8" aria-hidden="true"><path d={empOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>{/if}
+      {#if emp || v.employeeUnknown}<button class="rnd clr" aria-label="Clear employee" onclick={() => { change({ employeeId: null, employeeUnknown: false }); empOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="var(--f-CDD3BA)" stroke-width="1.6"/></svg></button>
+      {:else}<button class="rnd dd ecd" aria-label={v.locationId ? 'Staff at this place' : 'Recent'} onclick={() => (empOpen = !empOpen)}><svg width="14" height="8" aria-hidden="true"><path d={empOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="var(--f-FFFFFF)" stroke-width="1.6"/></svg></button>{/if}
     </div>
     {#if empOpen && !emp && !v.employeeUnknown}<div class="fold" in:foldT out:foldT><div class="res">{#each staffList as x, i}<button class="chip ec" in:chipT|global={{ i }} onclick={() => pickEmployee(x.e)}>{empName(x.e)} <span class="k">{x.n}</span></button>{/each}</div></div>{/if}
     {#if pendingNote}<div class="fnt"><span>FOR NEXT TIME · {shortDay(pendingNote.date)}</span><br />{pendingNote.forNextTime}</div>{/if}
@@ -302,13 +306,13 @@
     <div class="ft">
       <span class="t">FEES</span>
       <span class="lv"><span class="lvl"><span>LIVE VALUE</span>{#if F.valuePreview}<span class="st">at LIVE tip</span>{/if}</span>
-        <span class="big lvn" class:faded={F.valuePreview}>{fmt1(F.valueShown)}</span></span>
+        <button class="big lvn" class:faded={F.valuePreview} onclick={() => F.valueShown != null && !F.valuePreview && openGloss(card('value'))}>{fmt1(F.valueShown)}</button></span>
     </div>
     <div class="recs">
       <button class="rc prev" onclick={() => copyTip(F.prev)}>PREV <b>{F.prev == null ? (history.length ? '–' : 'NEW') : kNum(F.prev)}</b>{#if F.prev != null}<small>k</small>{/if}</button>
-      <button class="rc" onclick={() => copyTip(F.past)}>PAST <b>{kNum(F.past)}</b>{#if F.past != null}<small>k</small> <em>{F.pastDeltaS >= 0 ? '▲' : '▼'}{Math.abs(F.pastDeltaS).toFixed(1)}</em>{/if}</button>
-      <button class="rc" onclick={() => copyTip(F.tier)}>TIER <b>{kNum(F.tier)}</b>{#if F.tier != null}<small>k</small>{/if}</button>
-      <button class="rc live" class:faded={F.liveFaded} onclick={() => copyTip(F.liveTip)}>LIVE <b>{kNum(F.liveTip)}</b>{#if F.liveTip != null}<small>k</small>{/if}</button>
+      <button class="rc" use:holdGloss={() => F.past != null && card('past')} onclick={() => copyTip(F.past)}>PAST <b>{kNum(F.past)}</b>{#if F.past != null}<small>k</small> <em>{F.pastDeltaS >= 0 ? '▲' : '▼'}{Math.abs(F.pastDeltaS).toFixed(1)}</em>{/if}</button>
+      <button class="rc" use:holdGloss={() => F.tier != null && card('tier')} onclick={() => copyTip(F.tier)}>TIER <b>{kNum(F.tier)}</b>{#if F.tier != null}<small>k</small>{/if}</button>
+      <button class="rc live" class:faded={F.liveFaded} use:holdGloss={() => !F.liveFaded && F.live != null && card('live')} onclick={() => copyTip(F.liveTip)}>LIVE <b>{kNum(F.liveTip)}</b>{#if F.liveTip != null}<small>k</small>{/if}</button>
     </div>
     <div class="cols labels"><span class="lb">Fee {#if v.feeSource}<em class="src">{v.feeSource}</em>{/if}</span><span></span><span class="lb">Tip</span><span></span><span class="lb">Total</span></div>
     <div class="cols money">
@@ -322,7 +326,7 @@
     <div class="cols under">
       <span></span><span></span>
       <span>vs fair <b>{signedK(F.vsFair)}</b></span><span></span>
-      <span class="tagt">{F.tag || ''}</span>
+      <button class="tagt" onclick={() => F.tag && openGloss(card('tag'))}>{F.tag || ''}</button>
     </div>
   </div>
 
@@ -337,14 +341,14 @@
       {#if row.level === S.scoring.exclusiveLevel}<div class="rdiv"></div>{/if}
     {/each}
     <div class="plusrow">
-      <button class="cp pl" style="background:{v.omePlus ? '#A5ACBA' : '#DDE0EB'}" onclick={() => change({ omePlus: !v.omePlus })}>+0.5</button>
+      <button class="cp pl" style="background:{v.omePlus ? 'var(--b-A5ACBA)' : 'var(--b-DDE0EB)'}" onclick={() => change({ omePlus: !v.omePlus })}>+0.5</button>
       <input class="hl" placeholder="PERFORMANCE HIGHLIGHTS…" value={v.highlights} oninput={e => change({ highlights: e.target.value })} />
-      <button class="cp pl" style="background:{v.ohimPlus ? '#BCA4B3' : '#E6DEEA'}" onclick={() => change({ ohimPlus: !v.ohimPlus })}>+0.5</button>
+      <button class="cp pl" style="background:{v.ohimPlus ? 'var(--b-BCA4B3)' : 'var(--b-E6DEEA)'}" onclick={() => change({ ohimPlus: !v.ohimPlus })}>+0.5</button>
     </div>
     <div class="scores">
-      <span><span class="big" style="color:#7E8AA5">{fmt1(F.ome)}</span>{#if F.omeBonus} <span class="bon">+{F.omeBonus.toFixed(1)}</span>{/if}</span>
+      <span><span class="big" style="color:var(--f-7E8AA5)">{fmt1(F.ome)}</span>{#if F.omeBonus} <span class="bon">+{F.omeBonus.toFixed(1)}</span>{/if}</span>
       <span class="cach"><button class="cc" class:on={v.ca} onclick={() => change({ ca: !v.ca })}>CA</button><button class="cc" class:on={v.ch} onclick={() => change({ ch: !v.ch })}>CH</button></span>
-      <span>{#if F.ohimBonus}<span class="bon">+{F.ohimBonus.toFixed(1)}</span> {/if}<span class="big" style="color:#A37C9A">{fmt1(F.ohim)}</span></span>
+      <span>{#if F.ohimBonus}<span class="bon">+{F.ohimBonus.toFixed(1)}</span> {/if}<span class="big" style="color:var(--f-A37C9A)">{fmt1(F.ohim)}</span></span>
     </div>
   </div>
 
@@ -365,7 +369,7 @@
   <!-- Rating -->
   <div class="rating">
     <div class="rt"><span class="t">RATING</span>
-      <button class="rec" onclick={() => F.rec != null && change({ rating: Math.round(F.rec * 10) / 10 })}>REC <b>{fmt1(F.rec)}</b> {#if F.rec != null}<span class="st">{F.historyCount >= S.rating.minHistory ? 'live + history' : 'live'}</span>{/if}</button>
+      <button class="rec" use:holdGloss={() => F.rec != null && card('rec')} onclick={() => F.rec != null && change({ rating: Math.round(F.rec * 10) / 10 })}>REC <b>{fmt1(F.rec)}</b> {#if F.rec != null}<span class="st">{F.historyCount >= S.rating.minHistory ? 'live + history' : 'live'}</span>{/if}</button>
       <button class="big rv" class:set={v.rating != null} onclick={() => change({ rating: null })}>{fmt1(v.rating)}</button>
     </div>
     <div class="track" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="10" aria-valuenow={v.rating ?? 0}
@@ -403,149 +407,149 @@
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
-  .nv { min-height: 100vh; background: #F3F3F6; color: #161813; padding-bottom: calc(24px + var(--safe-b)); }
-  .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #666766; }
-  .st { color: #B4B1B9; font-size: 10px; letter-spacing: 0.04em; }
+  .nv { min-height: 100vh; background: var(--b-F3F3F6); color: var(--f-161813); padding-bottom: calc(24px + var(--safe-b)); }
+  .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--f-666766); }
+  .st { color: var(--f-B4B1B9); font-size: 10px; letter-spacing: 0.04em; }
   .t { font-size: 20px; letter-spacing: 0.02em; }
   .big { font-size: 40px; font-weight: 300; line-height: 1; }
 
-  .nvhead { position: sticky; top: 0; z-index: 6; background: #F3F3F6; padding: 36px 16px 8px; }
+  .nvhead { position: sticky; top: 0; z-index: 6; background: var(--b-F3F3F6); padding: 36px 16px 8px; }
   .hr { display: flex; align-items: center; justify-content: space-between; }
-  .back { width: 44px; height: 44px; display: flex; align-items: center; }
+  .back { min-width: 44px; height: 44px; display: flex; align-items: center; flex: none; }
   .hs { display: flex; align-items: center; gap: 10px; }
-  .logb { width: 52px; height: 52px; border-radius: 50%; background: #DDD7DF; color: #fff; font-size: 16px; font-weight: 300; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08); }
-  .logb.ok { background: #C9B8D0; }
-  .h2 { margin-top: 6px; padding-bottom: 5px; border-bottom: 1px solid #DCDAE0; display: flex; justify-content: space-between; align-items: baseline; }
-  .mode { font-size: 13px; color: #B39CC4; letter-spacing: 0.03em; } .vis { font-size: 11px; color: #666766; }
-  .lights { margin-top: 7px; display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 0.05em; color: #666766; }
+  .logb { width: 52px; height: 52px; border-radius: 50%; background: var(--b-DDD7DF); color: var(--f-FFFFFF); font-size: 16px; font-weight: 300; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08); }
+  .logb.ok { background: var(--b-C9B8D0); }
+  .h2 { margin-top: 6px; padding-bottom: 5px; border-bottom: 1px solid var(--l-DCDAE0); display: flex; justify-content: space-between; align-items: baseline; }
+  .mode { font-size: 13px; color: var(--f-B39CC4); letter-spacing: 0.03em; } .vis { font-size: 11px; color: var(--f-666766); }
+  .lights { margin-top: 7px; display: flex; justify-content: space-between; font-size: 9px; letter-spacing: 0.05em; color: var(--f-666766); }
   .lights span { display: flex; align-items: center; gap: 4px; }
-  .lights i { width: 7px; height: 7px; border-radius: 50%; background: #B9C49C; }
-  .lights i.off { background: none; border: 1px solid #B9A57A; }
+  .lights i { width: 7px; height: 7px; border-radius: 50%; background: var(--b-B9C49C); }
+  .lights i.off { background: none; border: 1px solid var(--l-B9A57A); }
 
-  .cont { margin: 6px 16px 4px; background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 14px 16px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08); }
-  .cont .q { font-size: 16px; color: #3E3C3A; } .cont .s { font-size: 12px; color: #666766; margin-top: 4px; }
-  .locc { color: #9C7479; } .empc { color: #6E7D4C; }
+  .cont { margin: 6px 16px 4px; background: color-mix(in srgb, var(--b-FFFFFF) 95%, transparent); border-radius: 20px; padding: 14px 16px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08); }
+  .cont .q { font-size: 16px; color: var(--f-3E3C3A); } .cont .s { font-size: 12px; color: var(--f-666766); margin-top: 4px; }
+  .locc { color: var(--f-9C7479); } .empc { color: var(--f-6E7D4C); }
   .bs { display: flex; gap: 8px; margin-top: 10px; }
-  .co + .co { border-top: 1px solid #EDE9E6; margin-top: 10px; padding-top: 10px; } .co .b { margin-top: 8px; }
-  .next.draft { background: #fff; color: #8A6E9A; border: 1px solid #C9B8D0; box-shadow: none; }
+  .co + .co { border-top: 1px solid var(--l-EDE9E6); margin-top: 10px; padding-top: 10px; } .co .b { margin-top: 8px; }
+  .next.draft { background: var(--b-FFFFFF); color: var(--f-8A6E9A); border: 1px solid var(--l-C9B8D0); box-shadow: none; }
   .b { height: 38px; border-radius: 999px; font-size: 14px; font-weight: 300; padding: 0 16px; }
-  .b.p { background: #5F5C59; color: #fff; } .b.g { background: #fff; border: 1px solid #D5D1CE; color: #666766; }
+  .b.p { background: var(--b-5F5C59); color: var(--f-FFFFFF); } .b.g { background: var(--b-FFFFFF); border: 1px solid var(--l-D5D1CE); color: var(--f-666766); }
 
   .when { padding: 16px; display: grid; grid-template-columns: 118px 72px 1fr; gap: 8px; }
   .when label { position: relative; display: block; }
   .when input[type=date], .when input[type=time] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
-  .bigt { font-size: 21px; font-weight: 300; color: #666766; margin-top: 10px; }
+  .bigt { font-size: 21px; font-weight: 300; color: var(--f-666766); margin-top: 10px; }
   .durs { display: flex; justify-content: space-between; margin-top: 6px; }
   .du { display: flex; flex-direction: column; align-items: center; min-width: 32px; padding-top: 4px; }
-  .du i, .kd i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #D9D6DC; }
-  .du.on i { background: #DDD7DF; border-color: #DDD7DF; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); }
-  .du span, .kd span { font-size: 9px; color: #8C8A93; margin-top: 3px; }
-  .du.on span { color: #9B7FB0; }
+  .du i, .kd i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--l-D9D6DC); }
+  .du.on i { background: var(--b-DDD7DF); border-color: var(--l-DDD7DF); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15); }
+  .du span, .kd span { font-size: 9px; color: var(--f-8C8A93); margin-top: 3px; }
+  .du.on span { color: var(--f-9B7FB0); }
 
   .sec { padding: 14px 16px 16px; }
-  .locs { background: #F6F0F0; border-top: 1px dashed #E3D7D9; }
-  .emps { background: #F6F7EF; border-top: 1px dashed #DDE1CF; }
+  .locs { background: var(--b-F6F0F0); border-top: 1px dashed var(--l-E3D7D9); }
+  .emps { background: var(--b-F6F7EF); border-top: 1px dashed var(--l-DDE1CF); }
   .tt { display: flex; justify-content: space-between; align-items: baseline; }
-  .locs .t, .locs .tag { color: #B08F93; } .emps .t, .emps .tag { color: #8E9C6A; }
+  .locs .t, .locs .tag { color: var(--f-B08F93); } .emps .t, .emps .tag { color: var(--f-8E9C6A); }
   .tag { font-size: 12px; text-transform: uppercase; }
   .srch { display: flex; gap: 8px; margin-top: 8px; }
-  .sb { flex: 1; height: 36px; border-radius: 999px; background: #fff; display: flex; align-items: center; padding: 0 14px; gap: 6px; }
-  .locs .sb { border: 1px solid #EADFE1; } .emps .sb { border: 1px solid #E3E7D6; }
+  .sb { flex: 1; height: 36px; border-radius: 999px; background: var(--b-FFFFFF); display: flex; align-items: center; padding: 0 14px; gap: 6px; }
+  .locs .sb { border: 1px solid var(--l-EADFE1); } .emps .sb { border: 1px solid var(--l-E3E7D6); }
   .sb input { flex: 1; border: 0; outline: none; background: none; font-size: 14px; min-width: 0; }
-  .locs .sb input::placeholder { color: #B8A3A6; font-size: 12px; letter-spacing: 0.04em; }
-  .emps .sb input::placeholder { color: #A9B190; font-size: 12px; letter-spacing: 0.04em; }
-  .rnd { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
-  .locs .rnd { border: 1px solid #EADFE1; } .emps .rnd { border: 1px solid #E3E7D6; }
-  .rnd.lcd { background: #EDE4E5; } .rnd.ecd { background: #E9ECDF; }
+  .locs .sb input::placeholder { color: var(--f-B8A3A6); font-size: 12px; letter-spacing: 0.04em; }
+  .emps .sb input::placeholder { color: var(--f-A9B190); font-size: 12px; letter-spacing: 0.04em; }
+  .rnd { width: 36px; height: 36px; border-radius: 50%; background: var(--b-FFFFFF); display: flex; align-items: center; justify-content: center; flex: none; }
+  .locs .rnd { border: 1px solid var(--l-EADFE1); } .emps .rnd { border: 1px solid var(--l-E3E7D6); }
+  .rnd.lcd { background: var(--b-EDE4E5); } .rnd.ecd { background: var(--b-E9ECDF); }
   .sub { display: flex; justify-content: space-between; margin-top: 10px; }
-  .lcol { color: #9C7F83; } .ecol { color: #7D8A5A; }
+  .lcol { color: var(--f-9C7F83); } .ecol { color: var(--f-7D8A5A); }
   .selrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-  .pill { width: 170px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 20px; font-weight: 300; flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 10px; }
-  .lp { background: #C2A8AB; } .ep { background: #B9C49C; } .unkp { background: #C9CEBB; }
-  .pill.empty { background: transparent; color: #C9C2C3; border: 1px dashed; } .lpe { border-color: #E3D7D9; } .epe { border-color: #DDE1CF; color: #C5CAB5; }
+  .pill { width: 170px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--f-FFFFFF); font-size: 20px; font-weight: 300; flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 10px; }
+  .lp { background: var(--b-C2A8AB); } .ep { background: var(--b-B9C49C); } .unkp { background: var(--b-C9CEBB); }
+  .pill.empty { background: transparent; color: var(--f-C9C2C3); border: 1px dashed; } .lpe { border-color: var(--l-E3D7D9); } .epe { border-color: var(--l-DDE1CF); color: var(--f-C5CAB5); }
   .dots { flex: 1; display: flex; justify-content: space-around; }
   .kd { display: flex; flex-direction: column; align-items: center; min-width: 30px; }
-  .kd i { border-color: #E3D7D9; } .kd i.on { background: #C2A8AB; border-color: #C2A8AB; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18); }
-  .kd span.sel { color: #9C7F83; }
+  .kd i { border-color: var(--l-E3D7D9); } .kd i.on { background: var(--b-C2A8AB); border-color: var(--l-C2A8AB); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18); }
+  .kd span.sel { color: var(--f-9C7F83); }
   .res, .minis { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; height: 36px; padding: 0 14px; font-size: 15px; font-weight: 300; color: #666766; }
+  .chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; height: 36px; padding: 0 14px; font-size: 15px; font-weight: 300; color: var(--f-666766); }
   .chip .k, .mini .k { font-size: 11px; }
-  .lc { background: #E9DEE0; } .ec { background: #E9ECDF; } .unk { color: #9A9F8B; }
+  .lc { background: var(--b-E9DEE0); } .ec { background: var(--b-E9ECDF); } .unk { color: var(--f-9A9F8B); }
   .near2 { display: flex; gap: 8px; margin-top: 10px; } .chip.wide { flex: 1; justify-content: space-between; }
-  .mini { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; height: 30px; padding: 0 12px; font-size: 14px; font-weight: 300; color: #666766; }
-  .lm { background: #F0E7E8; }
-  .gaps { flex: 1; display: flex; justify-content: space-around; color: #8E9C6A; text-align: center; }
+  .mini { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; height: 30px; padding: 0 12px; font-size: 14px; font-weight: 300; color: var(--f-666766); }
+  .lm { background: var(--b-F0E7E8); }
+  .gaps { flex: 1; display: flex; justify-content: space-around; color: var(--f-8E9C6A); text-align: center; }
   .gn { font-size: 20px; font-weight: 300; } .gn small { font-size: 10px; } .gl { font-size: 8px; letter-spacing: 0.04em; }
-  .fnt { margin-top: 10px; background: #fff; border-radius: 12px; padding: 8px 12px; font-size: 12px; color: #666766; border: 1px solid #E3E7D6; }
-  .fnt span { font-size: 9px; letter-spacing: 0.06em; color: #7D8A5A; }
+  .fnt { margin-top: 10px; background: var(--b-FFFFFF); border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--f-666766); border: 1px solid var(--l-E3E7D6); }
+  .fnt span { font-size: 9px; letter-spacing: 0.06em; color: var(--f-7D8A5A); }
 
-  .fees { position: sticky; z-index: 5; background: #F8F8EA; padding: 10px 16px; border-top: 1px dashed #E5E1C6; box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.18); }
-  .ft { display: flex; align-items: center; justify-content: space-between; } .fees .t { color: #B9A86A; }
+  .fees { position: sticky; z-index: 5; background: var(--b-F8F8EA); padding: 10px 16px; border-top: 1px dashed var(--l-E5E1C6); box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.18); }
+  .ft { display: flex; align-items: center; justify-content: space-between; } .fees .t { color: var(--f-B9A86A); }
   .lv { display: flex; align-items: center; gap: 8px; }
-  .lvl { text-align: right; line-height: 1.2; } .lvl span { display: block; font-size: 8px; letter-spacing: 0.05em; color: #666766; } .lvl .st { font-size: 9px; color: #B4B1B9; }
-  .lvn { color: #B9A86A; width: 62px; text-align: right; } .lvn.faded { color: #CEC5AF; opacity: 0.55; }
-  .recs { display: flex; align-items: baseline; justify-content: space-between; margin-top: 4px; font-size: 10px; color: #666766; }
+  .lvl { text-align: right; line-height: 1.2; } .lvl span { display: block; font-size: 8px; letter-spacing: 0.05em; color: var(--f-666766); } .lvl .st { font-size: 9px; color: var(--f-B4B1B9); }
+  .lvn { color: var(--f-B9A86A); width: 62px; text-align: right; padding: 0; } .lvn.faded { color: var(--f-CEC5AF); opacity: 0.55; }
+  .recs { display: flex; align-items: baseline; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--f-666766); }
   .rc { display: inline-flex; align-items: baseline; gap: 3px; padding: 4px 0; min-height: 32px; }
-  .rc b { font-size: 17px; font-weight: 300; color: #A9A496; } .rc small { font-size: 9px; } .rc em { font-style: normal; font-size: 9px; color: #7E8AA5; }
-  .rc.prev { padding-right: 10px; border-right: 1px solid #E5E1C6; }
-  .rc.live { color: #9C8A45; } .rc.live b { font-weight: 400; color: #B9A86A; } .rc.live.faded b { color: #D7CC9F; font-weight: 300; }
+  .rc b { font-size: 17px; font-weight: 300; color: var(--f-A9A496); } .rc small { font-size: 9px; } .rc em { font-style: normal; font-size: 9px; color: var(--f-7E8AA5); }
+  .rc.prev { padding-right: 10px; border-right: 1px solid var(--l-E5E1C6); }
+  .rc.live { color: var(--f-9C8A45); } .rc.live b { font-weight: 400; color: var(--f-B9A86A); } .rc.live.faded b { color: var(--f-D7CC9F); font-weight: 300; }
   .cols { display: grid; grid-template-columns: 1fr 14px 1fr 14px 76px; align-items: center; text-align: center; }
   .labels { margin-top: 8px; }
-  .src { font-style: normal; text-transform: none; letter-spacing: 0; background: #EEEAD2; border-radius: 6px; padding: 1px 5px; color: #7F7650; }
-  .money { margin-top: 4px; color: #666766; }
-  .mb { height: 36px; width: 100%; border-radius: 999px; border: 1.5px solid #DCCFA0; background: #FAF8EB; text-align: center; font-size: 17px; font-weight: 300; outline: none; color: #666766; }
-  .mb::placeholder { color: #C2BFAE; } .mb:focus { border-color: #B9A86A; }
-  .tot { height: 48px; width: 100%; min-width: 0; border-radius: 999px; background: #D7CC9F; border: 0; outline: none; text-align: center; font-size: 28px; font-weight: 300; color: #fff; }
-  .tot::placeholder { color: #fff; } .tot:focus { box-shadow: 0 0 0 2px #C5B983 inset; }
+  .src { font-style: normal; text-transform: none; letter-spacing: 0; background: var(--b-EEEAD2); border-radius: 6px; padding: 1px 5px; color: var(--f-7F7650); }
+  .money { margin-top: 4px; color: var(--f-666766); }
+  .mb { height: 36px; width: 100%; border-radius: 999px; border: 1.5px solid var(--l-DCCFA0); background: var(--b-FAF8EB); text-align: center; font-size: 17px; font-weight: 300; outline: none; color: var(--f-666766); }
+  .mb::placeholder { color: var(--f-C2BFAE); } .mb:focus { border-color: var(--l-B9A86A); }
+  .tot { height: 48px; width: 100%; min-width: 0; border-radius: 999px; background: var(--b-D7CC9F); border: 0; outline: none; text-align: center; font-size: 28px; font-weight: 300; color: var(--f-FFFFFF); }
+  .tot::placeholder { color: var(--f-FFFFFF); } .tot:focus { box-shadow: 0 0 0 2px var(--b-C5B983) inset; }
   .tot small { font-size: 11px; }
-  .under { margin-top: 4px; font-size: 10px; color: #666766; min-height: 14px; } .under b { font-size: 14px; font-weight: 300; }
-  .tagt { font-weight: 700; color: #C5B983; letter-spacing: 0.04em; font-size: 10px; }
+  .under { margin-top: 4px; font-size: 10px; color: var(--f-666766); min-height: 14px; } .under b { font-size: 14px; font-weight: 300; }
+  .tagt { padding: 0; font-weight: 700; color: var(--f-C5B983); letter-spacing: 0.04em; font-size: 10px; }
 
-  .oo-h { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; background: linear-gradient(90deg, #EDF3F5 50%, #F5EFF6 50%); padding: 12px 16px 0; }
+  .oo-h { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; background: linear-gradient(90deg, var(--b-EDF3F5) 50%, var(--b-F5EFF6) 50%); padding: 12px 16px 0; }
   .oo-h span { font-size: 20px; }
-  .ome-t { color: #7E8AA5; } .ohim-t { text-align: right; color: #A37C9A; }
-  .copyc { height: 28px; border-radius: 999px; padding: 0 12px; background: #fff; border: 1px solid #DCD6E2; color: #8A6E9A; font-size: 11px; letter-spacing: 0.04em; }
-  .copyc:disabled { color: #C4C2C8; border-color: #E6E4E8; background: rgba(255, 255, 255, 0.5); }
-  .rdiv { height: 0; border-top: 1px solid rgba(140, 130, 150, 0.22); margin: 0 30%; }
+  .ome-t { color: var(--f-7E8AA5); } .ohim-t { text-align: right; color: var(--f-A37C9A); }
+  .copyc { height: 28px; border-radius: 999px; padding: 0 12px; background: var(--b-FFFFFF); border: 1px solid var(--l-DCD6E2); color: var(--f-8A6E9A); font-size: 11px; letter-spacing: 0.04em; }
+  .copyc:disabled { color: var(--f-C4C2C8); border-color: var(--l-E6E4E8); background: color-mix(in srgb, var(--b-FFFFFF) 50%, transparent); }
+  .rdiv { height: 0; border-top: 1px solid color-mix(in srgb, var(--b-8C8296) 22%, transparent); margin: 0 30%; }
   .cach { display: flex; gap: 6px; align-self: center; }
-  .cc { height: 30px; min-width: 46px; border-radius: 999px; background: #E7EAEA; color: #fff; font-size: 14px; font-weight: 300; padding: 0 10px; }
-  .cc.on { background: #A9A9A9; }
-  .oo { background: linear-gradient(90deg, #EDF3F5 50%, #F5EFF6 50%); padding: 8px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .cc { height: 30px; min-width: 46px; border-radius: 999px; background: var(--b-E7EAEA); color: var(--f-FFFFFF); font-size: 14px; font-weight: 300; padding: 0 10px; }
+  .cc.on { background: var(--b-A9A9A9); }
+  .oo { background: linear-gradient(90deg, var(--b-EDF3F5) 50%, var(--b-F5EFF6) 50%); padding: 8px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
   .gr { display: grid; gap: 6px; }
-  .cp { height: 34px; border-radius: 999px; color: #fff; font-size: 15px; font-weight: 300; padding: 0 4px; }
+  .cp { height: 34px; border-radius: 999px; color: var(--f-FFFFFF); font-size: 15px; font-weight: 300; padding: 0 4px; }
   .plusrow { display: flex; gap: 6px; align-items: center; } .pl { width: 56px; flex: none; }
-  .hl { flex: 1; height: 34px; border-radius: 999px; background: #fff; border: 1px solid #E1DCE5; padding: 0 12px; font-size: 13px; outline: none; min-width: 0; }
-  .hl::placeholder { font-size: 11px; color: #A29AAB; letter-spacing: 0.04em; }
+  .hl { flex: 1; height: 34px; border-radius: 999px; background: var(--b-FFFFFF); border: 1px solid var(--l-E1DCE5); padding: 0 12px; font-size: 13px; outline: none; min-width: 0; }
+  .hl::placeholder { font-size: 11px; color: var(--f-A29AAB); letter-spacing: 0.04em; }
   .scores { display: flex; justify-content: space-between; align-items: baseline; padding-top: 2px; }
-  .bon { font-size: 13px; color: #666766; }
+  .bon { font-size: 13px; color: var(--f-666766); }
 
-  .strips { padding: 12px 16px; border-top: 1px dashed #DCDAE0; }
+  .strips { padding: 12px 16px; border-top: 1px dashed var(--l-DCDAE0); }
   .srow { display: flex; justify-content: space-between; } .cs { display: flex; gap: 4px; }
-  .c { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 300; color: #fff; }
-  .srow.lbls .cs span { width: 30px; text-align: center; font-size: 7px; letter-spacing: 0.03em; color: #A9A7AD; text-transform: uppercase; }
+  .c { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 300; color: var(--f-FFFFFF); }
+  .srow.lbls .cs span { width: 30px; text-align: center; font-size: 7px; letter-spacing: 0.03em; color: var(--f-A9A7AD); text-transform: uppercase; }
   .srow.lbls { margin: 2px 0; }
-  .rnd.clr { background: #fff; }
-  .top3 { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dotted #E3D6D8; }
+  .rnd.clr { background: var(--b-FFFFFF); }
+  .top3 { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dotted var(--l-E3D6D8); }
   .fold { overflow: hidden; }
-  .slab { text-align: center; font-size: 9px; letter-spacing: 0.06em; color: #666766; margin: 6px 0; }
+  .slab { text-align: center; font-size: 9px; letter-spacing: 0.06em; color: var(--f-666766); margin: 6px 0; }
 
-  .rating { background: #F8F8EA; padding: 14px 16px 16px; border-top: 1px dashed #E5E1C6; }
-  .rt { display: flex; align-items: center; justify-content: space-between; } .rating .t { color: #B9A86A; }
-  .rec { font-size: 10px; color: #666766; white-space: nowrap; } .rec b { font-size: 22px; font-weight: 300; color: #A9A496; } .rec .st { font-size: 9px; }
-  .rv { color: #C7C3B4; border-left: 1px dashed #E0DCC6; width: 72px; text-align: right; } .rv.set { color: #8FB79A; }
+  .rating { background: var(--b-F8F8EA); padding: 14px 16px 16px; border-top: 1px dashed var(--l-E5E1C6); }
+  .rt { display: flex; align-items: center; justify-content: space-between; } .rating .t { color: var(--f-B9A86A); }
+  .rec { font-size: 10px; color: var(--f-666766); white-space: nowrap; } .rec b { font-size: 22px; font-weight: 300; color: var(--f-A9A496); } .rec .st { font-size: 9px; }
+  .rv { color: var(--f-C7C3B4); border-left: 1px dashed var(--l-E0DCC6); width: 72px; text-align: right; } .rv.set { color: var(--f-8FB79A); }
   .track { position: relative; margin-top: 10px; height: 30px; touch-action: pan-y; }
-  .bar { position: absolute; left: 0; right: 0; top: 8px; height: 14px; border-radius: 999px; background: linear-gradient(90deg, #E3B9C1, #E9E4DA 35%, #D2E5D0 65%, #AEDAB9); opacity: 0.55; }
-  .thumb { position: absolute; top: 3px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+  .bar { position: absolute; left: 0; right: 0; top: 8px; height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--b-E3B9C1), var(--b-E9E4DA) 35%, var(--b-D2E5D0) 65%, var(--b-AEDAB9)); opacity: 0.55; }
+  .thumb { position: absolute; top: 3px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--b-FFFFFF); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
   .center { text-align: center; margin-top: 2px; }
 
-  .other { padding: 14px 16px 0; border-top: 1px dashed #DCDAE0; }
-  .orow { display: flex; align-items: center; gap: 8px; } .other .t { color: #BDB3C4; flex: 1; }
-  .op { height: 36px; border-radius: 999px; background: #EAE8E9; color: #fff; font-size: 15px; font-weight: 300; width: 52px; }
-  .op.ree { width: 112px; background: #E9ECDF; } .op.on { background: #C1C1C1; } .op.ree.on { background: #B9C49C; }
-  .note { display: block; width: 100%; margin-top: 10px; min-height: 44px; border-radius: 22px; background: #fff; border: 1px solid #E1DCE5; padding: 12px 16px; font-size: 14px; outline: none; resize: none; field-sizing: content; }
-  .note::placeholder { font-size: 12px; color: #A29AAB; letter-spacing: 0.04em; }
-  .note.fn { border-color: #E3E7D6; margin-top: 8px; } .note.fn::placeholder { color: #8E9C6A; }
-  .dotline { border-top: 2px dotted #DCDAE0; margin: 18px 16px 0; }
+  .other { padding: 14px 16px 0; border-top: 1px dashed var(--l-DCDAE0); }
+  .orow { display: flex; align-items: center; gap: 8px; } .other .t { color: var(--f-BDB3C4); flex: 1; }
+  .op { height: 36px; border-radius: 999px; background: var(--b-EAE8E9); color: var(--f-FFFFFF); font-size: 15px; font-weight: 300; width: 52px; }
+  .op.ree { width: 112px; background: var(--b-E9ECDF); } .op.on { background: var(--b-C1C1C1); } .op.ree.on { background: var(--b-B9C49C); }
+  .note { display: block; width: 100%; margin-top: 10px; min-height: 44px; border-radius: 22px; background: var(--b-FFFFFF); border: 1px solid var(--l-E1DCE5); padding: 12px 16px; font-size: 14px; outline: none; resize: none; field-sizing: content; }
+  .note::placeholder { font-size: 12px; color: var(--f-A29AAB); letter-spacing: 0.04em; }
+  .note.fn { border-color: var(--l-E3E7D6); margin-top: 8px; } .note.fn::placeholder { color: var(--f-8E9C6A); }
+  .dotline { border-top: 2px dotted var(--l-DCDAE0); margin: 18px 16px 0; }
   .bottom { padding: 16px 16px 40px; display: flex; }
-  .next { flex: 1; height: 44px; border-radius: 999px; background: #C9B8D0; color: #fff; font-size: 20px; font-weight: 300; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08); }
+  .next { flex: 1; height: 44px; border-radius: 999px; background: var(--b-C9B8D0); color: var(--f-FFFFFF); font-size: 20px; font-weight: 300; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08); }
 </style>

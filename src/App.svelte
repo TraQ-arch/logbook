@@ -16,6 +16,8 @@
   import ShareSheet from './ui/ShareSheet.svelte';
   import Feed from './ui/Feed.svelte';
   import Insights from './ui/Insights.svelte';
+  import GlossaryCard from './ui/GlossaryCard.svelte';
+  import { closeGloss, gloss } from './ui/glossary.svelte.js';
   import { load as loadStore } from './ui/store.svelte.js';
   import { recall, keepIn, forget, visibility, onSessionReset, restoreScroll, toTop } from './ui/session.js';
   import { tick } from 'svelte';
@@ -145,19 +147,25 @@
   }
 
   // ---------- the back arrow names its destination; a long press on Back shows the trail ----------
-  const INK = { emp: '#5E7350', loc: '#8E5A63', view: '#8A6A3A' };
+  const INK = { emp: 'var(--f-5E7350)', loc: 'var(--f-8E5A63)', view: 'var(--f-8A6A3A)' };
   const TABNAME = { home: 'Home', explore: 'Explore', logs: 'Logs', insights: 'Insights' };
   const OTHER = { feed: 'Recommendations', incomplete: 'Incomplete', settings: 'Settings', new: 'New visit', edit: 'Visit', empEdit: 'Edit', locEdit: 'Edit' };
   function labelOf(x) {
-    if (!x) return { label: TABNAME[tab], ink: '#666766' };
+    if (!x) return { label: TABNAME[tab], ink: 'var(--f-666766)' };
     const D = data();
     if (x.name === 'emp') return { label: empName(D?.empMap.get(x.id)) || 'Employee', ink: INK.emp };
     if (x.name === 'loc') return { label: locName(D?.locMap.get(x.id)) || 'Location', ink: INK.loc };
     if (x.name === 'view') return { label: 'VIS ' + visShort(D?.rawById.get(x.id)?.vis), ink: INK.view };
-    return { label: OTHER[x.name] || '', ink: '#666766' };
+    return { label: OTHER[x.name] || '', ink: 'var(--f-666766)' };
   }
   $effect(() => { nav.back = labelOf(stack.length > 1 ? stack[stack.length - 2] : null); version; });
   let trail = $state(false), lp = null, eatClick = false;
+  // A glossary card takes one history step, so Android Back closes it; closing it otherwise gives the step back
+  let glossStep = false;
+  $effect(() => {
+    if (gloss.open && !glossStep) { glossStep = true; history.pushState({ traq: stack.length, gloss: 1 }, ''); }
+    else if (!gloss.open && glossStep) { glossStep = false; ignorePop++; history.back(); }
+  });
   const isBack = t => t?.closest?.('button[aria-label="Back"], button.back');
   const trailItems = $derived(trail ? [labelOf(null), ...stack.slice(0, -1).map(labelOf)].map((x, i) => ({ ...x, n: i })).reverse() : []);
 
@@ -182,6 +190,7 @@
     window.addEventListener('pointerdown', poke, { passive: true });
     window.addEventListener('popstate', e => {
       if (ignorePop) { ignorePop--; return; }
+      if (glossStep) { glossStep = false; closeGloss(); return; }    // Android Back closes an open glossary card first
       if (stack.length) popTo(Math.max(0, Math.min(stack.length - 1, e.state?.traq ?? stack.length - 1)), { fromHistory: true });
     });
     // Long press on Back → the trail (Olivier, 12 Dec); the click that follows is swallowed
@@ -212,7 +221,7 @@
   <Lock mode="enter" onDone={unlocked} onErase={erase} />
 {:else if phase === 'app'}
   {#if page?.name === 'settings'}
-    <Settings onBack={pop} onLock={lockNow} onChanged={() => version++} />
+    {#key page.key}<Settings onBack={pop} onLock={lockNow} onErase={erase} start={page.view || 'main'} onChanged={() => version++} />{/key}
   {:else if page?.name === 'new' || page?.name === 'edit'}
     {#key page.key}
       <NewVisit visitId={page.id || null} prefill={page.prefill || {}} onClose={afterVisit} />
@@ -241,6 +250,7 @@
     {/if}
   {/if}
   {#if barOn(page)}<BottomBar {tab} onTab={tapTab} onPlus={() => openPage({ name: 'new' }, { from: plusBox() })} />{/if}
+  <GlossaryCard onSettingsGlossary={() => setTimeout(() => openPage({ name: 'settings', view: 'glossary' }, { from: null }), 150)} />
   {#if trail}
     <button class="tdim" aria-label="Close" in:scrimT out:scrimT onclick={() => (trail = false)}></button>
     <div class="tsheet" role="dialog" aria-label="Back to" in:sheetT out:sheetT>
@@ -261,11 +271,11 @@
 
 <style>
   .tdim { position: fixed; inset: 0; z-index: 40; background: rgba(40, 36, 32, 0.28); }
-  .tsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; border-radius: 24px 24px 0 0; background: rgba(250, 249, 247, 0.94);
+  .tsheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; border-radius: 24px 24px 0 0; background: color-mix(in srgb, var(--b-FAF9F7) 94%, transparent);
     -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14); padding: 10px 16px calc(24px + var(--safe-b)); }
-  .grab { width: 40px; height: 4px; border-radius: 2px; background: #CFCAC6; margin: 0 auto 12px; }
-  .tl { font-size: 10px; letter-spacing: 0.08em; color: #8C8A93; margin: 0 4px 8px; }
-  .ti { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0 18px; margin-bottom: 6px; border-radius: 16px; background: #EFEBE8; font-size: 17px; text-align: left; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--b-CFCAC6); margin: 0 auto 12px; }
+  .tl { font-size: 10px; letter-spacing: 0.08em; color: var(--f-8C8A93); margin: 0 4px 8px; }
+  .ti { display: flex; align-items: center; width: 100%; min-height: 50px; padding: 0 18px; margin-bottom: 6px; border-radius: 16px; background: var(--b-EFEBE8); font-size: 17px; text-align: left; }
   .update { position: fixed; left: 12px; right: 12px; bottom: calc(92px + var(--safe-b)); z-index: 25; background: var(--paper); border-radius: 18px; padding: 10px 10px 10px 16px;
     display: flex; justify-content: space-between; align-items: center; box-shadow: 0 6px 18px rgba(60, 40, 30, 0.12); }
 </style>

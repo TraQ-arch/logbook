@@ -108,7 +108,7 @@
 
   <div class="sec">PRICES</div>
   <div class="four">{#each S.durations as d}<label class="fld"><span class="fl">{d}P</span><input class="in" bind:value={priceText[d]} inputmode="numeric" placeholder="–" /></label>{/each}</div>
-  <div class="small">in k · empty: New Visit uses the last fee paid</div>
+  <div class="small">in k</div>
 
   <div class="sec">CONTACTS</div>
   <ContactsEditor bind:contacts family="location" />
@@ -123,30 +123,30 @@
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
-  .ed { --ink: #8E5A63; --pill: #9C7479; min-height: 100vh; background: #fff; padding: 0 16px calc(60px + var(--safe-b)); color: #161813; }
-  .hdr { position: sticky; top: 0; z-index: 5; background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 34px 0 10px; border-bottom: 1px solid #E5E5E0; }
-  .hdr button { height: 40px; font-size: 16px; color: #666766; } .hdr .sv { color: var(--ink); font-weight: 500; } .hdr .sv:disabled { opacity: 0.35; }
+  .ed { --ink: var(--f-8E5A63); --pill: var(--b-9C7479); min-height: 100vh; background: var(--b-FFFFFF); padding: 0 16px calc(60px + var(--safe-b)); color: var(--f-161813); }
+  .hdr { position: sticky; top: 0; z-index: 5; background: var(--b-FFFFFF); display: flex; justify-content: space-between; align-items: center; padding: 34px 0 10px; border-bottom: 1px solid var(--l-E5E5E0); }
+  .hdr button { height: 40px; font-size: 16px; color: var(--f-666766); } .hdr .sv { color: var(--ink); font-weight: 500; } .hdr .sv:disabled { opacity: 0.35; }
   .idt { font-size: 12px; letter-spacing: 0.12em; color: var(--ink); }
   .sec { font-size: 13px; letter-spacing: 0.1em; color: var(--ink); margin: 26px 0 8px; }
   .fl { font-size: 10px; letter-spacing: 0.08em; color: var(--ink); display: block; }
   .fld { display: block; margin-top: 12px; min-width: 0; }
-  .in { width: 100%; border: 0; border-bottom: 1px solid #DADAD4; padding: 6px 0; font-size: 17px; background: transparent; outline: none; border-radius: 0; }
+  .in { width: 100%; border: 0; border-bottom: 1px solid var(--l-DADAD4); padding: 6px 0; font-size: 17px; background: transparent; outline: none; border-radius: 0; }
   .in:focus { border-bottom: 2px solid var(--ink); }
   .in.name { font-size: 28px; } textarea.in { resize: vertical; font-size: 15px; } select.in { appearance: none; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .st { display: grid; grid-template-columns: auto 1fr; gap: 14px; }
   .opts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; } .opts.col { flex-direction: column; align-items: flex-start; }
-  .opt { min-width: 44px; height: 34px; border-radius: 999px; border: 1px solid #DADAD4; color: #666766; font-size: 15px; padding: 0 12px; }
-  .opt.on { background: var(--pill); border-color: var(--pill); color: #fff; }
-  .maps { margin-top: 14px; background: #F4EDED; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #8E5A63; }
-  .hint { font-size: 12px; color: #A0603A; margin-top: 6px; line-height: 1.35; }
-  .prev { margin-top: 12px; background: #F7F5F4; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #666766; }
-  .pl { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; color: #666766; } .pl a { color: var(--ink); white-space: nowrap; }
-  .small { font-size: 11px; color: #8C8A93; margin-top: 6px; }
+  .opt { min-width: 44px; height: 34px; border-radius: 999px; border: 1px solid var(--l-DADAD4); color: var(--f-666766); font-size: 15px; padding: 0 12px; }
+  .opt.on { background: var(--pill); border-color: var(--pill); color: var(--f-FFFFFF); }
+  .maps { margin-top: 14px; background: var(--b-F4EDED); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--f-8E5A63); }
+  .hint { font-size: 12px; color: var(--f-A0603A); margin-top: 6px; line-height: 1.35; }
+  .prev { margin-top: 12px; background: var(--b-F7F5F4); border-radius: 10px; padding: 8px 10px; font-size: 12px; color: var(--f-666766); }
+  .pl { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--f-666766); } .pl a { color: var(--ink); white-space: nowrap; }
+  .small { font-size: 11px; color: var(--f-8C8A93); margin-top: 6px; }
   .sw { display: flex; align-items: center; gap: 10px; height: 44px; font-size: 16px; width: 100%; text-align: left; margin-top: 10px; }
-  .sw i { width: 36px; height: 20px; border-radius: 999px; background: #E3E3DE; position: relative; flex: none; }
-  .sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
-  .sw i.on { background: var(--pill); } .sw i.on::after { left: 18px; } .sw small { font-size: 12px; color: #8C8A93; }
-  .savebar { display: block; width: 100%; height: 48px; margin-top: 28px; border-radius: 999px; background: var(--pill); color: #fff; font-size: 17px; font-weight: 300; letter-spacing: 0.04em; }
+  .sw i { width: 36px; height: 20px; border-radius: 999px; background: var(--b-E3E3DE); position: relative; flex: none; }
+  .sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--b-FFFFFF); transition: left 0.15s; }
+  .sw i.on { background: var(--pill); } .sw i.on::after { left: 18px; } .sw small { font-size: 12px; color: var(--f-8C8A93); }
+  .savebar { display: block; width: 100%; height: 48px; margin-top: 28px; border-radius: 999px; background: var(--pill); color: var(--f-FFFFFF); font-size: 17px; font-weight: 300; letter-spacing: 0.04em; }
   .savebar:disabled { opacity: 0.35; }
 </style>

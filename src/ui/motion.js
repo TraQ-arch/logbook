@@ -28,7 +28,7 @@ export async function settle() { await tick(); await idle(); await tick(); await
 let lastTap = null;
 if (typeof window !== 'undefined') {
   window.addEventListener('pointerdown', e => {
-    const el = e.target?.closest?.('[data-vt], button, a, [role="button"]');
+    const el = e.target?.closest?.('[data-vt]:not(html), button, a, [role="button"]');
     lastTap = el ? { el, at: performance.now() } : null;
   }, { capture: true, passive: true });
 }
@@ -42,20 +42,60 @@ export function boxOf(el) {
   const r = el.getBoundingClientRect();
   if (r.width < 8 || r.height < 8) return null;
   const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 12;
-  return { x: r.left, y: r.top, w: r.width, h: r.height, r: Math.min(rad, r.height / 2, r.width / 2), text: (el.textContent || '').trim().slice(0, 40) };
+  return { x: r.left, y: r.top, w: r.width, h: r.height, r: Math.min(rad, r.height / 2, r.width / 2), text: (el.textContent || '').trim().slice(0, 40), c: colorOf(el) };
+}
+// The colour a thing shows: its own background, else the first coloured box around it.
+const clear = c => !c || c === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(c);
+export function colorOf(el) {
+  for (let e = el; e && e !== document.documentElement; e = e.parentElement) {
+    const c = getComputedStyle(e).backgroundColor;
+    if (!clear(c)) return c;
+  }
+  return getComputedStyle(document.body).backgroundColor;
+}
+// The colour of the screen shown now (the page under its header).
+// Found by walking down the full-width boxes of the app, not by hit-testing (see stillThere).
+function screenColor() {
+  let e = document.getElementById('app');
+  for (let d = 0; e && d < 5; d++) {
+    const c = getComputedStyle(e).backgroundColor;
+    if (!clear(c)) return c;
+    e = [...e.children].find(x => x.getBoundingClientRect().width >= innerWidth * 0.9 && getComputedStyle(x).position !== 'fixed');
+  }
+  return getComputedStyle(document.body).backgroundColor;
 }
 const onScreen = b => b && b.y >= 0 && b.y + b.h <= innerHeight - 70 && b.x >= -1 && b.x + b.w <= innerWidth + 1;
-/** After going back: the same element is still where it was (same place, same text) → collapse into it. */
+/** After going back: the same element is still where it was (same place, same text) → collapse into it.
+ *  Found by its box and text, not by hit-testing (during a view transition every hit lands on the page). */
 export function stillThere(b) {
   if (!b || !onScreen(b)) return null;
-  const el = document.elementFromPoint(b.x + b.w / 2, b.y + b.h / 2)?.closest('[data-vt], button, a, [role="button"]');
-  if (!el) return null;
-  const n = boxOf(el);
-  if (!n || (b.text && n.text !== b.text) || Math.abs(n.y - b.y) > 6 || Math.abs(n.h - b.h) > 6) return null;
-  return n;
+  for (const el of document.querySelectorAll('[data-vt]:not(html), button, a, [role="button"]')) {
+    const r = el.getBoundingClientRect();
+    if (Math.abs(r.top - b.y) > 6 || Math.abs(r.left - b.x) > 6 || Math.abs(r.height - b.h) > 6 || Math.abs(r.width - b.w) > 6) continue;
+    const n = boxOf(el);
+    if (n && (!b.text || n.text === b.text)) return n;
+  }
+  return null;
 }
 const inset = b => `inset(${b.y}px ${innerWidth - b.x - b.w}px ${innerHeight - b.y - b.h}px ${b.x}px round ${b.r}px)`;
 const FULL = 'inset(0px 0px 0px 0px round 0px)';
+
+// ---------- the coloured shape that grows out of a capsule (Olivier's prototype, artboard 27) ----------
+// A tiny element named "morph" exists during the transition; its picture group is drawn by hand: it starts as
+// the tapped capsule (its place, corners and colour), grows to the full screen while turning into the page's
+// colour, and hands over to the page as the page's content fades in. Back runs the same in reverse.
+let morphEl = null;
+function morphOn() {
+  if (!morphEl) {
+    morphEl = document.createElement('div');
+    morphEl.setAttribute('aria-hidden', 'true');
+    morphEl.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;pointer-events:none;opacity:0.01;view-transition-name:morph;';
+  }
+  if (!morphEl.isConnected) document.body.appendChild(morphEl);
+}
+function morphOff() { morphEl?.remove(); }
+const FULLBOX = () => ({ x: 0, y: 0, w: innerWidth, h: innerHeight, r: 0 });
+const geo = (b, c, opacity) => ({ transform: `translate(${b.x}px, ${b.y}px)`, width: b.w + 'px', height: b.h + 'px', borderRadius: b.r + 'px', backgroundColor: c, opacity });
 
 // ---------- one transition at a time ----------
 let current = null;
@@ -70,11 +110,19 @@ export function go(kind, update, opts = {}) {
   const html = document.documentElement;
   const k = reduced() ? 'fade' : kind;
   html.dataset.vt = k;
+  // The colour of the page being left (for Back: the shape starts in it)
+  opts.leaving = (k === 'pop' || k === 'nvClose') ? screenColor() : null;
+  const useMorph = ['push', 'nvOpen', 'pop', 'nvClose'].includes(k);
+  if (useMorph) morphOn();
   if (opts.bar) html.dataset.vtBar = opts.bar; else delete html.dataset.vtBar;
-  const t = document.startViewTransition(async () => { await update(); await settle(); });
+  const t = document.startViewTransition(async () => {
+    await update(); await settle();
+    if (typeof opts.to === 'function') { const f = opts.to; opts.to = f(); }
+    if (k === 'push' || k === 'nvOpen') opts.arriving = screenColor();
+  });
   current = t;
   t.ready.then(() => { clearAnims(); animate(k, opts); }).catch(() => {});
-  t.finished.finally(() => { if (current === t) { current = null; clearAnims(); delete html.dataset.vt; delete html.dataset.vtBar; } });
+  t.finished.finally(() => { if (current === t) { current = null; clearAnims(); morphOff(); delete html.dataset.vt; delete html.dataset.vtBar; } });
   return t.updateCallbackDone.catch(() => {});
 }
 
@@ -86,24 +134,38 @@ function anim(pseudo, keyframes, o) {
   const a = document.documentElement.animate(keyframes, { duration: MOTION.dur, easing: DEC, fill: 'both', pseudoElement: pseudo, ...o });
   live.push(a); return a;
 }
-const OLD = '::view-transition-old(root)', NEW = '::view-transition-new(root)';
+const OLD = '::view-transition-old(root)', NEW = '::view-transition-new(root)', MORPH = '::view-transition-group(morph)';
 const D = () => MOTION.dur;
 
 function parentDown(pseudo) { anim(pseudo, [{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: `scale(${MOTION.parent})`, filter: `brightness(${MOTION.dim})` }]); }
 function parentUp(pseudo) { anim(pseudo, [{ transform: `scale(${MOTION.parent})`, filter: `brightness(${MOTION.dim})` }, { transform: 'scale(1)', filter: 'brightness(1)' }]); }
-function grow(from, dur = D()) {
+function grow(from, dur = D(), arriving = null) {
   if (!from) { anim(NEW, [{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'scale(1)' }], { duration: dur * 0.7 }); return; }
-  anim(NEW, [{ clipPath: inset(from) }, { clipPath: FULL }], { duration: dur });
-  anim(NEW, [{ opacity: 0.35 }, { opacity: 1 }], { duration: dur * 0.5, easing: 'linear' });
+  // Olivier's prototype (artboard 27): the page opens as the tapped capsule, in its colour, and grows to the full
+  // screen (decelerating, 85% of the time); its colour turns into the page's over the first 60%; the page's
+  // content appears over it from 30% to 80%. Drawn as the page clipped to the shape, under a coloured layer
+  // of the same shape that fades away.
+  const pc = arriving || screenColor(), F = FULLBOX();
+  const shape = [{ offset: 0, easing: DEC, b: from }, { offset: 0.85, b: F }, { offset: 1, b: F }];
+  anim(MORPH, shape.map(k => ({ ...geo(k.b, null, undefined), offset: k.offset, ...(k.easing ? { easing: k.easing } : {}) })).map(stripUndef), { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ backgroundColor: from.c }, { backgroundColor: pc, offset: 0.6 }, { backgroundColor: pc }], { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
+  anim(NEW, [{ clipPath: inset(from), offset: 0, easing: DEC }, { clipPath: FULL, offset: 0.85 }, { clipPath: FULL }], { duration: dur, easing: 'linear' });
 }
-function shrink(to, dur = D() * 0.85) {
+function shrink(to, leaving, dur = D() * 0.85) {
   if (!to) {
     anim(OLD, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.96)' }], { duration: D() * 0.6, easing: ACC });
     return;
   }
-  anim(OLD, [{ clipPath: FULL }, { clipPath: inset(to) }], { duration: dur, easing: ACC });
-  anim(OLD, [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
+  // Reverse: the content gives way to the page's colour over the first 30% while the page closes into the
+  // capsule (accelerating) and takes the capsule's colour; the shape vanishes onto the real capsule.
+  const F = FULLBOX(), pc = leaving || to.c;
+  anim(OLD, [{ clipPath: FULL, offset: 0, easing: ACC }, { clipPath: inset(to), offset: 0.9 }, { clipPath: inset(to) }], { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ ...geo(F, null), offset: 0, easing: ACC }, { ...geo(to, null), offset: 0.9 }, { ...geo(to, null) }].map(stripUndef), { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ backgroundColor: pc }, { backgroundColor: pc, offset: 0.35 }, { backgroundColor: to.c, offset: 0.9 }, { backgroundColor: to.c }], { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
 }
+const stripUndef = k => { for (const x in k) if (k[x] === undefined || k[x] === null) delete k[x]; return k; };
 
 function animate(kind, o) {
   const d = D();
@@ -122,13 +184,13 @@ function animate(kind, o) {
   }
   if (kind === 'push' || kind === 'nvOpen') {
     parentDown(OLD);
-    grow(o.from, kind === 'nvOpen' ? d * 1.1 : d);
+    grow(o.from, kind === 'nvOpen' ? d * 1.1 : d, o.arriving);
     return;
   }
   if (kind === 'pop' || kind === 'nvClose') {
     const to = typeof o.to === 'function' ? o.to() : o.to;
     parentUp(NEW);
-    shrink(to);
+    shrink(to, o.leaving);
     return;
   }
   if (kind === 'land') {

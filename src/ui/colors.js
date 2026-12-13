@@ -2,15 +2,15 @@
 import { bracket } from '../engine/visit.js';
 
 export const GRADIENTS = {
-  rating: ['#E9ECDF', '#E3EADB', '#DDE8D7', '#D8E7D4', '#D2E5D0', '#CCE3CC', '#C7E2C9', '#C1E0C4', '#BADEC1', '#B4DCBD', '#AEDAB9'],
-  value: ['#E9ECDF', '#E4E4D6', '#DFDECE', '#DBD7C6', '#D6D1BD', '#D2CBB6', '#CEC5AF', '#CAC0A6', '#C6BA9F', '#C1B498', '#BCAF91'],
-  ome: ['#E9ECDF', '#DDDFD8', '#D0D4D1', '#C5C9CC', '#B9BFC6', '#AFB5C0', '#A5ACBA', '#9AA3B5', '#919AB0', '#8893AA', '#7E8AA5'],
-  ohim: ['#E9ECDF', '#E0DDD6', '#D8D0CF', '#D1C5C8', '#CABAC1', '#C3AEBA', '#BCA4B3', '#B599AC', '#AE8FA6', '#A986A0', '#A37C9A'],
+  rating: ['var(--b-E9ECDF)', 'var(--b-E3EADB)', 'var(--b-DDE8D7)', 'var(--b-D8E7D4)', 'var(--b-D2E5D0)', 'var(--b-CCE3CC)', 'var(--b-C7E2C9)', 'var(--b-C1E0C4)', 'var(--b-BADEC1)', 'var(--b-B4DCBD)', 'var(--b-AEDAB9)'],
+  value: ['var(--b-E9ECDF)', 'var(--b-E4E4D6)', 'var(--b-DFDECE)', 'var(--b-DBD7C6)', 'var(--b-D6D1BD)', 'var(--b-D2CBB6)', 'var(--b-CEC5AF)', 'var(--b-CAC0A6)', 'var(--b-C6BA9F)', 'var(--b-C1B498)', 'var(--b-BCAF91)'],
+  ome: ['var(--b-E9ECDF)', 'var(--b-DDDFD8)', 'var(--b-D0D4D1)', 'var(--b-C5C9CC)', 'var(--b-B9BFC6)', 'var(--b-AFB5C0)', 'var(--b-A5ACBA)', 'var(--b-9AA3B5)', 'var(--b-919AB0)', 'var(--b-8893AA)', 'var(--b-7E8AA5)'],
+  ohim: ['var(--b-E9ECDF)', 'var(--b-E0DDD6)', 'var(--b-D8D0CF)', 'var(--b-D1C5C8)', 'var(--b-CABAC1)', 'var(--b-C3AEBA)', 'var(--b-BCA4B3)', 'var(--b-B599AC)', 'var(--b-AE8FA6)', 'var(--b-A986A0)', 'var(--b-A37C9A)'],
 };
-export const EMPTY = { rating: '#E9ECDF', value: '#E9ECDF', ome: '#DDE0EB', ohim: '#E6DEEA' };
+export const EMPTY = { rating: 'var(--b-E9ECDF)', value: 'var(--b-E9ECDF)', ome: 'var(--b-DDE0EB)', ohim: 'var(--b-E6DEEA)' };
 export const tone = (scale, x) => { const b = bracket(x); return b === null ? EMPTY[scale] : GRADIENTS[scale][b]; };
 // Dark enough for white text?
-export const ink = (scale, x) => { const b = bracket(x); return b !== null && b >= 5 ? '#fff' : '#666766'; };
+export const ink = (scale, x) => { const b = bracket(x); return b !== null && b >= 5 ? 'var(--f-FFFFFF)' : 'var(--f-666766)'; };
 
 export const fmt1 = x => (x === null || x === undefined || Number.isNaN(x) ? '–' : (Math.round(x * 10) / 10).toFixed(1));
 export const kNum = vnd => (vnd === null || vnd === undefined ? '–' : String(Math.round(vnd / 1000)));

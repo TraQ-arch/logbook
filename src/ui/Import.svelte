@@ -33,8 +33,8 @@
 <div class="stack">
   {#if done}
     <p><b>Imported.</b> {seed.report.counts.visits} visits, {seed.report.counts.employees} employees, {seed.report.counts.locations} locations.</p>
-    <p>Next: make a first backup.</p>
-    <button class="pill" onclick={onDone}>Done</button>
+    <p>Next: back up.</p>
+    <button class="pill" onclick={onDone}>done</button>
   {:else}
     <label class="file"><span>Seed workbook (.xlsx)</span>
       <input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange={e => { wbFile = e.target.files[0]; prepare(); }} />
@@ -46,7 +46,7 @@
     {#if error}<p class="warn">{error}</p>{/if}
     {#if seed}
       <div class="card paper">
-        <h2>Preview</h2>
+        <h2>preview</h2>
         <div class="small">
           {#each Object.entries(seed.report.counts) as [k, v]}<div class="row"><span>{k}</span><span>{v}</span></div>{/each}
         </div>
@@ -61,7 +61,7 @@
         <p class="warn">TraQ already holds data. Importing replaces all of it. Make a backup first. Type REPLACE to continue.</p>
         <input class="txt" bind:value={confirmText} autocapitalize="characters" />
       {/if}
-      <button class="pill" disabled={busy || (replacing && confirmText !== 'REPLACE')} onclick={go}>Import</button>
+      <button class="pill" disabled={busy || (replacing && confirmText !== 'REPLACE')} onclick={go}>import</button>
     {/if}
   {/if}
 </div>

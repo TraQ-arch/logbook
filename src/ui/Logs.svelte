@@ -34,14 +34,14 @@
   const sharedSet = new Set(S.sharedCodes || []);
   const codeCol = (sys, c, v) => {
     const l = levelOf(sys)(c);
-    if (sharedSet.has(c) && v.omeCodes.includes(c) && v.ohimCodes.includes(c)) return '#B9C49C';
-    if (l === S.scoring.bonusLevel) return '#C1C1C1';
-    if (l === S.scoring.exclusiveLevel) return '#C2A8AB';
-    return sys === 'Ome' ? '#A5ACBA' : '#BCA4B3';
+    if (sharedSet.has(c) && v.omeCodes.includes(c) && v.ohimCodes.includes(c)) return 'var(--b-B9C49C)';
+    if (l === S.scoring.bonusLevel) return 'var(--b-C1C1C1)';
+    if (l === S.scoring.exclusiveLevel) return 'var(--b-C2A8AB)';
+    return sys === 'Ome' ? 'var(--b-A5ACBA)' : 'var(--b-BCA4B3)';
   };
-  const kindCols = ['#C2A8AB', '#9C7479', '#DDC5C8', '#B38E93'];
+  const kindCols = ['var(--b-C2A8AB)', 'var(--b-9C7479)', 'var(--b-DDC5C8)', 'var(--b-B38E93)'];
   const kindCol = k => kindCols[Math.max(0, S.kinds.findIndex(x => x.name === k)) % kindCols.length];
-  const tagCol = { 'BELOW FLOOR': '#A0603A', LEAN: '#8C9AB0', FAIR: '#C5B983', GENEROUS: '#B08A5A', OVERPAID: '#A0603A' };
+  const tagCol = { 'BELOW FLOOR': 'var(--b-A0603A)', LEAN: 'var(--b-8C9AB0)', FAIR: 'var(--b-C5B983)', GENEROUS: 'var(--b-B08A5A)', OVERPAID: 'var(--b-A0603A)' };
 
   // Formatting
   const wk = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase();
@@ -52,7 +52,7 @@
   const signedK = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + th(Math.abs(x)) + 'k';
   const arrow = (x, fmt) => (x == null || Math.round(x * 100) === 0 ? null : { up: x > 0, t: fmt(Math.abs(x)) });
   const totalOf = v => (v.fee != null || v.tip != null ? (v.fee || 0) + (v.tip || 0) : null);
-  const missWord = v => { const m = missingOf(v).filter(x => x !== 'date'); return m.length ? (m[0] === 'codes' ? 'codes' : 'no ' + m[0]) : null; };
+  const missWord = v => { const m = missingOf(v).filter(x => x !== 'date'); return m.length ? m[0] : null; };
   const incompleteOf = v => incompleteSection(v, today, S);
 
   // After logging: scroll to the new visit and mark it for a moment
@@ -86,7 +86,7 @@
   <label class="search"><span class="sr">Search visits</span>
     <input type="search" placeholder="SEARCH VISITS…" bind:value={q} autocomplete="off" spellcheck="false" />
     {#if q}<button class="clr" aria-label="Clear search" onclick={() => (q = '')}>✕</button>
-    {:else}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#C9C4C0" /><path d="m9.5 9.5 3.5 3.5" stroke="#C9C4C0" /></svg>{/if}
+    {:else}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--f-C9C4C0)" /><path d="m9.5 9.5 3.5 3.5" stroke="var(--f-C9C4C0)" /></svg>{/if}
   </label>
   {#if incWords.length}<button class="strip" onclick={onIncomplete}><span>INCOMPLETE · {incWords.join(' · ')}</span><span>→</span></button>{/if}
 
@@ -115,8 +115,8 @@
           <div class="gut"><b>{dd(v.date)}</b><span>{wk(v.date)}</span></div>
           <div class="main">
             <div class="line">
-              <span class="c" style="background:{tone('rating', v.rating)};color:{v.rating == null ? '#9A98A0' : ink('rating', v.rating)}">{fmt1(v.rating)}</span>
-              <span class="c" style="background:{tone('value', f?.value)};color:{f?.value == null ? '#9A98A0' : ink('value', f.value)}">{fmt1(f?.value)}</span>
+              <span class="c" style="background:{tone('rating', v.rating)};color:{v.rating == null ? 'var(--f-9A98A0)' : ink('rating', v.rating)}">{fmt1(v.rating)}</span>
+              <span class="c" style="background:{tone('value', f?.value)};color:{f?.value == null ? 'var(--f-9A98A0)' : ink('value', f.value)}">{fmt1(f?.value)}</span>
               {#if view === 'condensed'}
                 <span class="who"><span class="emp">{e ? empName(e) : v.employeeUnknown ? 'Unknown' : '–'}</span></span>
                 <span class="pp">
@@ -130,7 +130,7 @@
                 <span class="money">
                   <span class="amt">{totalOf(v) == null ? '–' : kNum(totalOf(v))}{#if totalOf(v) != null}<span class="k">k</span>{/if}</span>
                   <span class="ftv">{v.fee == null ? '–' : kNum(v.fee)} + {v.tip == null ? '–' : kNum(v.tip)}</span>
-                  {#if f?.tag}<span class="tag" style="color:{tagCol[f.tag] || '#666766'}">{f.tag}</span>{/if}
+                  {#if f?.tag}<span class="tag" style="color:{tagCol[f.tag] || 'var(--f-666766)'}">{f.tag}</span>{/if}
                 </span>
               {/if}
             </div>
@@ -150,7 +150,7 @@
       {/if}
     {/each}
   {:else}
-    <div class="none sec">{q.trim() ? 'No visit matches.' : 'No visits logged yet.'}</div>
+    <div class="none sec">{q.trim() ? 'No match.' : 'No visit yet.'}</div>
   {/each}
   {/if}
 </div>
@@ -158,49 +158,49 @@
 <style>
   .views { display: flex; gap: 6px; }
   .vw { height: 30px; border-radius: 999px; padding: 0 14px; font-size: 13px; border: 1px solid var(--line); color: var(--text2); }
-  .vw.on { background: var(--act); border-color: var(--act); color: #fff; }
+  .vw.on { background: var(--act); border-color: var(--act); color: var(--f-FFFFFF); }
   .vw:disabled { opacity: 0.45; }
-  .search { margin-top: 10px; height: 40px; border-radius: 999px; background: #F7F5F3; border: 1px solid #DFDAD6; display: flex; align-items: center; padding: 0 8px 0 14px; gap: 6px; }
+  .search { margin-top: 10px; height: 40px; border-radius: 999px; background: var(--b-F7F5F3); border: 1px solid var(--l-DFDAD6); display: flex; align-items: center; padding: 0 8px 0 14px; gap: 6px; }
   .search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 14px; letter-spacing: 0.03em; color: var(--text); }
-  .search input::placeholder { color: #A29E9A; font-size: 12px; letter-spacing: 0.04em; }
+  .search input::placeholder { color: var(--f-A29E9A); font-size: 12px; letter-spacing: 0.04em; }
   .search input::-webkit-search-cancel-button { display: none; }
   .search svg { margin-right: 6px; }
   .clr { width: 32px; height: 32px; color: var(--muted); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .strip { width: 100%; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; background: var(--card); border-radius: 14px; padding: 10px 14px; font-size: 12px; letter-spacing: 0.06em; color: #5F5C59; }
+  .strip { width: 100%; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; background: var(--card); border-radius: 14px; padding: 10px 14px; font-size: 12px; letter-spacing: 0.06em; color: var(--f-5F5C59); }
   .banner { margin: -8px 0 10px; font-size: 12px; letter-spacing: 0.06em; color: var(--text2); }
 
   .sub { background: var(--card); border-radius: 14px; padding: 10px 12px; margin: 14px 0 6px; }
   .st { display: flex; justify-content: space-between; align-items: baseline; }
-  .rg { font-size: 13px; letter-spacing: 0.06em; color: #3E3C3A; } .cur { font-size: 10px; letter-spacing: 0; color: #8C8A93; }
-  .tot { font-size: 20px; font-weight: 300; color: #3E3C3A; }
+  .rg { font-size: 13px; letter-spacing: 0.06em; color: var(--f-3E3C3A); } .cur { font-size: 10px; letter-spacing: 0; color: var(--f-8C8A93); }
+  .tot { font-size: 20px; font-weight: 300; color: var(--f-3E3C3A); }
   .k { font-size: 9px; }
   .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 6px; font-size: 10px; color: var(--text2); }
   .grid .r { text-align: right; }
   .lb { display: block; font-size: 8px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text2); }
-  .grid b { font-size: 15px; font-weight: 300; color: #3E3C3A; } .grid b.ft { font-size: 13px; }
-  .up { color: #A0603A; } .dn { color: #7E8AA5; } .warn { color: #A0603A; }
+  .grid b { font-size: 15px; font-weight: 300; color: var(--f-3E3C3A); } .grid b.ft { font-size: 13px; }
+  .up { color: var(--f-A0603A); } .dn { color: var(--f-7E8AA5); } .warn { color: var(--f-A0603A); }
   .bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 8px; }
   .sl { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--text2); margin-top: 4px; }
 
-  .row { width: 100%; display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid #DFDAD6; text-align: left; align-items: center; transition: background 0.6s; }
+  .row { width: 100%; display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--l-DFDAD6); text-align: left; align-items: center; transition: background 0.6s; }
   .row.det { align-items: flex-start; padding: 9px 0; }
-  .row.flash { background: #E5E0DD; }
+  .row.flash { background: var(--b-E5E0DD); }
   .gut { width: 34px; flex: none; text-align: center; line-height: 1.05; }
   .det .gut { padding-top: 2px; }
-  .gut b { display: block; font-size: 17px; font-weight: 300; color: #3E3C3A; }
-  .gut span { font-size: 8px; letter-spacing: 0.06em; color: #8C8A93; }
+  .gut b { display: block; font-size: 17px; font-weight: 300; color: var(--f-3E3C3A); }
+  .gut span { font-size: 8px; letter-spacing: 0.06em; color: var(--f-8C8A93); }
   .main { flex: 1; min-width: 0; }
   .line { display: flex; align-items: center; gap: 6px; }
   .c { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 300; flex: none; }
   .who { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .who.two { line-height: 1.15; }
-  .emp { color: #6E7D4C; } .loc { color: #9C7479; font-size: 12px; } .kd { font-size: 10px; color: #8C8A93; }
+  .emp { color: var(--f-6E7D4C); } .loc { color: var(--f-9C7479); font-size: 12px; } .kd { font-size: 10px; color: var(--f-8C8A93); }
   .pp { display: flex; gap: 3px; flex: none; }
-  .t { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; height: 18px; padding: 0 6px; font-size: 10px; font-weight: 300; color: #fff; }
+  .t { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; height: 18px; padding: 0 6px; font-size: 10px; font-weight: 300; color: var(--f-FFFFFF); }
   .t sup { font-size: 8px; margin-left: 1px; }
-  .t.miss { background: #F0DCC9; color: #7A4E25; }
-  .amt { width: 46px; text-align: right; font-size: 15px; font-weight: 300; color: #3E3C3A; flex: none; }
+  .t.miss { background: var(--b-F0DCC9); color: var(--f-7A4E25); }
+  .amt { width: 46px; text-align: right; font-size: 15px; font-weight: 300; color: var(--f-3E3C3A); flex: none; }
   .money { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; flex: none; }
   .money .amt { width: auto; }
   .ftv { font-size: 10px; color: var(--text2); }
@@ -208,10 +208,10 @@
   .codes { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
   .codes .t { height: 16px; padding: 0 4px; font-size: 9px; }
   .side { display: flex; flex-wrap: wrap; gap: 2px; flex: 1; min-width: 0; } .side.r { justify-content: flex-end; }
-  .sc { font-size: 12px; flex: none; } .sc i { font-style: normal; font-size: 10px; color: #9A98A0; }
-  .sc.ome { color: #7E8AA5; } .sc.ohim { color: #A37C9A; }
+  .sc { font-size: 12px; flex: none; } .sc i { font-style: normal; font-size: 10px; color: var(--f-9A98A0); }
+  .sc.ome { color: var(--f-7E8AA5); } .sc.ohim { color: var(--f-A37C9A); }
   .hl { font-size: 12px; color: var(--text2); font-style: italic; margin-top: 3px; }
   .nt { font-size: 12px; color: var(--text2); margin-top: 2px; }
-  .gap { align-self: center; margin: 4px 0 4px 46px; height: 18px; border-radius: 999px; background: #E5E0DD; font-size: 10px; color: #7A7672; padding: 0 9px; display: inline-flex; align-items: center; }
+  .gap { align-self: center; margin: 4px 0 4px 46px; height: 18px; border-radius: 999px; background: var(--b-E5E0DD); font-size: 10px; color: var(--f-7A7672); padding: 0 9px; display: inline-flex; align-items: center; }
   .none { padding: 40px 0; text-align: center; }
 </style>

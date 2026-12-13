@@ -8,9 +8,10 @@ const has = x => x !== null && x !== undefined && x !== '';
 const DAY = 86400000;
 export const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY);
 
-// C count of one visit: CA, CH, and each ticked code named in settings.cCodes (once per visit)
+// C count of one visit: CA, CH, and each code named in settings.cCodes ticked on the Ome side (once per visit).
+// The same code on the Ohim side never counts (Olivier, 13 Dec).
 export function cCount(visit, cCodes = []) {
-  const codes = new Set([...(visit.omeCodes || []), ...(visit.ohimCodes || [])]);
+  const codes = new Set(visit.omeCodes || []);
   return (visit.ca ? 1 : 0) + (visit.ch ? 1 : 0) + cCodes.filter(c => codes.has(c)).length;
 }
 

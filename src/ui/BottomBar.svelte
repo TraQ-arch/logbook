@@ -27,12 +27,12 @@
 <style>
   .bar { position: fixed; left: 12px; right: 12px; bottom: calc(14px + var(--safe-b)); height: 62px; display: flex; align-items: center; gap: 10px; z-index: 20; view-transition-name: tabbar; }
   nav { flex: 1; height: 62px; border-radius: 31px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px;
-    background: rgba(248, 246, 244, 0.74); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 8px 28px rgba(60, 40, 30, 0.12); }
+    background: color-mix(in srgb, var(--b-F8F6F4) 74%, transparent); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 8px 28px rgba(60, 40, 30, 0.12); }
   nav button { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 24px; transition: background 0.15s; }
-  nav button.on { width: auto; height: 44px; padding: 0 16px 0 13px; background: #DDD8D4; }
+  nav button.on { width: auto; height: 44px; padding: 0 16px 0 13px; background: var(--b-DDD8D4); }
   svg { fill: none; stroke: var(--text2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .on svg { stroke: var(--text); }
   nav span { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text); }
-  .plus { width: 62px; height: 62px; flex: none; border-radius: 50%; background: #4A4744; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16); }
-  .plus svg { stroke: #fff; stroke-width: 1.8; }
+  .plus { width: 62px; height: 62px; flex: none; border-radius: 50%; background: var(--b-4A4744); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16); }
+  .plus svg { stroke: var(--b-F8F6F4); stroke-width: 1.8; }   /* the paper colour: white on the dark disc, dark on the light disc of dark mode */
 </style>

@@ -1,4 +1,5 @@
 <script>
+  import { openGloss, holdGloss, recGloss, paceGloss } from './glossary.svelte.js';
   import { db, getMeta, setMeta, currentSettings } from '../data/db.js';
   import { backupDue } from '../data/store.js';
   import { payPeriod, todayISO, formatK } from '../engine/everyday.js';
@@ -48,7 +49,7 @@
       spent: inPeriod.reduce((n, v) => n + (v.fee || 0) + (v.tip || 0), 0), count: inPeriod.length,
       backup: await backupDue(db, s.backupReminderDays),
       notices: ((await getMeta('notices')) || []).filter(n => !n.seen),
-      proposals: proposals.filter(p => !p.dismissed).map(p => ({ ...p, loc: locs.get(p.locationId) })),
+      proposals: proposals.filter(p => !p.dismissed).map(p => ({ ...p, loc: locs.get(p.locationId), count: visits.filter(v => v.locationId === p.locationId).length })),
     };
   }
   $effect(() => { version; busy(load()); });
@@ -99,15 +100,14 @@
     {/each}
     {#if state.empty}
       <div class="card paper stack">
-        <h2>Start</h2>
-        <p>Import the seed workbook and its import pack from this phone.</p>
-        <button class="pill" onclick={onSettings}>Open Settings → Import</button>
+        <p>No data yet.</p>
+        <button class="pill" onclick={onSettings}>import in Settings →</button>
       </div>
     {:else if state.backup.due}
       <div class="card paper stack">
         <h2 class="warn">Backup</h2>
         <p>{state.backup.last ? `Last backup ${Math.floor((Date.now() - Date.parse(state.backup.last)) / 86400000)} days ago.` : 'No backup yet.'}</p>
-        <button class="pill" onclick={onSettings}>Back up</button>
+        <button class="pill" onclick={onSettings}>back up now</button>
       </div>
     {/if}
     {#each state.notices as n}
@@ -116,8 +116,8 @@
     {#each state.proposals as p}
       <div class="card paper stack">
         <h2>Prefix</h2>
-        <p><b>{p.loc?.displayName}</b> has 3 visits or more. Switch x → cs?</p>
-        <div style="display:flex;gap:10px"><button class="pill" onclick={() => answer(p, true)}>Switch to cs</button><button class="pill ghost" onclick={() => answer(p, false)}>Not now</button></div>
+        <p><b>{p.loc?.displayName}</b> · {p.count ?? 3} visits. Switch x → cs?</p>
+        <div style="display:flex;gap:10px"><button class="pill" onclick={() => answer(p, true)}>switch</button><button class="pill ghost" onclick={() => answer(p, false)}>not now</button></div>
       </div>
     {/each}
     {#if !state.empty}
@@ -127,8 +127,9 @@
         <span><b>{mny(P.spent)}</b>{#if P.cap}{' of ' + mny(P.cap) + ' cap · ' + Math.round(P.capShare * 100) + '%'}{:else}{' · ' + P.count + ' visits'}{/if}</span>
         {#if P.otherShare != null}<span>{state.otherName} {Math.round(P.otherShare * 100)}%</span>{/if}
         {#if state.incomplete}<button class="inc" onclick={onIncomplete}>{state.incomplete} incomplete</button>{/if}</div>
+      <button class="plw" onclick={() => openGloss(paceGloss(P, new Date(P.end + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })))}>
       <div class="pbar"><div class="pf" class:over={P.capShare > P.elapsed} style="width:{Math.min(100, (P.cap ? P.capShare : P.elapsed) * 100)}%"></div>{#if P.cap}<div class="pt" style="left:{P.elapsed * 100}%"></div>{/if}</div>
-      <div class="pl2"><span>{P.cap ? 'spent' : 'cycle ' + fmt(P.start) + ' – ' + fmt(P.end)}</span><span>{P.cap ? `today ▲ ${Math.round(P.elapsed * 100)}% of the cycle` : 'no cap set'}</span></div>
+      <div class="pl2"><span>{P.cap ? 'spent' : 'cycle ' + fmt(P.start) + ' – ' + fmt(P.end)}</span><span>{P.cap ? `today ▲ ${Math.round(P.elapsed * 100)}% of the cycle` : 'no cap set'}</span></div></button>
       <!-- Weekly line (Monday–Sunday) -->
       {#if W.usual}
         <button class="wl" onclick={onInsights}>{#if W.below}<span class="badge">BELOW USUAL</span>{/if}
@@ -150,12 +151,12 @@
         <div class="tabs">{#each CATS as [key, t]}{@const n = state.recs[key].filter(recGroupMatch(state.S, side)).length}<button class="chip" class:on={recTab === key} onclick={() => (recTab = key)}>{t}{#if key === 'overdue' && n}{' '}<span class="ov">{n}</span>{/if}</button>{/each}</div>
         {#each list.slice(0, state.S.labels.recs.top) as r (r.id)}
           {@const it = itemOf(state.D, 'employee', r.id, state.today)}
-          {#if it}<button class="rr" onclick={() => onOpenProfile({ type: it.type, id: it.id })}>
-            <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? '#fff' : '#9D9A96'}">{fmt1(r.rating)}</span>
+          {#if it}<button class="rr" use:holdGloss={() => recGloss(recTab, { ...r, title: it.name })} onclick={() => onOpenProfile({ type: it.type, id: it.id })}>
+            <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? 'var(--f-FFFFFF)' : 'var(--f-9D9A96)'}">{fmt1(r.rating)}</span>
             <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{#if it.loc}<span class="lc">{it.loc.displayName}</span>{' · '}{/if}{r.n ? r.n + ' visit' + (r.n > 1 ? 's' : '') : 'no visit yet'}</span></span>
             <span class="rw"><b>{why(recTab, r).big}</b><small>{why(recTab, r).sub}</small></span></button>{/if}
-        {:else}<div class="none">Nobody in this list today.</div>{/each}
-        <button class="all" onclick={onFeed}>SEE ALL →</button>
+        {:else}<div class="none">Nobody today.</div>{/each}
+        <button class="all" onclick={onFeed}>see all →</button>
       </div>
 
       {#if state.R.length >= 2}
@@ -163,16 +164,16 @@
         <button class="card rhy" onclick={onInsights}>
           <div class="rh"><span class="lb">Rhythm · last {R.length} visits</span><span class="leg"><i class="dr"></i>rating <i class="dv"></i>value</span></div>
           <svg width="100%" viewBox="0 0 326 124" role="img" aria-label="Rating and Value of the last visits">
-            {#each [2, 4, 6, 8, 10] as g}<line x1="0" x2="326" y1={Y(g)} y2={Y(g)} stroke="#DCD6D2" stroke-dasharray={g === 6 ? '' : '2 3'} />{/each}
-            <polyline points={R.filter(r => r.rating != null).map(r => `${X(R.indexOf(r))},${Y(r.rating)}`).join(' ')} fill="none" stroke="#9CCBA6" stroke-width="1.5" />
-            <polyline points={R.filter(r => r.value != null).map(r => `${X(R.indexOf(r))},${Y(r.value)}`).join(' ')} fill="none" stroke="#B5A684" stroke-width="1.2" stroke-dasharray="3 2" />
+            {#each [2, 4, 6, 8, 10] as g}<line x1="0" x2="326" y1={Y(g)} y2={Y(g)} stroke="var(--f-DCD6D2)" stroke-dasharray={g === 6 ? '' : '2 3'} />{/each}
+            <polyline points={R.filter(r => r.rating != null).map(r => `${X(R.indexOf(r))},${Y(r.rating)}`).join(' ')} fill="none" stroke="var(--f-9CCBA6)" stroke-width="1.5" />
+            <polyline points={R.filter(r => r.value != null).map(r => `${X(R.indexOf(r))},${Y(r.value)}`).join(' ')} fill="none" stroke="var(--f-B5A684)" stroke-width="1.2" stroke-dasharray="3 2" />
             {#each R as r, i}
-              {#if r.rating != null}<circle cx={X(i)} cy={Y(r.rating)} r="4" fill="#9CCBA6" />{/if}
-              {#if r.value != null}<circle cx={X(i)} cy={Y(r.value)} r="4" fill="#fff" stroke="#B5A684" stroke-width="1.5" />{/if}
-              <rect x={X(i) - 6} y="120" width="12" height="3" rx="1.5" fill={isBaseGroup(state.S, groupOf(state.S, r.kind)) ? '#BDB6B2' : '#C2A8AB'} />
+              {#if r.rating != null}<circle cx={X(i)} cy={Y(r.rating)} r="4" fill="var(--b-9CCBA6)" />{/if}
+              {#if r.value != null}<circle cx={X(i)} cy={Y(r.value)} r="4" fill="var(--b-FFFFFF)" stroke="var(--f-B5A684)" stroke-width="1.5" />{/if}
+              <rect x={X(i) - 6} y="120" width="12" height="3" rx="1.5" fill={isBaseGroup(state.S, groupOf(state.S, r.kind)) ? 'var(--b-BDB6B2)' : 'var(--b-C2A8AB)'} />
             {/each}
           </svg>
-          <div class="rf"><span>{fmt(R[0].date)}</span><span>Insights →</span><span>{fmt(R[R.length - 1].date)}</span></div>
+          <div class="rf"><span>{fmt(R[0].date)}</span><span>insights →</span><span>{fmt(R[R.length - 1].date)}</span></div>
           <div class="rt">Rating {fmt1(avg(R.map(r => r.rating)))} · Value {fmt1(avg(R.map(r => r.value)))} · <i class="kb"></i>{state.baseName} <i class="ko"></i>{state.otherName}</div>
         </button>
       {/if}
@@ -182,53 +183,54 @@
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
+  .plw { display: block; width: 100%; padding: 0; text-align: left; }
   .gear { font-size: 18px; margin-left: 10px; width: 36px; height: 36px; color: var(--text2); }
   .head { align-items: center; }
   .notice { display: flex; justify-content: space-between; align-items: center; background: var(--paper); border-radius: 14px; padding: 4px 4px 4px 14px; margin-bottom: 10px; }
   .notice button { width: 40px; height: 40px; color: var(--muted); }
-  .open { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; margin-top: 14px; background: #FBFAF8; border-radius: 18px; padding: 14px 14px 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+  .open { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; margin-top: 14px; background: var(--b-FBFAF8); border-radius: 18px; padding: 14px 14px 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
   .ot, .of { display: flex; justify-content: space-between; align-items: center; }
-  .ok { font-size: 10px; letter-spacing: 0.08em; color: #5F5C59; } .om { font-size: 10px; color: #666766; } .of .om { font-size: 11px; }
-  .ow { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .owd { font-size: 26px; font-weight: 300; color: #3E3C3A; } .od { font-size: 12px; color: #666766; }
+  .ok { font-size: 10px; letter-spacing: 0.08em; color: var(--f-5F5C59); } .om { font-size: 10px; color: var(--f-666766); } .of .om { font-size: 11px; }
+  .ow { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .owd { font-size: 26px; font-weight: 300; color: var(--f-3E3C3A); } .od { font-size: 12px; color: var(--f-666766); }
   .op { display: flex; gap: 6px; margin-top: 8px; }
-  .lp, .ep { height: 28px; border-radius: 999px; color: #fff; font-size: 15px; font-weight: 300; display: inline-flex; align-items: center; padding: 0 14px; }
-  .lp { background: #C2A8AB; } .ep { background: #B9C49C; }
+  .lp, .ep { height: 28px; border-radius: 999px; color: var(--f-FFFFFF); font-size: 15px; font-weight: 300; display: inline-flex; align-items: center; padding: 0 14px; }
+  .lp { background: var(--b-C2A8AB); } .ep { background: var(--b-B9C49C); }
   .of { margin-top: 12px; }
-  .fin { height: 36px; border-radius: 999px; background: #5F5C59; color: #fff; font-size: 15px; font-weight: 300; padding: 0 20px; }
+  .fin { height: 36px; border-radius: 999px; background: var(--b-5F5C59); color: var(--f-FFFFFF); font-size: 15px; font-weight: 300; padding: 0 20px; }
   .pr { display: inline-flex; align-items: center; gap: 8px; }
-  .inc { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: #E5E0DD; font-size: 11px; color: #5F5C59; }
-  .pl1 { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 11px; letter-spacing: 0.05em; color: #666766; gap: 6px; }
-  .pl1 b { font-weight: 500; color: #3E3C3A; }
-  .pbar { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: #DDD8D4; }
-  .pf { position: absolute; left: 0; top: 0; bottom: 0; background: #7D7874; border-radius: 4px; } .pf.over { background: #A0603A; }
-  .pt { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #3E3C3A; }
-  .pl2 { display: flex; justify-content: space-between; font-size: 9px; color: #A29E9A; margin-top: 3px; }
-  .wl { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: #3E3C3A; text-align: left; width: 100%; min-height: 32px; }
+  .inc { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--b-E5E0DD); font-size: 11px; color: var(--f-5F5C59); }
+  .pl1 { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 11px; letter-spacing: 0.05em; color: var(--f-666766); gap: 6px; }
+  .pl1 b { font-weight: 500; color: var(--f-3E3C3A); }
+  .pbar { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--b-DDD8D4); }
+  .pf { position: absolute; left: 0; top: 0; bottom: 0; background: var(--b-7D7874); border-radius: 4px; } .pf.over { background: var(--b-A0603A); }
+  .pt { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--b-3E3C3A); }
+  .pl2 { display: flex; justify-content: space-between; font-size: 9px; color: var(--f-A29E9A); margin-top: 3px; }
+  .wl { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--f-3E3C3A); text-align: left; width: 100%; min-height: 32px; }
   .wl b { font-weight: 500; }
-  .badge { flex: none; height: 20px; border-radius: 999px; background: #C8DCC6; color: #3E5A3F; font-size: 10px; letter-spacing: 0.06em; padding: 0 8px; display: inline-flex; align-items: center; }
-  .sh { margin-top: 18px; } .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #666766; }
+  .badge { flex: none; height: 20px; border-radius: 999px; background: var(--b-C8DCC6); color: var(--f-3E5A3F); font-size: 10px; letter-spacing: 0.06em; padding: 0 8px; display: inline-flex; align-items: center; }
+  .sh { margin-top: 18px; } .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--f-666766); }
   .near { display: flex; gap: 8px; margin: 8px calc(-1 * var(--m)) 0; padding: 0 var(--m) 4px; overflow-x: auto; scrollbar-width: none; }
-  .nc { flex: none; background: #E8DDDE; border-radius: 16px; padding: 9px 12px; min-width: 118px; text-align: left; display: flex; flex-direction: column; }
-  .nn { font-size: 15px; color: #7E4C55; white-space: nowrap; } .ns { font-size: 11px; color: #666766; margin-top: 2px; white-space: nowrap; } .ns b { font-weight: 400; color: #3E3C3A; }
-  .kd { font-size: 10px; color: #8C8A93; letter-spacing: 0.04em; }
+  .nc { flex: none; background: var(--b-E8DDDE); border-radius: 16px; padding: 9px 12px; min-width: 118px; text-align: left; display: flex; flex-direction: column; }
+  .nn { font-size: 15px; color: var(--f-7E4C55); white-space: nowrap; } .ns { font-size: 11px; color: var(--f-666766); margin-top: 2px; white-space: nowrap; } .ns b { font-weight: 400; color: var(--f-3E3C3A); }
+  .kd { font-size: 10px; color: var(--f-8C8A93); letter-spacing: 0.04em; }
   .recs { margin-top: 18px; padding: 12px 14px 4px; }
   .rh { display: flex; justify-content: space-between; align-items: center; }
-  .sw { display: flex; border: 1px solid #D5D1CE; border-radius: 999px; overflow: hidden; }
-  .sw button { height: 28px; padding: 0 12px; font-size: 12px; color: #5F5C59; } .sw button.on { background: #5F5C59; color: #fff; }
+  .sw { display: flex; border: 1px solid var(--l-D5D1CE); border-radius: 999px; overflow: hidden; }
+  .sw button { height: 28px; padding: 0 12px; font-size: 12px; color: var(--f-5F5C59); } .sw button.on { background: var(--b-5F5C59); color: var(--f-FFFFFF); }
   .tabs { display: flex; gap: 6px; margin: 10px 0 6px; overflow-x: auto; scrollbar-width: none; }
-  .chip { flex: none; white-space: nowrap; height: 32px; border-radius: 999px; border: 1px solid #D5D1CE; background: #F7F5F3; font-size: 12px; color: #5F5C59; padding: 0 11px; }
-  .chip.on { background: #5F5C59; border-color: #5F5C59; color: #fff; } .ov { color: #A0603A; } .chip.on .ov { color: #F2D3C0; }
-  .rr { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #E6E1DD; width: 100%; text-align: left; }
+  .chip { flex: none; white-space: nowrap; height: 32px; border-radius: 999px; border: 1px solid var(--l-D5D1CE); background: var(--b-F7F5F3); font-size: 12px; color: var(--f-5F5C59); padding: 0 11px; }
+  .chip.on { background: var(--b-5F5C59); border-color: var(--l-5F5C59); color: var(--f-FFFFFF); } .ov { color: var(--f-A0603A); } .chip.on .ov { color: var(--f-F2D3C0); }
+  .rr { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--l-E6E1DD); width: 100%; text-align: left; }
   .c { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 300; }
-  .rm { display: flex; flex-direction: column; min-width: 0; } .rn { font-size: 17px; color: #4E5C3C; } .rs { font-size: 11px; color: #666766; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lc { color: #9C7479; } .ree { font-size: 9px; letter-spacing: 0.06em; color: #7E9A3C; }
-  .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: #3E3C3A; } .rw small { font-size: 9px; color: #A29E9A; }
-  .none { font-size: 12px; color: #9D9A96; padding: 10px 0; }
-  .all { width: 100%; height: 40px; font-size: 12px; letter-spacing: 0.06em; color: #5F5C59; text-align: right; }
+  .rm { display: flex; flex-direction: column; min-width: 0; } .rn { font-size: 17px; color: var(--f-4E5C3C); } .rs { font-size: 11px; color: var(--f-666766); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lc { color: var(--f-9C7479); } .ree { font-size: 9px; letter-spacing: 0.06em; color: var(--f-7E9A3C); }
+  .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: var(--f-3E3C3A); } .rw small { font-size: 9px; color: var(--f-A29E9A); }
+  .none { font-size: 12px; color: var(--f-9D9A96); padding: 10px 0; }
+  .all { width: 100%; height: 40px; font-size: 12px; letter-spacing: 0.06em; color: var(--f-5F5C59); text-align: right; }
   .rhy { display: block; width: 100%; text-align: left; margin-top: 14px; }
-  .leg { font-size: 10px; color: #666766; display: inline-flex; align-items: center; gap: 4px; }
-  .dr, .dv { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #9CCBA6; } .dv { background: #fff; border: 1.5px solid #B5A684; box-sizing: border-box; margin-left: 6px; }
-  .rf { display: flex; justify-content: space-between; font-size: 9px; color: #A29E9A; }
-  .rt { font-size: 12px; color: #3E3C3A; margin-top: 8px; display: flex; align-items: center; gap: 4px; }
-  .kb, .ko { width: 10px; height: 3px; display: inline-block; background: #BDB6B2; margin-left: 4px; } .ko { background: #C2A8AB; }
+  .leg { font-size: 10px; color: var(--f-666766); display: inline-flex; align-items: center; gap: 4px; }
+  .dr, .dv { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--b-9CCBA6); } .dv { background: var(--b-FFFFFF); border: 1.5px solid var(--l-B5A684); box-sizing: border-box; margin-left: 6px; }
+  .rf { display: flex; justify-content: space-between; font-size: 9px; color: var(--f-A29E9A); }
+  .rt { font-size: 12px; color: var(--f-3E3C3A); margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+  .kb, .ko { width: 10px; height: 3px; display: inline-block; background: var(--b-BDB6B2); margin-left: 4px; } .ko { background: var(--b-C2A8AB); }
 </style>

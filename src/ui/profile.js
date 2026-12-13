@@ -14,16 +14,16 @@ export const ICONS = { employee: { Zalo: empZalo, Phone: empPhone, Facebook: emp
 // Rating and Value gradients on profiles: employee (greenish) and location (pinkish) variants [Olivier, 10 Dec]
 export const PROFILE_GRADIENTS = {
   employee: {
-    rating: ['#E2B5BA', '#E4C7C6', '#E7D8D1', '#E9EADD', '#E1E8D8', '#D8E5D3', '#D0E3CE', '#C8E1C8', '#BFDFC3', '#B7DCBE', '#AFDAB9'],
-    value: ['#E2B5BA', '#E4C7C6', '#E7D8D1', '#E9EADD', '#E3E2D2', '#DDD9C8', '#D6D1BD', '#D0C8B2', '#CAC0A8', '#C3B79D', '#BDAF92'],
+    rating: ['var(--b-E2B5BA)', 'var(--b-E4C7C6)', 'var(--b-E7D8D1)', 'var(--b-E9EADD)', 'var(--b-E1E8D8)', 'var(--b-D8E5D3)', 'var(--b-D0E3CE)', 'var(--b-C8E1C8)', 'var(--b-BFDFC3)', 'var(--b-B7DCBE)', 'var(--b-AFDAB9)'],
+    value: ['var(--b-E2B5BA)', 'var(--b-E4C7C6)', 'var(--b-E7D8D1)', 'var(--b-E9EADD)', 'var(--b-E3E2D2)', 'var(--b-DDD9C8)', 'var(--b-D6D1BD)', 'var(--b-D0C8B2)', 'var(--b-CAC0A8)', 'var(--b-C3B79D)', 'var(--b-BDAF92)'],
   },
   location: {
-    rating: ['#E2B5BA', '#E4C2C6', '#E6D0D2', '#E8DDDE', '#E0DDD9', '#D8DCD3', '#D0DCCE', '#C7DBC9', '#BFDBC4', '#B7DABE', '#AFDAB9'],
-    value: ['#E2B5BA', '#E4C2C6', '#E6D0D2', '#E8DDDE', '#E2D6D3', '#DCD0C8', '#D5C9BD', '#CFC3B3', '#C9BCA8', '#C3B69D', '#BDAF92'],
+    rating: ['var(--b-E2B5BA)', 'var(--b-E4C2C6)', 'var(--b-E6D0D2)', 'var(--b-E8DDDE)', 'var(--b-E0DDD9)', 'var(--b-D8DCD3)', 'var(--b-D0DCCE)', 'var(--b-C7DBC9)', 'var(--b-BFDBC4)', 'var(--b-B7DABE)', 'var(--b-AFDAB9)'],
+    value: ['var(--b-E2B5BA)', 'var(--b-E4C2C6)', 'var(--b-E6D0D2)', 'var(--b-E8DDDE)', 'var(--b-E2D6D3)', 'var(--b-DCD0C8)', 'var(--b-D5C9BD)', 'var(--b-CFC3B3)', 'var(--b-C9BCA8)', 'var(--b-C3B69D)', 'var(--b-BDAF92)'],
   },
 };
 export const scale = (family, kind) => (kind === 'ome' || kind === 'ohim' ? GRADIENTS[kind] : PROFILE_GRADIENTS[family][kind]);
-export const ptone = (family, kind, x) => { const b = bracket(x); return b === null ? '#EEEDE6' : scale(family, kind)[b]; };
+export const ptone = (family, kind, x) => { const b = bracket(x); return b === null ? 'var(--b-EEEDE6)' : scale(family, kind)[b]; };
 
 // Range-and-dot plot (no axis): the core as a pill (quartiles), values outside it as dots. Positions in % of 0–10.
 export function rangePlot(xs) {

@@ -45,7 +45,7 @@
       <p>Type ERASE to confirm.</p>
       <input bind:value={eraseText} autocapitalize="characters" />
       <div><button class="pill dark" disabled={eraseText !== 'ERASE'} onclick={onErase}>Erase this phone's data</button></div>
-      <div><button class="pill ghost" onclick={() => (forgot = false)}>Back</button></div>
+      <div><button class="pill ghost" onclick={() => (forgot = false)}>back</button></div>
     </div>
   {:else}
     <div class="pad">

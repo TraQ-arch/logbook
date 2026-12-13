@@ -25,12 +25,12 @@
 <button class="addc {family}" onclick={add}>+ add a contact</button>
 
 <style>
-  .ct { display: grid; grid-template-columns: 30px 1fr 36px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #EEEEEA; }
+  .ct { display: grid; grid-template-columns: 30px 1fr 36px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--l-EEEEEA); }
   .ct img { width: 30px; height: 30px; } .ct.former { opacity: 0.5; }
   .in { width: 100%; border: 0; padding: 4px 0; font-size: 16px; background: transparent; outline: none; }
   .sel { display: flex; gap: 8px; margin-top: 2px; }
-  .sel select { appearance: none; border: 1px solid #E0E0DA; border-radius: 999px; padding: 3px 10px; font-size: 11px; letter-spacing: 0.06em; color: #666766; background: #fff; text-transform: uppercase; }
-  .x { width: 36px; height: 36px; color: #A29E9A; }
+  .sel select { appearance: none; border: 1px solid var(--l-E0E0DA); border-radius: 999px; padding: 3px 10px; font-size: 11px; letter-spacing: 0.06em; color: var(--f-666766); background: var(--b-FFFFFF); text-transform: uppercase; }
+  .x { width: 36px; height: 36px; color: var(--f-A29E9A); }
   .addc { margin-top: 10px; height: 36px; border-radius: 999px; border: 1px dashed currentColor; padding: 0 14px; font-size: 14px; }
-  .addc.employee { color: #5E7350; } .addc.location { color: #8E5A63; }
+  .addc.employee { color: var(--f-5E7350); } .addc.location { color: var(--f-8E5A63); }
 </style>

@@ -38,7 +38,7 @@
 <div class="scrim" in:scrimT out:scrimT onclick={onCancel} role="presentation"></div>
 <div class="sheet" in:sheetT out:sheetT>
   <div class="grab"></div>
-  <div class="hd"><span>NEW EMPLOYEE</span><button aria-label="Close" onclick={onCancel}><svg width="14" height="14" aria-hidden="true"><path d="m1 1 12 12M13 1 1 13" stroke="#5E7350" stroke-width="1.4"/></svg></button></div>
+  <div class="hd"><span>NEW EMPLOYEE</span><button aria-label="Close" onclick={onCancel}><svg width="14" height="14" aria-hidden="true"><path d="m1 1 12 12M13 1 1 13" stroke="var(--f-5E7350)" stroke-width="1.4"/></svg></button></div>
 
   <div class="fl">Prefix *</div>
   <div class="opts">{#each ['e', 'nv', 'b', 'x', 'a'] as p}<button class="opt" class:on={prefix === p} onclick={() => (prefix = p)}>{p}</button>{/each}</div>
@@ -54,7 +54,7 @@
     <div><div class="fl">Birth year <span class="opt-l">(optional)</span></div><input class="in" bind:value={birth} inputmode="numeric" placeholder="—" /></div>
   </div>
 
-  <div class="fl" style="margin-top:16px">Beau · Size · Tech <span class="opt-l">(0–5, steps of 0.1, optional)</span></div>
+  <div class="fl" style="margin-top:16px">Beau · Size · Tech <span class="opt-l">(optional)</span></div>
   {#each [['beau', 'Beau'], ['size', 'Size'], ['tech', 'Tech']] as [k, label]}
     <div class="sl"><span>{label}</span>
       <div class="tr" role="slider" tabindex="0" aria-label={label} aria-valuemin="0" aria-valuemax="5" aria-valuenow={sc[k] ?? 0}
@@ -72,40 +72,40 @@
   </div>
 
   <div class="act">
-    <button class="go" disabled={!name.trim() || busy} onclick={create}>create &amp; use</button>
+    <button class="go" disabled={!name.trim() || busy} onclick={create}>create and use</button>
     <button class="cancel" onclick={onCancel}>cancel</button>
   </div>
 </div>
 
 <style>
   .scrim { position: fixed; inset: 0; background: rgba(30, 36, 24, 0.16); z-index: 50; }
-  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; max-height: 92vh; overflow-y: auto; background: rgba(255, 255, 255, 0.94);
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; max-height: 92vh; overflow-y: auto; background: color-mix(in srgb, var(--b-FFFFFF) 94%, transparent);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-radius: 24px 24px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12); padding: 10px 20px calc(24px + var(--safe-b)); }
-  .grab { width: 40px; height: 4px; border-radius: 2px; background: #D9DECD; margin: 0 auto; }
-  .hd { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 20px; letter-spacing: 0.03em; color: #5E7350; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--b-D9DECD); margin: 0 auto; }
+  .hd { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 20px; letter-spacing: 0.03em; color: var(--f-5E7350); }
   .hd button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: flex-end; }
-  .fl { font-size: 10px; letter-spacing: 0.07em; color: #5E7350; text-transform: uppercase; margin-top: 6px; }
-  .opt-l { text-transform: none; letter-spacing: 0; color: #666766; }
+  .fl { font-size: 10px; letter-spacing: 0.07em; color: var(--f-5E7350); text-transform: uppercase; margin-top: 6px; }
+  .opt-l { text-transform: none; letter-spacing: 0; color: var(--f-666766); }
   .opts { display: flex; gap: 6px; margin-top: 8px; }
-  .opt { height: 34px; border-radius: 999px; border: 1px solid #C9D2B6; background: #fff; color: #5E7350; font-size: 14px; padding: 0 13px; }
-  .opt.on { background: #5E7350; border-color: #5E7350; color: #fff; }
-  .in { width: 100%; height: 40px; border: 0; border-bottom: 1.5px solid #DDE3D0; background: transparent; font-size: 17px; font-weight: 300; outline: none; }
-  .in:focus { border-bottom-color: #5E7350; }
+  .opt { height: 34px; border-radius: 999px; border: 1px solid var(--l-C9D2B6); background: var(--b-FFFFFF); color: var(--f-5E7350); font-size: 14px; padding: 0 13px; }
+  .opt.on { background: var(--b-5E7350); border-color: var(--l-5E7350); color: var(--f-FFFFFF); }
+  .in { width: 100%; height: 40px; border: 0; border-bottom: 1.5px solid var(--l-DDE3D0); background: transparent; font-size: 17px; font-weight: 300; outline: none; }
+  .in:focus { border-bottom-color: var(--l-5E7350); }
   .in.name { font-size: 20px; font-weight: 500; }
-  .hint { margin-top: 8px; background: #EEF1E5; border-radius: 12px; padding: 8px 10px; font-size: 13px; color: #46553A; line-height: 1.35; }
+  .hint { margin-top: 8px; background: var(--b-EEF1E5); border-radius: 12px; padding: 8px 10px; font-size: 13px; color: var(--f-46553A); line-height: 1.35; }
   .hint b { font-weight: 500; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
-  .sl { display: grid; grid-template-columns: 44px 1fr 34px; align-items: center; gap: 10px; margin-top: 4px; font-size: 13px; color: #5E7350; height: 36px; }
+  .sl { display: grid; grid-template-columns: 44px 1fr 34px; align-items: center; gap: 10px; margin-top: 4px; font-size: 13px; color: var(--f-5E7350); height: 36px; }
   .tr { height: 28px; position: relative; touch-action: pan-y; }
-  .tr::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: #E4E8DA; }
-  .fill { position: absolute; left: 0; top: 12px; height: 4px; background: #B9C49C; border-radius: 2px; }
-  .th { position: absolute; top: 4px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
-  .val { text-align: right; color: #5E7350; font-size: 13px; }
+  .tr::before { content: ''; position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: var(--b-E4E8DA); }
+  .fill { position: absolute; left: 0; top: 12px; height: 4px; background: var(--b-B9C49C); border-radius: 2px; }
+  .th { position: absolute; top: 4px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--b-FFFFFF); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+  .val { text-align: right; color: var(--f-5E7350); font-size: 13px; }
   .fts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .ft { height: 28px; border-radius: 999px; border: 1px solid #C9D2B6; background: #fff; color: #5E7350; font-size: 13px; padding: 0 11px; }
-  .ft.on { background: #5E7350; color: #fff; }
+  .ft { height: 28px; border-radius: 999px; border: 1px solid var(--l-C9D2B6); background: var(--b-FFFFFF); color: var(--f-5E7350); font-size: 13px; padding: 0 11px; }
+  .ft.on { background: var(--b-5E7350); color: var(--f-FFFFFF); }
   .act { display: flex; gap: 8px; margin-top: 22px; }
-  .go { flex: 1; height: 44px; border-radius: 999px; background: #5E7350; color: #fff; font-size: 16px; font-weight: 300; }
+  .go { flex: 1; height: 44px; border-radius: 999px; background: var(--b-5E7350); color: var(--f-FFFFFF); font-size: 16px; font-weight: 300; }
   .go:disabled { opacity: 0.45; }
-  .cancel { width: 110px; height: 44px; border-radius: 999px; background: #fff; border: 1px solid #C9D2B6; color: #5E7350; font-size: 15px; font-weight: 300; }
+  .cancel { width: 110px; height: 44px; border-radius: 999px; background: var(--b-FFFFFF); border: 1px solid var(--l-C9D2B6); color: var(--f-5E7350); font-size: 15px; font-weight: 300; }
 </style>

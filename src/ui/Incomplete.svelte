@@ -66,7 +66,7 @@
 
 <div class="ip">
   <div class="top">
-    <div class="tr"><button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#918E8B" stroke-width="1.2"/></svg><BackLabel /></button><span class="n0">{count}</span></div>
+    <div class="tr"><button class="back" aria-label="Back" style:color="var(--f-918E8B)" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><BackLabel /></button><span class="n0">{count}</span></div>
     <div class="h1">INCOMPLETE</div>
   </div>
 
@@ -79,7 +79,7 @@
         <button class="body" onpointerdown={() => press(v.id)} onpointerup={() => release(v.id)} onpointerleave={cancelPress} oncontextmenu={e => e.preventDefault()}>
           <div class="when"><b>{dayOf(v.date)}</b><br />{v.start || ''}</div>
           <div class="what">
-            {#if l}<span class="loc">{locName(l)}</span>{:else}<span class="none">{v.fee == null && !e ? 'tip check' : 'no location'}</span>{/if}{#if e}{' '}· <span class="emp">{empName(e)}</span>{/if}
+            {#if l}<span class="loc">{locName(l)}</span>{:else}<span class="none">{v.fee == null && !e ? 'tip check' : 'missing: location'}</span>{/if}{#if e}{' '}· <span class="emp">{empName(e)}</span>{/if}
             <div class="tags">
               {#if planned}<span class="tag pl">planned</span>{/if}
               {#each missingOf(v).filter(m => !['rating', 'codes', 'employee', 'date'].includes(m)) as m}<span class="tag">{words[m]}</span>{/each}
@@ -101,7 +101,7 @@
         <button class="card row" onclick={() => onOpen(v.id, 'edit')}>
           <div class="when">{v.date ? wd(v.date) : '—'}<br />VIS {visShort(v.vis)}</div>
           <div class="what">
-            {#if l}<span class="loc">{locName(l)}</span>{:else}<span class="none">no location</span>{/if} · {#if e}<span class="emp">{empName(e)}</span>{:else if v.employeeUnknown}<span class="none">Unknown</span>{:else}<span class="none">no employee</span>{/if}
+            {#if l}<span class="loc">{locName(l)}</span>{:else}<span class="none">missing: location</span>{/if} · {#if e}<span class="emp">{empName(e)}</span>{:else if v.employeeUnknown}<span class="none">Unknown</span>{:else}<span class="none">missing: employee</span>{/if}
             <div class="tags">
               {#each missingOf(v).filter(m => k === 'optional' || m !== 'codes') as m}<span class="tag">{words[m]}</span>{/each}
               {#if k === 'optional'}<span class="until">until {new Date(optionalUntil(v, S) + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>{/if}
@@ -137,37 +137,37 @@
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
-  .ip { min-height: 100vh; background: #EDE9E6; color: #161813; }
+  .ip { min-height: 100vh; background: var(--b-EDE9E6); color: var(--f-161813); }
   .top { padding: 44px 16px 0; }
   .tr { display: flex; align-items: center; justify-content: space-between; }
-  .back { width: 44px; height: 44px; display: flex; align-items: center; }
-  .n0 { font-size: 11px; color: #666766; }
-  .h1 { border-bottom: 1px solid #D5D1CE; padding-bottom: 6px; margin-top: 4px; font-size: 24px; font-weight: 300; letter-spacing: 0.03em; color: #3E3C3A; }
+  .back { min-width: 44px; height: 44px; display: flex; align-items: center; flex: none; }
+  .n0 { font-size: 11px; color: var(--f-666766); }
+  .h1 { border-bottom: 1px solid var(--l-D5D1CE); padding-bottom: 6px; margin-top: 4px; font-size: 24px; font-weight: 300; letter-spacing: 0.03em; color: var(--f-3E3C3A); }
   section { padding: 18px 16px 6px; }
   .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 10px; }
-  .ttl { font-size: 20px; letter-spacing: 0.02em; color: #9A948F; } .n { font-size: 13px; margin-left: 6px; }
-  .nsel { font-size: 11px; color: #5F5C59; }
-  .card { width: 100%; text-align: left; background: #F7F5F3; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-  .card.first { background: #FBFAF8; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); }
-  .card.sel { box-shadow: 0 0 0 1.5px #8C8885 inset; }
+  .ttl { font-size: 20px; letter-spacing: 0.02em; color: var(--f-9A948F); } .n { font-size: 13px; margin-left: 6px; }
+  .nsel { font-size: 11px; color: var(--f-5F5C59); }
+  .card { width: 100%; text-align: left; background: var(--b-F7F5F3); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .card.first { background: var(--b-FBFAF8); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06); }
+  .card.sel { box-shadow: 0 0 0 1.5px var(--b-8C8885) inset; }
   .body { flex: 1; display: flex; align-items: center; gap: 10px; text-align: left; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .when { width: 64px; font-size: 12px; color: #666766; line-height: 1.25; flex: none; } .when b { font-weight: 500; }
+  .when { width: 64px; font-size: 12px; color: var(--f-666766); line-height: 1.25; flex: none; } .when b { font-weight: 500; }
   .what { flex: 1; font-size: 15px; }
   .tags { margin-top: 3px; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-  .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; background: #E5E0DD; font-size: 10px; color: #5F5C59; }
-  .tag.pl { background: #E7DCEB; color: #6E4F7C; } .tag.old { background: #F0DCC9; color: #7A4E25; }
-  .until { font-size: 10px; color: #B4B1B9; }
-  .loc { color: #9C7479; } .emp { color: #6E7D4C; } .none { color: #8C8A93; }
-  .box { width: 22px; height: 22px; border-radius: 6px; flex: none; border: 1.5px solid #D5CFD8; }
-  .box.on { background: #5F5C59; border-color: #5F5C59; }
-  .fin { height: 32px; border-radius: 999px; background: #5F5C59; color: #fff; font-size: 13px; padding: 0 14px; flex: none; }
+  .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; background: var(--b-E5E0DD); font-size: 10px; color: var(--f-5F5C59); }
+  .tag.pl { background: var(--b-E7DCEB); color: var(--f-6E4F7C); } .tag.old { background: var(--b-F0DCC9); color: var(--f-7A4E25); }
+  .until { font-size: 10px; color: var(--f-B4B1B9); }
+  .loc { color: var(--f-9C7479); } .emp { color: var(--f-6E7D4C); } .none { color: var(--f-8C8A93); }
+  .box { width: 22px; height: 22px; border-radius: 6px; flex: none; border: 1.5px solid var(--l-D5CFD8); }
+  .box.on { background: var(--b-5F5C59); border-color: var(--l-5F5C59); }
+  .fin { height: 32px; border-radius: 999px; background: var(--b-5F5C59); color: var(--f-FFFFFF); font-size: 13px; padding: 0 14px; flex: none; }
   .fam { border-top: 1px dashed; }
-  .emps { background: #F6F7EF; border-color: #DDE1CF; } .emps .ttl { color: #8E9C6A; } .emps .card { background: #FDFDF9; }
-  .locs { background: #F6F0F0; border-color: #E3D7D9; } .locs .ttl { color: #B08F93; } .locs .card { background: #FDFBFB; }
-  .selbar { position: fixed; left: 16px; right: 16px; bottom: calc(92px + var(--safe-b)); height: 52px; border-radius: 999px; background: rgba(255, 255, 255, 0.8);
+  .emps { background: var(--b-F6F7EF); border-color: var(--l-DDE1CF); } .emps .ttl { color: var(--f-8E9C6A); } .emps .card { background: var(--b-FDFDF9); }
+  .locs { background: var(--b-F6F0F0); border-color: var(--l-E3D7D9); } .locs .ttl { color: var(--f-B08F93); } .locs .card { background: var(--b-FDFBFB); }
+  .selbar { position: fixed; left: 16px; right: 16px; bottom: calc(92px + var(--safe-b)); height: 52px; border-radius: 999px; background: color-mix(in srgb, var(--b-FFFFFF) 80%, transparent);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 18px; z-index: 20; }
-  .selbar > span:first-child { font-size: 13px; color: #3E3C3A; }
+  .selbar > span:first-child { font-size: 13px; color: var(--f-3E3C3A); }
   .sb { display: flex; gap: 6px; }
   .sbb { height: 36px; border-radius: 999px; font-size: 13px; padding: 0 12px; }
-  .sbb.g { border: 1px solid #C9C4C0; color: #666766; } .sbb.p { background: #5F5C59; color: #fff; } .sbb.r { background: #9C7479; color: #fff; }
+  .sbb.g { border: 1px solid var(--l-C9C4C0); color: var(--f-666766); } .sbb.p { background: var(--b-5F5C59); color: var(--f-FFFFFF); } .sbb.r { background: var(--b-9C7479); color: var(--f-FFFFFF); }
 </style>

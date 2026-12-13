@@ -68,6 +68,9 @@ describe('pay cycles', () => {
 describe('helpers', () => {
   it('C count, top codes, days', () => {
     expect(cCount({ ca: true, ch: false, omeCodes: ['x'], ohimCodes: [] }, [])).toBe(1);
+    // the counted code counts on the Ome side only (Olivier, 13 Dec)
+    expect(cCount({ ca: false, ch: true, omeCodes: ['t1'], ohimCodes: ['t1'] }, ['t1'])).toBe(2);
+    expect(cCount({ ca: false, ch: false, omeCodes: [], ohimCodes: ['t1'] }, ['t1'])).toBe(0);
     expect(topCodes(['a', 'b', 'c', 'd'], c => ({ a: 2, b: 5, c: 5, d: 3 })[c], 3)).toEqual(['b', 'c', 'd']);
     expect(daysBetween('2026-11-29', '2026-12-08')).toBe(9);
   });
