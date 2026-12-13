@@ -1,10 +1,11 @@
 <script>
+  import { scrimT } from './motion.js';
   // A guard card (mock-up 7): a question, one line of detail, two or three buttons. Warnings guide; they never block.
   let { q, s = '', buttons = [], onClose = null, top = false } = $props();   // buttons: [{ label, kind: 'p'|'g'|'r'|'rf', act }]
 </script>
 
-<div class="scrim" onclick={() => onClose?.()} role="presentation"></div>
-<div class="cd" class:top role="dialog" aria-modal="true">
+<div class="scrim" in:scrimT out:scrimT onclick={() => onClose?.()} role="presentation"></div>
+<div class="cd" in:scrimT out:scrimT class:top role="dialog" aria-modal="true">
   <div class="q">{@html q}</div>
   {#if s}<div class="s">{@html s}</div>{/if}
   <div class="bs">{#each buttons as b}<button class="b {b.kind || 'g'}" onclick={b.act}>{b.label}</button>{/each}</div>

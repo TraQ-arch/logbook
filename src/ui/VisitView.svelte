@@ -1,4 +1,5 @@
 <script>
+  import BackLabel from './BackLabel.svelte';
   // Visit view (mock-up 2): a frozen, condensed New Visit. ✎ opens revision mode.
   import { data, empName, locName } from './store.svelte.js';
   import { liveFigures } from '../engine/live.js';
@@ -26,7 +27,7 @@
 {#if v && F}
 <div class="vv">
   <div class="top">
-    <button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#C4B98E" stroke-width="1.2"/></svg></button>
+    <button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#C4B98E" stroke-width="1.2"/></svg><BackLabel /></button>
     <button class="edit" aria-label="Edit visit" onclick={() => onEdit(v.id)}><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15l1-4 8-8 3 3-8 8-4 1z" fill="none" stroke="#fff" stroke-width="1.5"/></svg></button>
   </div>
   <div class="h2"><span class="state">{v.state === 'logged' ? 'LOGGED' : 'DRAFT'}</span><span class="vis">VIS&nbsp;&nbsp;{visShort(v.vis)}</span></div>
@@ -86,7 +87,7 @@
 {/if}
 
 <style>
-  .vv { min-height: 100vh; background: #F8F8EA; color: #161813; padding-bottom: calc(40px + var(--safe-b)); }
+  .vv { min-height: 100vh; background: #F8F8EA; color: #161813; padding-bottom: calc(110px + var(--safe-b)); }
   .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #666766; margin-top: 5px; }
   .pale { font-size: 9px; color: #B4B1B9; } .pale.small { font-size: 10px; margin-top: 6px; }
   .top { padding: 44px 16px 0; display: flex; align-items: center; justify-content: space-between; }

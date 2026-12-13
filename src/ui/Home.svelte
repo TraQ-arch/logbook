@@ -7,7 +7,7 @@
   import { discardDrafts } from '../data/visits.js';
   import { esc } from './colors.js';
   import Dialog from './Dialog.svelte';
-  import QuickActions from './QuickActions.svelte';
+  import { busy } from './motion.js';
   import { pulse, weeklyLine, rhythm, nearYou, recGroupMatch } from '../engine/insights.js';
   import { recommendations } from '../engine/labels.js';
   import { ptone, k } from './profile.js';
@@ -51,7 +51,7 @@
       proposals: proposals.filter(p => !p.dismissed).map(p => ({ ...p, loc: locs.get(p.locationId) })),
     };
   }
-  $effect(() => { version; load(); });
+  $effect(() => { version; busy(load()); });
 
   async function answer(p, yes) {
     const all = (await getMeta('proposals')) || [];
@@ -89,7 +89,7 @@
   <div class="head"><h1>Home</h1><span class="sec">{state ? dateLabel(state.today) : ''} <button class="gear" aria-label="Settings" onclick={onSettings}>⚙</button></span></div>
   {#if state}
     {#each state.open.slice(0, 4) as o}
-      <div class="open" role="group" aria-label="Open visit" onpointerdown={e => hold(e, o)} onpointermove={moved} onpointerup={letGo} onpointerleave={letGo} onpointercancel={letGo} oncontextmenu={e => e.preventDefault()}>
+      <div class="open" data-open={o.v.id} role="group" aria-label="Open visit" onpointerdown={e => hold(e, o)} onpointermove={moved} onpointerup={letGo} onpointerleave={letGo} onpointercancel={letGo} oncontextmenu={e => e.preventDefault()}>
         <div class="ot">{#if o.mins < 0}<span class="ok">PLANNED VISIT</span><span class="om">in {ago(-o.mins)}</span>
           {:else}<span class="ok">OPEN VISIT</span><span class="om">started {o.v.start} · {ago(o.mins)} ago</span>{/if}</div>
         <div class="ow"><span class="owd">{o.v.date === state.today ? 'Today' : dateLabel(o.v.date)} {o.v.start}</span>{#if o.v.duration}<span class="od">{o.v.duration}p</span>{/if}</div>
@@ -139,7 +139,7 @@
       {@const near = nearYou(pos, state.D.locations, state.D.enriched, 6)}
       {#if near.length}
         <div class="sh"><span class="lb">Near you</span></div>
-        <div class="near">{#each near as x}<button class="nc" onclick={() => (sheet = itemOf(state.D, 'location', x.l.id, state.today))}><span class="nn">{x.l.displayName}</span>
+        <div class="near">{#each near as x}<button class="nc" onclick={() => onOpenProfile({ type: 'location', id: x.l.id })}><span class="nn">{x.l.displayName}</span>
           <span class="ns"><b>{x.d < 1000 ? Math.round(x.d / 10) * 10 + ' m' : (x.d / 1000).toFixed(1) + ' km'}</b>{#if x.l.kind} · <span class="kd">{x.l.kind}</span>{/if} · {x.visits} visit{x.visits === 1 ? '' : 's'}</span></button>{/each}</div>
       {/if}
 
@@ -150,7 +150,7 @@
         <div class="tabs">{#each CATS as [key, t]}{@const n = state.recs[key].filter(recGroupMatch(state.S, side)).length}<button class="chip" class:on={recTab === key} onclick={() => (recTab = key)}>{t}{#if key === 'overdue' && n}{' '}<span class="ov">{n}</span>{/if}</button>{/each}</div>
         {#each list.slice(0, state.S.labels.recs.top) as r (r.id)}
           {@const it = itemOf(state.D, 'employee', r.id, state.today)}
-          {#if it}<button class="rr" onclick={() => (sheet = it)}>
+          {#if it}<button class="rr" onclick={() => onOpenProfile({ type: it.type, id: it.id })}>
             <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? '#fff' : '#9D9A96'}">{fmt1(r.rating)}</span>
             <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{#if it.loc}<span class="lc">{it.loc.displayName}</span>{' · '}{/if}{r.n ? r.n + ' visit' + (r.n > 1 ? 's' : '') : 'no visit yet'}</span></span>
             <span class="rw"><b>{why(recTab, r).big}</b><small>{why(recTab, r).sub}</small></span></button>{/if}
@@ -179,11 +179,6 @@
     {/if}
   {/if}
 </div>
-{#if sheet}
-  <button class="dim" aria-label="Close" onclick={() => (sheet = null)}></button>
-  <QuickActions item={sheet} onClose={() => (sheet = null)} onOpen={() => { const i = sheet; sheet = null; onOpenProfile({ type: i.type, id: i.id }); }}
-    onLog={prefill => { sheet = null; onLog(prefill); }} />
-{/if}
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
@@ -236,5 +231,4 @@
   .rf { display: flex; justify-content: space-between; font-size: 9px; color: #A29E9A; }
   .rt { font-size: 12px; color: #3E3C3A; margin-top: 8px; display: flex; align-items: center; gap: 4px; }
   .kb, .ko { width: 10px; height: 3px; display: inline-block; background: #BDB6B2; margin-left: 4px; } .ko { background: #C2A8AB; }
-  .dim { position: fixed; inset: 0; z-index: 30; background: rgba(40, 36, 32, 0.28); }
 </style>

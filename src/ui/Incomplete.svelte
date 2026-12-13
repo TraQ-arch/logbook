@@ -1,4 +1,5 @@
 <script>
+  import BackLabel from './BackLabel.svelte';
   // Incomplete page (mock-up 3): Drafts (select → discard or log anyway), Priority, Optional, then incomplete profiles.
   import { data, load, empName, locName } from './store.svelte.js';
   import { incompleteSection, missingOf, isPlanned, optionalUntil, visShort, visitTime, sameDayClash } from '../engine/visit.js';
@@ -65,7 +66,7 @@
 
 <div class="ip">
   <div class="top">
-    <div class="tr"><button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#918E8B" stroke-width="1.2"/></svg></button><span class="n0">{count}</span></div>
+    <div class="tr"><button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#918E8B" stroke-width="1.2"/></svg><BackLabel /></button><span class="n0">{count}</span></div>
     <div class="h1">INCOMPLETE</div>
   </div>
 
@@ -163,7 +164,7 @@
   .fam { border-top: 1px dashed; }
   .emps { background: #F6F7EF; border-color: #DDE1CF; } .emps .ttl { color: #8E9C6A; } .emps .card { background: #FDFDF9; }
   .locs { background: #F6F0F0; border-color: #E3D7D9; } .locs .ttl { color: #B08F93; } .locs .card { background: #FDFBFB; }
-  .selbar { position: fixed; left: 16px; right: 16px; bottom: calc(24px + var(--safe-b)); height: 52px; border-radius: 999px; background: rgba(255, 255, 255, 0.8);
+  .selbar { position: fixed; left: 16px; right: 16px; bottom: calc(92px + var(--safe-b)); height: 52px; border-radius: 999px; background: rgba(255, 255, 255, 0.8);
     backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 18px; z-index: 20; }
   .selbar > span:first-child { font-size: 13px; color: #3E3C3A; }
   .sb { display: flex; gap: 6px; }

@@ -12,7 +12,7 @@
   import { distance } from '../engine/visit.js';
   import { ptone } from './profile.js';
   import { fmt1 } from './colors.js';
-  import QuickActions from './QuickActions.svelte';
+  import { sheetT, scrimT } from './motion.js';
   let { onOpenProfile, onLog, onIncomplete, onNew } = $props();
 
   const D = data(), S = D.settings, L = S.labels, today = todayISO(S.timezone);
@@ -150,7 +150,7 @@
 
   {#each list.slice(0, shown) as i (i.type + i.id)}
     {@const R = right(i)}
-    <button class="cap" class:emp={i.type === 'employee'} class:loc={i.type === 'location'} class:ret={i.retired} onclick={() => (sheet = { item: i })}>
+    <button class="cap" class:emp={i.type === 'employee'} class:loc={i.type === 'location'} class:ret={i.retired} onclick={() => onOpenProfile({ type: i.type, id: i.id })}>
       <span class="lh">
         <span class="pills"><span class="c" style="background:{ptone(i.type, 'rating', i.st.ratingMean)};color:{i.st.ratingMean != null ? '#fff' : '#9D9A96'}">{fmt1(i.st.ratingMean)}</span><span class="c" style="background:{ptone(i.type, 'value', i.st.valueMed)};color:{i.st.valueMed != null && i.st.valueMed >= 5 ? '#fff' : '#666766'}">{fmt1(i.st.valueMed)}</span></span>
         <span class="mid">
@@ -195,9 +195,9 @@
 </div>
 
 {#if sheet}
-  <button class="dim" aria-label="Close" onclick={() => (sheet = null)}></button>
+  <button class="dim" aria-label="Close" in:scrimT|global out:scrimT|global onclick={() => (sheet = null)}></button>
   {#if sheet === 'filters' && draft}
-    <div class="sheet">
+    <div class="sheet" in:sheetT|global out:sheetT|global>
       <div class="grab"></div>
       <div class="sh"><span>SORT AND FILTER</span><button class="reset" onclick={() => (draft = { ...draft, sort: 'recent', kinds: [], tags: [], above: [], labels: [] })}>reset</button></div>
       <div class="lbl">SORT BY</div>
@@ -213,16 +213,13 @@
       <button class="show" onclick={() => { Object.assign(keep, draft); sheet = null; shown = 40; }}>show {draftCount}</button>
     </div>
   {:else if sheet === 'new'}
-    <div class="sheet">
+    <div class="sheet" in:sheetT|global out:sheetT|global>
       <div class="grab"></div>
       <div class="sh"><span>NEW</span></div>
       <button class="big e" onclick={() => { sheet = null; onNew('employee'); }}><span class="pl">+</span>Employee</button>
       <button class="big l" onclick={() => { sheet = null; onNew('location'); }}><span class="pl">+</span>Location</button>
       <div class="hint">opens the full form</div>
     </div>
-  {:else if sheet.item}
-    <QuickActions item={sheet.item} onClose={() => (sheet = null)} onOpen={() => { const i = sheet.item; sheet = null; onOpenProfile({ type: i.type, id: i.id }); }}
-      onLog={pre => { sheet = null; onLog(pre); }} />
   {/if}
 {/if}
 

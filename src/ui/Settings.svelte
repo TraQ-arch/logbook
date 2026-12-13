@@ -1,4 +1,5 @@
 <script>
+  import BackLabel from './BackLabel.svelte';
   import writeXlsxFile from 'write-excel-file';
   import Import from './Import.svelte';
   import Lock from './Lock.svelte';
@@ -107,7 +108,7 @@
 {/if}
 
 <div class="page">
-  <div class="head"><button class="back" onclick={() => (view === 'import' ? (view = 'main', refresh()) : onBack())}>←</button><h1>{view === 'import' ? 'Import seed' : 'Settings'}</h1><span></span></div>
+  <div class="head"><button class="back" onclick={() => (view === 'import' ? (view = 'main', refresh()) : onBack())}>←{#if view !== 'import'}<BackLabel />{/if}</button><h1>{view === 'import' ? 'Import seed' : 'Settings'}</h1><span></span></div>
 
   {#if view === 'import'}
     <Import onDone={() => { view = 'main'; refresh(); onChanged?.(); }} />

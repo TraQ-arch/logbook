@@ -1,4 +1,5 @@
 <script>
+  import BackLabel from './BackLabel.svelte';
   // Recommendations feed (artboard 23): the four categories in full, split base kind / the others.
   import { data } from './store.svelte.js';
   import { recommendations } from '../engine/labels.js';
@@ -8,7 +9,6 @@
   import { ptone } from './profile.js';
   import { fmt1 } from './colors.js';
   import { itemOf } from './items.js';
-  import QuickActions from './QuickActions.svelte';
   let { onBack, onOpenProfile, onLog } = $props();
 
   const D = data(), S = D.settings, today = todayISO(S.timezone);
@@ -28,7 +28,7 @@
 </script>
 
 <div class="page fd">
-  <div class="top"><button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#666766" stroke-width="1.2" /></svg></button>
+  <div class="top"><button class="back" aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#666766" stroke-width="1.2" /></svg><BackLabel /></button>
     <span class="sw"><button class:on={side === 'base'} onclick={() => (side = 'base')}>{baseName}</button><button class:on={side === 'other'} onclick={() => (side = 'other')}>{otherName}</button></span></div>
   <div class="hd">RECOMMENDATIONS</div>
   <div class="tabs"><button class="chip" class:on={only === 'all'} onclick={() => (only = 'all')}>all</button>{#each CATS as [k, t]}<button class="chip" class:on={only === k} onclick={() => (only = k)}>{t}</button>{/each}</div>
@@ -38,7 +38,7 @@
       <div class="st"><span>{title.toUpperCase()}</span><span class="n">{list.length}</span></div>
       {#each list as r (r.id)}
         {@const it = itemOf(D, 'employee', r.id, today)}
-        {#if it}<button class="rr" onclick={() => (sheet = it)}>
+        {#if it}<button class="rr" onclick={() => onOpenProfile({ type: it.type, id: it.id })}>
           <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? '#fff' : '#9D9A96'}">{fmt1(r.rating)}</span>
           <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{it.loc?.displayName || '–'}</span></span>
           <span class="rw"><b>{why(key, r).big}</b><small>{why(key, r).sub}</small></span></button>{/if}
@@ -46,10 +46,6 @@
     </div>
   {/each}
 </div>
-{#if sheet}
-  <button class="dim" aria-label="Close" onclick={() => (sheet = null)}></button>
-  <QuickActions item={sheet} onClose={() => (sheet = null)} onOpen={() => { const i = sheet; sheet = null; onOpenProfile({ type: i.type, id: i.id }); }} onLog={p => { sheet = null; onLog(p); }} />
-{/if}
 
 <style>
   .fd { padding-top: 36px; }
@@ -68,5 +64,4 @@
   .ree { font-size: 9px; letter-spacing: 0.06em; color: #7E9A3C; }
   .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: #3E3C3A; } .rw small { font-size: 9px; color: #A29E9A; }
   .none { font-size: 12px; color: #9D9A96; padding: 8px 0; }
-  .dim { position: fixed; inset: 0; z-index: 30; background: rgba(40, 36, 32, 0.28); }
 </style>

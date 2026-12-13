@@ -8,13 +8,15 @@
   import { fmt1 } from './colors.js';
   import ScoreCard from './ScoreCard.svelte';
   import VisitRow from './VisitRow.svelte';
-  let { id, onBack, onEdit, onOpenVisit, onOpenProfile } = $props();
+  let { id, onBack, onEdit, onOpenVisit, onOpenProfile, onLog = () => {} } = $props();
+  import BackLabel from './BackLabel.svelte';
 
   const D = data(), S = D.settings, today = todayISO(S.timezone);
   const l = D.locMap.get(id);
   const P = l ? locationProfile(l, D.enriched, { settings: S, asOf: today, isRetired: x => !!D.empMap.get(x)?.retired }) : null;
   const A = averages(D).location;
   const st = P?.stats;
+  const logPrefill = l ? { locationId: l.id } : {};
   const C = l ? contactsOf(D.contacts, 'location', l.id) : null;
   const via = l?.contactVia ? (l.contactVia.type === 'employee' ? { e: D.empMap.get(l.contactVia.id) } : { l: D.locMap.get(l.contactVia.id) }) : null;
   const visits = st ? [...st.visits].reverse() : [];
@@ -35,7 +37,8 @@
 {#if l && P}
 <div class="prof">
   <div class="box b1">
-    <div class="top"><button aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#F4F1F1" stroke-width="1.4"/></svg></button>
+    <div class="top"><button aria-label="Back" onclick={onBack}><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="#F4F1F1" stroke-width="1.4"/></svg><BackLabel /></button>
+      {#if !l.archived}<button class="logc" aria-label="Log a visit" onclick={() => onLog(logPrefill)}><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12.3" fill="none" stroke="#F4F1F1" stroke-width="1.4"/><path d="M14 8.5v11M8.5 14h11" stroke="#F4F1F1" stroke-width="1.4"/></svg></button>{:else}<span></span>{/if}
       <button aria-label="Edit" onclick={() => onEdit(l.id)}><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17l1-4 9-9 3 3-9 9-4 1zM12 19h7" fill="none" stroke="#F4F1F1" stroke-width="1.4"/></svg></button></div>
     <div class="idl"><span>LOC</span><span>{l.id.replace(/^LOC-/, '')}</span>{#if missing.length}<span class="miss">missing: {missing.join(' · ')}</span>{/if}</div>
     <!-- Header (Location Mock-ups_03, Section 1): names right-aligned on one invisible line, a column kept for the map icon -->
@@ -133,7 +136,8 @@
   .prof { min-height: 100vh; background: #F2EDED; padding: 24px 0 calc(110px + var(--safe-b)); color: #161813; }
   .box { border-radius: 20px 20px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06); padding: 18px 16px 20px; position: relative; margin: 0 16px; }
   .b1 { background: #DDD7D8; padding-bottom: 30px; } .b2 { background: #E8DDDE; margin-top: -14px; } .b3 { background: #F4EDED; margin-top: -6px; border-radius: 20px; }
-  .top { display: flex; justify-content: space-between; } .top button { width: 44px; height: 44px; display: flex; align-items: center; } .top button:last-child { justify-content: flex-end; }
+  .top { display: flex; justify-content: space-between; } .top button { width: 44px; height: 44px; display: flex; align-items: center; } .top button:first-child { width: auto; min-width: 44px; flex: 1; } .top > :last-child { flex: 1; display: flex; justify-content: flex-end; }
+  .top .logc { justify-content: center; flex: none; }
   .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: #666766; }
   .idl { display: grid; grid-template-columns: 76px auto 1fr; column-gap: 10px; border-bottom: 1px solid #EAE5E5; padding-bottom: 4px; font-size: 10px; color: #666766; letter-spacing: 0.05em; }
   .idl span:first-child { text-align: right; } .miss { text-align: right; color: #A0603A; letter-spacing: 0; }

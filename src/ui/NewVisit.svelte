@@ -10,7 +10,7 @@
     missingEssentials, canLog, codeGrid, toggleCode, continueOffers, isPlanned, sameDayClash, employeeHistory, gaps, pendingNextTime,
     staffAt, recentIds, feeSuggestion, visShort, locationDrawer, stripCells, STRIP_LABELS, lastCodes,
   } from '../engine/visit.js';
-  import { slide } from 'svelte/transition';
+  import { foldT, chipT, pillT } from './motion.js';
   import { matches, parseMoney, todayISO, nowTime } from '../engine/everyday.js';
   import { visitSortKey } from '../engine/compute.js';
   import { tone, ink, fmt1, kNum, esc } from './colors.js';
@@ -147,13 +147,13 @@
     await flush();
     if (mode === 'draft' && touched && !visitId) {
       dialog = { q: 'Keep this as a draft?', s: `Saved as ${dayLabel(v.date)}${v.start ? ' · ' + v.start : ''}. You'll find it under Incomplete › Drafts.`,
-        buttons: [{ label: 'save as draft', kind: 'p', act: () => { dialog = null; done({ draft: true }); } }, { label: 'discard', kind: 'r', act: async () => { await discardDrafts([v.id]); dialog = null; done(); } }] };
+        buttons: [{ label: 'save as draft', kind: 'p', act: () => { dialog = null; done({ draft: v.id }); } }, { label: 'discard', kind: 'r', act: async () => { await discardDrafts([v.id]); dialog = null; done(); } }] };
       return;
     }
     done();
   }
   // Bottom button while an essential is missing: keep it as a draft and go Home (a bare new form just closes)
-  async function saveDraft() { await flush(); if (mode === 'new') return done(); done({ draft: true }); }
+  async function saveDraft() { await flush(); if (mode === 'new') return done(); done({ draft: v.id }); }
   async function done(result = null) { await flush(); await load(); onClose(result); }
 
   let committing = false;
@@ -245,26 +245,26 @@
   <div class="sec locs">
     <div class="tt"><span class="t">LOCATION</span><span class="tag">{loc ? (D.visits.some(o => o.state === 'logged' && o.locationId === loc.id && o.id !== v.id) ? loc.prefix : 'NEW') : ''}</span></div>
     {#if !loc}
-      <div class="fold" transition:slide={{ duration: 180 }}>
+      <div class="fold" in:foldT out:foldT>
         <div class="srch">
           <div class="sb"><input placeholder="SEARCH LOCATION…" bind:value={locQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#D8C6C9"/><path d="m9.5 9.5 3.5 3.5" stroke="#D8C6C9"/></svg></div>
           <button class="rnd" aria-label="New location" onclick={() => (sheet = { type: 'loc', name: locQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#D8C6C9" stroke-width="1.6"/></svg></button>
         </div>
-        {#if locResults.length}<div class="res">{#each locResults as l}<button class="chip lc" onclick={() => pickLocation(l)}>{l.displayName}<span class="k">{l.kind}</span></button>{/each}</div>{/if}
+        {#if locResults.length}<div class="res">{#each locResults as l, i}<button class="chip lc" in:chipT|global={{ i }} onclick={() => pickLocation(l)}>{l.displayName}<span class="k">{l.kind}</span></button>{/each}</div>{/if}
       </div>
     {/if}
     <div class="sub"><span class="lb lcol">Selected</span></div>
     <div class="selrow">
-      {#if loc}<div class="pill lp">{locName(loc)}</div>{:else}<div class="pill empty lpe">—</div>{/if}
+      {#if loc}<div class="pill lp" in:pillT>{locName(loc)}</div>{:else}<div class="pill empty lpe">—</div>{/if}
       <div class="dots">{#each kinds as k}<button class="kd" onclick={() => change({ kind: v.kind === k ? null : k })}><i class:on={v.kind === k}></i><span class:sel={v.kind === k}>{k}</span></button>{/each}</div>
       {#if loc}<button class="rnd clr" aria-label="Clear location" onclick={() => { change({ locationId: null }); locOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="#D8C6C9" stroke-width="1.6"/></svg></button>
       {:else}<button class="rnd dd lcd" aria-label="Places nearby" onclick={() => (locOpen = !locOpen)}><svg width="14" height="8" aria-hidden="true"><path d={locOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>{/if}
     </div>
     {#if locOpen && !loc}
-      <div class="fold" transition:slide={{ duration: 180 }}>
-        <div class="near2">{#each drawer.closest as x}<button class="chip lc wide" onclick={() => pickLocation(x.l)}><span>{x.l.displayName}</span><span class="k">{km(x.d)}</span></button>{/each}</div>
-        <div class="minis">{#each drawer.next as x}<button class="mini lm" onclick={() => pickLocation(x.l)}>{x.l.displayName} <span class="k">{km(x.d)}</span></button>{/each}</div>
-        {#if drawer.top.length}<div class="top3">{#each drawer.top as x}<button class="mini lm" onclick={() => pickLocation(x.l)}>{x.l.displayName} <span class="k">{x.count}</span></button>{/each}</div>{/if}
+      <div class="fold" in:foldT out:foldT>
+        <div class="near2">{#each drawer.closest as x, i}<button class="chip lc wide" in:chipT|global={{ i }} onclick={() => pickLocation(x.l)}><span>{x.l.displayName}</span><span class="k">{km(x.d)}</span></button>{/each}</div>
+        <div class="minis">{#each drawer.next as x, i}<button class="mini lm" in:chipT|global={{ i: i + 2 }} onclick={() => pickLocation(x.l)}>{x.l.displayName} <span class="k">{km(x.d)}</span></button>{/each}</div>
+        {#if drawer.top.length}<div class="top3">{#each drawer.top as x, i}<button class="mini lm" in:chipT|global={{ i: i + 8 }} onclick={() => pickLocation(x.l)}>{x.l.displayName} <span class="k">{x.count}</span></button>{/each}</div>{/if}
       </div>
     {/if}
   </div>
@@ -273,17 +273,17 @@
   <div class="sec emps">
     <div class="tt"><span class="t">EMPLOYEE</span><span class="tag">{status ? status.toUpperCase() : ''}{ree?.active ? ` · RÉESSAYER ${ree.remaining}` : ''}</span></div>
     {#if !emp && !v.employeeUnknown}
-      <div class="fold" transition:slide={{ duration: 180 }}>
+      <div class="fold" in:foldT out:foldT>
         <div class="srch">
           <div class="sb"><input placeholder="SEARCH EMPLOYEE…" bind:value={empQ} autocomplete="off" /><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#CDD3BA"/><path d="m9.5 9.5 3.5 3.5" stroke="#CDD3BA"/></svg></div>
           <button class="rnd" aria-label="New employee" onclick={() => (sheet = { type: 'emp', name: empQ })}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#CDD3BA" stroke-width="1.6"/></svg></button>
         </div>
-        {#if empQ.trim()}<div class="res">{#each empResults as e}<button class="chip ec" onclick={() => pickEmployee(e)}>{empName(e)}<span class="k">{D.loggedCount(e.id)}</span></button>{/each}<button class="chip ec unk" onclick={() => pickEmployee(null)}>Unknown</button></div>{/if}
+        {#if empQ.trim()}<div class="res">{#each empResults as e, i}<button class="chip ec" in:chipT|global={{ i }} onclick={() => pickEmployee(e)}>{empName(e)}<span class="k">{D.loggedCount(e.id)}</span></button>{/each}<button class="chip ec unk" onclick={() => pickEmployee(null)}>Unknown</button></div>{/if}
       </div>
     {/if}
     <div class="sub"><span class="lb ecol">Selected</span></div>
     <div class="selrow">
-      {#if emp}<div class="pill ep">{empName(emp)}</div>
+      {#if emp}<div class="pill ep" in:pillT>{empName(emp)}</div>
       {:else if v.employeeUnknown}<div class="pill ep unkp">Unknown</div>
       {:else}<div class="pill empty epe">—</div>{/if}
       <div class="gaps">
@@ -293,7 +293,7 @@
       {#if emp || v.employeeUnknown}<button class="rnd clr" aria-label="Clear employee" onclick={() => { change({ employeeId: null, employeeUnknown: false }); empOpen = false; }}><svg width="12" height="12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="#CDD3BA" stroke-width="1.6"/></svg></button>
       {:else}<button class="rnd dd ecd" aria-label={v.locationId ? 'Staff at this place' : 'Recent'} onclick={() => (empOpen = !empOpen)}><svg width="14" height="8" aria-hidden="true"><path d={empOpen ? 'm1 7 6-6 6 6' : 'm1 1 6 6 6-6'} fill="none" stroke="#fff" stroke-width="1.6"/></svg></button>{/if}
     </div>
-    {#if empOpen && !emp && !v.employeeUnknown}<div class="fold" transition:slide={{ duration: 180 }}><div class="res">{#each staffList as x}<button class="chip ec" onclick={() => pickEmployee(x.e)}>{empName(x.e)} <span class="k">{x.n}</span></button>{/each}</div></div>{/if}
+    {#if empOpen && !emp && !v.employeeUnknown}<div class="fold" in:foldT out:foldT><div class="res">{#each staffList as x, i}<button class="chip ec" in:chipT|global={{ i }} onclick={() => pickEmployee(x.e)}>{empName(x.e)} <span class="k">{x.n}</span></button>{/each}</div></div>{/if}
     {#if pendingNote}<div class="fnt"><span>FOR NEXT TIME · {shortDay(pendingNote.date)}</span><br />{pendingNote.forNextTime}</div>{/if}
   </div>
 

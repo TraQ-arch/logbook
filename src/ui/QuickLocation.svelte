@@ -1,4 +1,5 @@
 <script>
+  import { sheetT, scrimT } from './motion.js';
   // Quick create: location (mock-up 5). Name and kind required; prefix cs unless x or h; GPS or pasted position/address.
   import { data } from './store.svelte.js';
   import { createLocation } from '../data/visits.js';
@@ -38,8 +39,8 @@
   }
 </script>
 
-<div class="scrim" onclick={onCancel} role="presentation"></div>
-<div class="sheet">
+<div class="scrim" in:scrimT out:scrimT onclick={onCancel} role="presentation"></div>
+<div class="sheet" in:sheetT out:sheetT>
   <div class="grab"></div>
   <div class="hd"><span>NEW LOCATION</span><button aria-label="Close" onclick={onCancel}><svg width="14" height="14" aria-hidden="true"><path d="m1 1 12 12M13 1 1 13" stroke="#8E5A63" stroke-width="1.4"/></svg></button></div>
 
