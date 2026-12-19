@@ -22,6 +22,7 @@ export function sections(s, { sharedCount = 0, cCount = 0, levels = 0 } = {}) {
     { title: 'Everyday', rows: [
       { id: 'cap', name: 'Budget cap', line: [s.budgetCap ? `${kf(s.budgetCap)} a cycle` : 'none'], fields: [{ path: 'budgetCap', label: 'per pay cycle', kind: 'k', nullable: true }] },
       { id: 'cycle', name: 'Pay cycle', line: [`${ord(s.periodStartDay)} – ${ord(s.periodStartDay === 1 ? 28 : s.periodStartDay - 1)}`], fields: [{ path: 'periodStartDay', label: 'starts on day', kind: 'day' }] },
+      { id: 'keep', name: 'Dropbox daily copies', line: [`kept ${s.syncKeepDays ?? 60} days`], fields: [{ path: 'syncKeepDays', label: 'kept (days)', kind: 'int' }] },
       { id: 'newvisit', name: 'New visit starts with', line: [`${s.defaultDuration}p · now, to 5 min`], fields: [{ path: 'defaultDuration', label: 'duration', kind: 'choice', choices: s.durations }, { path: 'continueHours', label: 'offer to continue a draft within (h)', kind: 'int' }] },
     ] },
     { title: 'Codes and structure', rows: [

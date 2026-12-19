@@ -41,7 +41,10 @@ export async function saveSettings(patch, note, d = db) {
 
 export const getMeta = async (key, d = db) => (await d.meta.get(key))?.value;
 export const setMeta = (key, value, d = db) => d.meta.put({ key, value });
-export const touch = (d = db) => setMeta('lastChangeAt', new Date().toISOString(), d);
+// Every change marks the time; listeners (the Dropbox sync) hear about it
+const touchers = new Set();
+export const onTouch = fn => { touchers.add(fn); return () => touchers.delete(fn); };
+export const touch = async (d = db) => { await setMeta('lastChangeAt', new Date().toISOString(), d); touchers.forEach(f => { try { f(); } catch {} }); };
 
 export async function counts(d = db) {
   const out = {};

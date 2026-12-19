@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, mergeSettings } from '../engine/settings.js';
 
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 const DATA_TABLES = ['visits', 'employees', 'locations', 'contacts', 'features', 'rules', 'events', 'settings'];
-const PRIVATE_META = ['pin', 'pinFails', 'lastBackupAt'];   // device facts: never taken from a backup file
+const PRIVATE_META = ['pin', 'pinFails', 'lastBackupAt', 'dropbox', 'syncState'];   // device facts: never in a backup file, never taken from one
 
 export async function writeSeed(d, seed, { importDate, files }) {
   await d.transaction('rw', d.tables, async () => {
@@ -53,6 +53,7 @@ export async function restoreBackup(d, b) {
     await d.meta.bulkPut([...(b.tables.meta || []).filter(m => !PRIVATE_META.includes(m.key)), ...keep]);
     await setMeta('restoredAt', new Date().toISOString(), d);
   });
+  await touch(d);   // a restored phone is a change: its copy goes to Dropbox (a Dropbox restore marks itself sent)
 }
 
 // ---------- Excel copy: one sheet per table, IDs and relationships intact

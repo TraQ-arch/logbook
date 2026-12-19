@@ -17,6 +17,7 @@
   import Feed from './ui/Feed.svelte';
   import Insights from './ui/Insights.svelte';
   import GlossaryCard from './ui/GlossaryCard.svelte';
+  import { finishConnect, startSync, syncSoon } from './data/sync.js';
   import { closeGloss, gloss } from './ui/glossary.svelte.js';
   import { load as loadStore } from './ui/store.svelte.js';
   import { recall, keepIn, forget, visibility, onSessionReset, restoreScroll, toTop } from './ui/session.js';
@@ -117,6 +118,7 @@
   }
   let logFlash = $state(null);     // { id, vis } of the visit just logged, shown on Logs
   function afterVisit(r) {
+    syncSoon(2000);   // leaving New Visit (logged, draft or back): its copy goes to Dropbox shortly
     if (!r) return pop();
     // Save as draft: the form settles into its card on Home. Log: it becomes the new row in Logs.
     if (r.draft) return toTab('home', { top: true, kind: 'land', to: () => boxOf(document.querySelector(`[data-open="${r.draft}"]`) || document.querySelector('[data-open]')) });
@@ -175,6 +177,8 @@
   let relockHours = 3, lastMark = 0;
 
   onMount(async () => {
+    await finishConnect().catch(() => null);   // back from Dropbox's sign-in page: swap the code for keys
+    startSync();
     relockHours = (await currentSettings()).relockHours;
     phase = !(await hasPin()) ? 'setpin' : lockDue(relockHours) ? 'locked' : 'app';
     if (phase === 'app') { markActive(); runAutomaticRules().then(n => { if (n.length) version++; }).catch(() => {}); }

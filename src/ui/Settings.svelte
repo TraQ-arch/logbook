@@ -1,6 +1,6 @@
 <script>
   // Settings (stage 5, Part C, artboard 31). Top, without a box: Appearance light | dark, Contrast low | high.
-  // SCORING: Glossary ›, Calibration console ›. DATA: back up now, Sync (reserved, off until v2), backup reminder,
+  // SCORING: Glossary ›, Calibration console ›. DATA: back up now, Sync (Dropbox, 19 Dec), backup reminder (hidden while synced),
   // restore… (backup or seed), engine check · import report. SECURITY: change PIN, lock after, lock now.
   // Then "Erase this phone's data…" alone, with its warnings.
   import BackLabel from './BackLabel.svelte';
@@ -13,6 +13,8 @@
   import { loadAll, engineSummary } from './data.js';
   import { generalGlossary } from '../engine/glossary.js';
   import { getAppearance, setAppearance } from './appearance.js';
+  import { status as syncStatus, onSyncChange, startConnect, syncNow, disconnect, listDaily, remoteCopy, restoreRemote, takeNotice, CURRENT } from '../data/sync.js';
+  import { sheetT, scrimT } from './motion.js';
   let { onBack, onLock, onChanged, onErase = () => {}, start = 'main' } = $props();
 
   let view = $state(start);           // main | glossary | console | restore | import | engine | erase | pin
@@ -21,6 +23,16 @@
   let restoreObj = $state.raw(null), restoreText = $state(''), restoreErr = $state('');
   let summary = $state(null), settings = $state.raw(null), persisted = $state(null);
   let look = $state(getAppearance());
+  // Sync (Dropbox)
+  let sync = $state(null), sheet = $state(false), syncMsg = $state(takeNotice()?.error || ''), daily = $state(null), pick = $state.raw(null), pickText = $state(''), confirmOff = $state(false);
+  const refreshSync = async () => { sync = await syncStatus(); };
+  $effect(() => { refreshSync(); return onSyncChange(refreshSync); });
+  const agoT = iso => { if (!iso) return 'never'; const m = Math.floor((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`; };
+  const syncLine = s => (!s?.connected ? 'off' : s.needsSignIn ? 'signed out' : s.busy ? 'sending…' : !s.lastOkAt ? 'on · first copy soon' : s.lastError && s.dirty ? 'waiting · last ' + agoT(s.lastOkAt) : 'on · ' + agoT(s.lastOkAt));
+  async function sendNow() { const r = await syncNow(); syncMsg = r.error ? r.error : r.ok ? 'Copy sent.' : ''; refreshSync(); }
+  async function loadDaily() { daily = null; try { daily = await listDaily(); } catch (e) { syncMsg = e.message; daily = []; } }
+  async function choose(path, label) { pick = { path, label, busy: true }; pickText = ''; try { pick = { ...(await remoteCopy(path)), label }; } catch (e) { pick = null; syncMsg = e.message; } }
+  async function restoreDbx() { busy = true; try { await restoreRemote(pick); msg = `Restored from Dropbox (${pick.label}).`; pick = null; view = 'main'; } catch (e) { syncMsg = e.message; } busy = false; refresh(); onChanged?.(); }
   const setLook = p => { look = setAppearance(p); };
 
   async function refresh() {
@@ -79,6 +91,28 @@
   <Lock mode="set" onDone={() => { view = 'main'; msg = 'PIN changed.'; }} onCancel={() => (view = 'main')} />
 {/if}
 
+{#if sheet && sync}
+  <button class="dim" aria-label="Close" in:scrimT out:scrimT onclick={() => (sheet = false, confirmOff = false)}></button>
+  <div class="sheet" role="dialog" aria-label="Sync" in:sheetT out:sheetT>
+    <div class="grab"></div>
+    <div class="stt">Sync</div>
+    <div class="sg">
+      <span>Dropbox</span><span>{sync.account || 'connected'}</span>
+      <span>Last copy</span><span>{sync.busy ? 'sending…' : agoT(sync.lastOkAt)}</span>
+      <span>In it</span><span>{sync.visits ?? '–'} visits</span>
+      <button class="sgl" onclick={() => { sheet = false; view = 'restore'; loadDaily(); }}>Daily copies</button><button class="sgl r" onclick={() => { sheet = false; view = 'restore'; loadDaily(); }}>{sync.dailyCount ?? '–'} of {settings?.syncKeepDays ?? 60} ›</button>
+    </div>
+    {#if sync.lastError && sync.dirty}<p class="warn small">Last try: {sync.lastError}</p>{/if}
+    {#if syncMsg}<p class="small muted">{syncMsg}</p>{/if}
+    {#if confirmOff}
+      <p class="small">Disconnect Dropbox? The copies stay in Dropbox › Apps › TraQ; new changes stay on this phone only.</p>
+      <div class="sb"><button class="pill ghost" onclick={() => (confirmOff = false)}>cancel</button><button class="pill dark" onclick={async () => { await disconnect(); sheet = false; confirmOff = false; refreshSync(); }}>disconnect</button></div>
+    {:else}
+      <div class="sb"><button class="pill" disabled={sync.busy} onclick={sendNow}>send a copy now</button><button class="pill ghost" onclick={() => (confirmOff = true)}>disconnect</button></div>
+    {/if}
+  </div>
+{/if}
+
 <div class="page">
   <div class="head"><button class="back" aria-label="Back" style:color="var(--f-666766)" onclick={back}>
     <svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M23 11H2M11 1 1 11l10 10" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>{#if view === 'main'}<BackLabel />{:else}<span class="bk">Settings</span>{/if}</button>
@@ -94,6 +128,21 @@
     {/each}
     <button class="lk" onclick={() => (view = 'console')}>change a constant · Calibration console ›</button>
   {:else if view === 'restore' && info}
+    {#if sync?.connected}
+      <div class="card">
+        <h2>From Dropbox</h2>
+        <button class="dr" onclick={() => choose(CURRENT, 'latest copy')}><span>latest copy</span><span class="ln">{agoT(sync.lastOkAt)}</span></button>
+        {#if daily === null}<p class="small muted">Loading the daily copies…</p>{:else}{#each daily as x}<button class="dr" onclick={() => choose(x.path, x.date)}><span>{new Date(x.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span class="ln">{Math.round(x.size / 1024)} KB</span></button>{/each}{/if}
+        {#if syncMsg}<p class="warn small">{syncMsg}</p>{/if}
+        {#if pick && !pick.busy}
+          <div class="stack">
+            <p class="small">{pick.label}: {pick.visits} visits, {pick.employees} people, {pick.locations} places, saved {when(pick.createdAt)}. {info.counts.visits ? 'Restoring replaces everything on this phone (your PIN stays). Type RESTORE.' : ''}</p>
+            {#if info.counts.visits}<input class="txt" bind:value={pickText} autocapitalize="characters" />{/if}
+            <button class="pill dark" disabled={busy || (info.counts.visits && pickText !== 'RESTORE')} onclick={restoreDbx}>restore</button>
+          </div>
+        {/if}
+      </div>
+    {/if}
     <div class="card">
       <h2>From a backup</h2>
       <label class="pill ghost file">choose a backup…<input type="file" accept=".json,.txt,application/json,text/plain,application/octet-stream" onchange={pickRestore} /></label>
@@ -154,9 +203,9 @@
     <div class="st">DATA</div>
     <div class="card list">
       <div class="rw na"><span class="nm">Backup<br /><small>last {ago(info.lastBackupAt)} · {info.counts.visits} visits</small></span><span></span><button class="pill sm" disabled={busy || !info.counts.visits} onclick={backup}>back up now</button></div>
-      <div class="rw na off"><span class="nm">Sync<br /><small>Google Drive or Dropbox · coming</small></span><span class="ln">off</span><span class="cv">›</span></div>
-      <button class="rw" onclick={() => step('backupReminderDays', [3, 7, 14, 30], 'Backup reminder')}><span class="nm">Backup reminder</span><span class="ln">after {settings.backupReminderDays} days</span><span class="cv">›</span></button>
-      <button class="rw" onclick={() => (view = 'restore')}><span class="nm">Restore…</span><span class="ln">backup or seed</span><span class="cv">›</span></button>
+      <button class="rw" onclick={() => (sync?.connected && !sync.needsSignIn ? (sheet = true, syncMsg = '') : startConnect())}><span class="nm">Sync<br /><small>{sync?.connected ? 'Dropbox › Apps › TraQ' : 'Dropbox'}</small></span><span class="ln">{syncLine(sync)}{#if !sync?.connected} · connect Dropbox{:else if sync.needsSignIn} · connect again{/if}</span><span class="cv">›</span></button>
+      {#if !sync?.connected}<button class="rw" onclick={() => step('backupReminderDays', [3, 7, 14, 30], 'Backup reminder')}><span class="nm">Backup reminder</span><span class="ln">after {settings.backupReminderDays} days</span><span class="cv">›</span></button>{/if}
+      <button class="rw" onclick={() => { view = 'restore'; if (sync?.connected) loadDaily(); }}><span class="nm">Restore…</span><span class="ln">{sync?.connected ? 'Dropbox, backup or seed' : 'backup or seed'}</span><span class="cv">›</span></button>
       <button class="rw" onclick={() => (view = 'engine')}><span class="nm">Engine check · import report</span><span class="ln">{summary ? 'median Value ' + (summary.medianValue?.toFixed(1) ?? '–') : '–'}</span><span class="cv">›</span></button>
     </div>
 
@@ -196,4 +245,13 @@
   .r { text-align: right; }
   .gl .f { font-size: 14px; line-height: 1.45; margin: 0 0 6px; } .fl { font-size: 13px; color: var(--text2); padding: 2px 0; }
   .lk { font-size: 12px; color: var(--muted); min-height: 36px; padding: 0; }
+  .dim { position: fixed; inset: 0; z-index: 40; background: rgba(40, 36, 32, 0.28); }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; border-radius: 24px 24px 0 0; background: var(--sheet, color-mix(in srgb, var(--b-FAF9F7) 97%, transparent));
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14); padding: 10px 18px calc(24px + var(--safe-b)); }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 12px; }
+  .stt { font-size: 20px; font-weight: 300; }
+  .sg { display: grid; grid-template-columns: 1fr auto; row-gap: 8px; font-size: 14px; margin: 12px 0; } .sg > span:nth-child(odd), .sgl { color: var(--text2); }
+  .sgl { padding: 0; font-size: 14px; text-align: left; min-height: 24px; } .sgl.r { text-align: right; color: var(--text); }
+  .sb { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .dr { display: flex; justify-content: space-between; width: 100%; min-height: 44px; padding: 0; border-bottom: 1px solid var(--line); font-size: 15px; text-align: left; }
 </style>

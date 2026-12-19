@@ -2,6 +2,8 @@
   import { openGloss, holdGloss, recGloss, paceGloss } from './glossary.svelte.js';
   import { db, getMeta, setMeta, currentSettings } from '../data/db.js';
   import { backupDue } from '../data/store.js';
+  import DropboxCard from './DropboxCard.svelte';
+  import { status as syncStatus, isWaiting, startConnect } from '../data/sync.js';
   import { payPeriod, todayISO, formatK } from '../engine/everyday.js';
   import { load as loadStore, empName, locName } from './store.svelte.js';
   import { homeDrafts, incompleteSection, missingOf, visitTime } from '../engine/visit.js';
@@ -48,6 +50,7 @@
       today, period, empty: !visits.length,
       spent: inPeriod.reduce((n, v) => n + (v.fee || 0) + (v.tip || 0), 0), count: inPeriod.length,
       backup: await backupDue(db, s.backupReminderDays),
+      sync: await syncStatus(),
       notices: ((await getMeta('notices')) || []).filter(n => !n.seen),
       proposals: proposals.filter(p => !p.dismissed).map(p => ({ ...p, loc: locs.get(p.locationId), count: visits.filter(v => v.locationId === p.locationId).length })),
     };
@@ -99,11 +102,12 @@
       </div>
     {/each}
     {#if state.empty}
-      <div class="card paper stack">
-        <p>No data yet.</p>
-        <button class="pill" onclick={onSettings}>import in Settings →</button>
-      </div>
-    {:else if state.backup.due}
+      <DropboxCard {onSettings} />
+    {:else if state.sync.connected && state.sync.needsSignIn}
+      <button class="wl" onclick={startConnect}>Dropbox signed out · connect again</button>
+    {:else if state.sync.connected && isWaiting(state.sync)}
+      <button class="wl" onclick={onSettings}>not in Dropbox since {state.sync.lastOkAt ? Math.max(1, Math.floor((Date.now() - Date.parse(state.sync.lastOkAt)) / 86400000)) + ' d' : 'the start'} · Settings › Sync</button>
+    {:else if state.backup.due && !state.sync.connected}
       <div class="card paper stack">
         <h2 class="warn">Backup</h2>
         <p>{state.backup.last ? `Last backup ${Math.floor((Date.now() - Date.parse(state.backup.last)) / 86400000)} days ago.` : 'No backup yet.'}</p>
@@ -183,6 +187,7 @@
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
+  .wl { display: block; width: 100%; text-align: left; font-size: 12px; color: var(--warn); padding: 4px 2px 10px; min-height: 32px; }
   .plw { display: block; width: 100%; padding: 0; text-align: left; }
   .gear { font-size: 18px; margin-left: 10px; width: 36px; height: 36px; color: var(--text2); }
   .head { align-items: center; }

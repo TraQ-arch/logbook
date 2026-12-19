@@ -71,6 +71,7 @@ export const DEFAULT_SETTINGS = {
   timezone: 'Asia/Ho_Chi_Minh',
   relockHours: 3,
   backupReminderDays: 7,
+  syncKeepDays: 60,          // Dropbox: daily copies kept (days)
   draftReminderDays: 7,
   optionalDays: 30,         // a logged visit without codes stays on the Incomplete page this long
   continueHours: 4,         // New Visit offers to continue a draft this close in time
