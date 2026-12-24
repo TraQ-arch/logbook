@@ -17,10 +17,11 @@ const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, n) => (o[n] ?? '–'));
 
 // ---------- the words (Olivier's yes asked 13 Dec; {…} filled from the data) ----------
 export const TEXT = {
+  // Value in three bands (Olivier, 19 Dec): good (7+), around fair (5.5 to 7), below fair; tip gaps under 20k ignored
   value: { title: 'Value', what: 'What you got for what you paid. 6 is exactly fair. Your rating is not part of it.',
-    tip: 'The tip did it: {over}k above fair. Next time with {who}, start from LIVE ({live}k).',
-    fee: 'The price did it: {paid}k against a usual {usual}k for {kind}.',
-    quality: 'Service and looks were thin for this price.', fair: 'Fair or better.' },
+    good: { quality: 'Good value: service well above the price.', tip: 'Good value: tip {d}k under fair.', fee: 'Good value: a low fee for {kind}.', none: 'Good value.' },
+    fair: { none: 'Fair.', tipHigh: 'Fair; the tip ran {d}k above fair.', tipLow: 'Fair; the tip ran {d}k under fair.', fee: 'Fair; the fee ran high for {kind} ({paid}k against a usual {usual}k).', quality: 'Fair; the service was thin for the price.' },
+    below: { tip: 'Below fair: tip {d}k above fair. Next time with {who}, start from LIVE ({live}k).', fee: 'Below fair: price {paid}k against a usual {usual}k for {kind}.', quality: 'Below fair: service thin for the price.', none: 'Below fair.' } },
   live: { title: 'Fair tip · LIVE', what: 'The tip this service earns at your own rate: {t0}k plus {slope}k per service point, scaled to the duration, never below the respect floor.',
     above: 'You paid {d}k above it.', below: 'You paid {d}k below it.', even: 'You paid it.', nv: 'Tap LIVE to use it.' },
   past: { title: 'PAST', what: 'What you usually tip {who}, moved by today’s service against his usual.',
@@ -34,16 +35,29 @@ export const TEXT = {
   feel: { title: 'Feel gap', what: 'Your ratings minus the suggested ones, on average over his visits.',
     above: 'Something beyond the service counts with him.', below: 'The service rates better than you feel it.' },
   generosity: { title: 'Generosity', what: 'Your median tip with {whom} against fair, over {n} visits: {r}×.',
-    'Habit Tax': 'Start from LIVE next time.', 'Luxury Tax': 'Start from LIVE next time.', 'Soft Touch': 'A little above fair.', 'Bargain Hunter': 'Below fair, rated highly.' },
-  consistency: { title: 'Consistency', what: 'How much your ratings vary: σ {sd} over {n} rated visits. Steady up to {lim}.' },
+    'Bargain Hunter': 'Good value for sessions you rate highly. Nothing to change.', 'Strictly Business': 'Under fair: fine while the sessions stay plain.',
+    'Market Standard': 'In line with fair. Nothing to change.', 'Conscious Generosity': 'About {x}k over fair per visit, for sessions you rate highly.',
+    'Soft Touch': 'About {x}k over fair per visit; start from LIVE next time.', 'Luxury Tax': 'About {x}k over fair per visit; start from LIVE next time.',
+    'Habit Tax': 'About {x}k over fair per visit; start from LIVE next time.' },
+  consistency: { title: 'Consistency', what: 'Your ratings usually land within {sd} points of your average for {whom} ({mean}), over {n} rated visits. Steady up to ± {lim}.',
+    whatNone: 'Too few rated visits to say ({n} of {min}).',
+    'Valeur Sûre': 'Steady and rated highly: a safe choice.', 'No Bargain, No Rip-off': 'Steady, without standing out.',
+    'High-stakes Gamble': 'Rated highly on average, but uneven: expect some weaker visits.', 'High-Volatility': 'Uneven and not rated highly.', Uncharted: 'A few more rated visits will tell.' },
   retention: { title: 'Retention', what: 'When you last came and how often: {since} days ago, usual gap {gap} days.',
     whatOne: 'When you last came: {since} days ago, one visit day.',
     rules: { 'Fresh Discovery': 'One visit day, {fresh} days ago or less.', 'Passing Through': 'One visit day, long ago.', 'Forgotten Gem': 'Rated highly, and gone a long while.',
       Drifted: 'Gone more than {ratio} times the usual gap.', 'Guilty Pleasure': 'Regular, rated highly, median Value under {gv}.', 'Feels Like Home': 'Regular, usual gap {home} days or less.',
-      'Steady Orbit': 'Regular, at his own pace.', Retired: 'Marked retired.', Shelved: 'Marked archived.' } },
+      'Steady Orbit': 'Regular, at his own pace.', Retired: 'Marked retired.', Shelved: 'Marked archived.' },
+    todo: { 'Fresh Discovery': 'First visit {since} days ago; a second one will tell.', 'Passing Through': 'One visit, {since} days ago.',
+      'Forgotten Gem': 'Rated highly, last visit {since} days ago: worth a return.', Drifted: 'Last visit {since} days ago; usual gap {gap} days.',
+      'Guilty Pleasure': 'Often and rated highly, but Value stays under {gv}: check the tip.', 'Feels Like Home': 'Regular: about every {gap} days.',
+      'Steady Orbit': 'Regular: about every {gap} days.', Retired: '', Shelved: '' } },
   diversity: { title: 'Diversity', what: 'People you have seen here: {u} over {n} visits.',
     rules: { 'First-Timer Spot': 'One visit.', 'Solo Sanctuary': 'Always the same person.', 'Star-Dependent Hub': 'One person has {star}% or more.',
-      'Rotating Boutique': 'Many people for the visits.', 'Safe Haven': 'A few people, none dominant.' } },
+      'Rotating Boutique': 'Many people for the visits.', 'Safe Haven': 'A few people, none dominant.' },
+    todo: { 'First-Timer Spot': 'One visit so far.', 'Solo Sanctuary': 'You come here for one person.',
+      'Star-Dependent Hub': 'Mostly one person ({share}%): the place depends on them.', 'Rotating Boutique': 'Little continuity: a new face most times.',
+      'Safe Haven': 'Several people you know: a place to rely on.' } },
   staff: { title: 'Staff to watch', anchor: 'Most visits here ({n}).', mvp: 'Best median Value here ({v}).', wvp: 'Rated highly, Value under {wv}.',
     warning: 'Rating under {wr} or Value under {wl}.', top: 'Best ratings here.' },
   recs: { title: 'Why listed', bestValue: 'Median Value {v} over his last {n}, rating {r}.', overdue: '{since} days since, usual gap {gap}.', overdueRe: 'Réessayer on.',
@@ -79,12 +93,19 @@ export function visitCard(key, v, f, { settings: s, enriched, empMap }) {
     const eT = s.eCredit * (Ef - s.eMedian);
     const emp = empMap?.get(v.employeeId);
     const looks = emp ? [emp.beau, emp.size, emp.tech].map(x => (has(x) ? d1(x) : '–')).join(' · ') : 'median';
-    let todo = TEXT.value.fair;
-    if (has(f.value) && f.value < s.fairPoint) {
-      const parts = [['tip', tipT ?? 0], ['fee', feeT ?? 0], ['quality', (f.B ?? 0) - s.fairPoint]].sort((a, b) => a[1] - b[1]);
-      const worst = parts[0][0];
-      todo = worst === 'tip' ? fill(TEXT.value.tip, { over: k(v.tip - f.live), who, live: k(f.live) })
-        : worst === 'fee' ? fill(TEXT.value.fee, { paid: k(paid), usual: k(usual * dur / 90), kind: v.kind || g }) : TEXT.value.quality;
+    // Each part's pull on Value (half of B and of F each), the tip ignored under 20k
+    const tipGap = has(v.tip) && has(f.live) ? v.tip - f.live : null;
+    const tipMatters = tipGap != null && Math.abs(tipGap) >= 20000;
+    const parts = [['quality', ((f.B ?? s.fairPoint) - s.fairPoint) / 2], ['tip', tipMatters ? (tipT ?? 0) / 2 : 0], ['fee', (feeT ?? 0) / 2]];
+    const best = [...parts].sort((x, y) => y[1] - x[1])[0], worst = [...parts].sort((x, y) => x[1] - y[1])[0];
+    const o = { d: tipGap != null ? k(Math.abs(tipGap)) : '–', who, live: k(f.live), paid: k(paid), usual: k(usual * dur / 90), kind: v.kind || g };
+    const V = TEXT.value;
+    let todo = '';
+    if (has(f.value)) {
+      if (f.value >= 7) todo = fill(best[1] > 0.15 ? V.good[best[0]] : V.good.none, o);
+      else if (f.value >= 5.5) todo = worst[1] <= -0.25 ? fill(worst[0] === 'tip' ? V.fair.tipHigh : V.fair[worst[0]], o)
+        : tipMatters && tipGap < 0 && (tipT ?? 0) > 0.5 ? fill(V.fair.tipLow, o) : V.fair.none;
+      else todo = fill(worst[1] < 0 ? V.below[worst[0]] : V.below.none, o);
     }
     return {
       key, title: TEXT.value.title, figure: d1(f.value), what: TEXT.value.what,
@@ -189,13 +210,15 @@ export function profileCard(key, P, { settings: s, allProfiles = [], asOf, label
       what: fill(TEXT.generosity.what, { whom, n: st.nG, r: has(st.G) ? st.G.toFixed(2) : '–' }) + (G?.text ? ' ' + G.text : ''),
       formula: { text: 'median ( tip ÷ fair tip )', calc: `${st.nG} visits with a tip`, result: has(st.G) ? st.G.toFixed(2) : '–' },
       cols: [], inputs: [{ label: 'rated highly', vals: `mean ${d1(st.ratingMean)}`, effect: (st.ratingMean ?? 0) >= L.ratedHighly ? `≥ ${L.ratedHighly}` : `< ${L.ratedHighly}` }],
-      range: rangeOf(allProfiles.map(p => p.G), st.G, { fair: 1, fmt: x => x.toFixed(2) + '×' }), todo: TEXT.generosity[lb] || '' };
+      range: rangeOf(allProfiles.map(p => p.G), st.G, { fair: 1, fmt: x => x.toFixed(2) + '×' }),
+      todo: fill(TEXT.generosity[lb] || '', { x: k(median(P.visits.filter(x => has(x.tip) && has(x.live)).map(x => x.tip - x.live)) ?? 0) }) };
   }
   if (key === 'consistency') {
     const c = consistency(st, L);
-    return { key, title: c.label, figure: has(c.sd) ? 'σ ' + d1(c.sd) : '–', what: fill(TEXT.consistency.what, { sd: d1(c.sd), n: st.nRated, lim: d1(L.consistency.sigma) }),
+    return { key, title: c.label, figure: has(c.sd) ? '± ' + d1(c.sd) : '–',
+      what: has(c.sd) ? fill(TEXT.consistency.what, { sd: d1(c.sd), whom, mean: d1(st.ratingMean), n: st.nRated, lim: d1(L.consistency.sigma) }) : fill(TEXT.consistency.whatNone, { n: st.nRated, min: L.consistency.minRated }),
       formula: null, cols: [], inputs: [{ label: 'rated highly', vals: `mean ${d1(st.ratingMean)}`, effect: (st.ratingMean ?? 0) >= L.ratedHighly ? `≥ ${L.ratedHighly}` : `< ${L.ratedHighly}` }],
-      range: rangeOf(allProfiles.map(p => p.sd), c.sd, { fair: L.consistency.sigma }), todo: '' };
+      range: rangeOf(allProfiles.map(p => p.sd), c.sd, { fair: L.consistency.sigma, fmt: x => '± ' + d1(x) }), todo: TEXT.consistency[c.label] || '' };
   }
   if (key === 'retention') {
     const lb = retention(st, L, { retired, location: P.type === 'location' });
@@ -204,13 +227,14 @@ export function profileCard(key, P, { settings: s, allProfiles = [], asOf, label
       what: st.days >= 2 ? fill(TEXT.retention.what, { since: st.since, gap: has(st.gapMed) ? Math.round(st.gapMed) : '–' }) : fill(TEXT.retention.whatOne, { since: st.since }),
       formula: null, cols: [], inputs: [],
       rule: fill(TEXT.retention.rules[lb] || '', { fresh: r.freshDays, ratio: r.driftRatio, gv: d1(r.guiltyValue), home: r.homeGap }),
-      range: null, todo: '' };
+      range: null, todo: fill(TEXT.retention.todo[lb] || '', { since: st.since, gap: has(st.gapMed) ? Math.round(st.gapMed) : '–', gv: d1(r.guiltyValue) }) };
   }
   if (key === 'diversity') {
     const dv = diversity(P.visits, L);
     return { key, title: dv.label || TEXT.diversity.title, figure: `${dv.unique} · ${dv.n}`, what: fill(TEXT.diversity.what, { u: dv.unique, n: dv.n }),
       formula: null, cols: [], inputs: dv.n ? [{ label: 'largest share', vals: Math.round(dv.share * 100) + '%', effect: '' }] : [],
-      rule: fill(TEXT.diversity.rules[dv.label] || '', { star: Math.round(L.diversity.starShare * 100) }), range: null, todo: '' };
+      rule: fill(TEXT.diversity.rules[dv.label] || '', { star: Math.round(L.diversity.starShare * 100) }), range: null,
+      todo: fill(TEXT.diversity.todo[dv.label] || '', { share: Math.round((dv.share || 0) * 100) }) };
   }
   if (key === 'staff' && role) {
     const w = L.staff, t = TEXT.staff;
@@ -258,7 +282,7 @@ export function generalGlossary(s) {
     { title: 'Suggested rating', what: fill(T.rec.what, { a: Math.round(s.rating.blend * 100), b: Math.round((1 - s.rating.blend) * 100) }), lines: [`${s.rating.a.toFixed(2)} + ${s.rating.ome.toFixed(2)} Ome + ${s.rating.ohim.toFixed(2)} Ohim`, `mixed from ${s.rating.minHistory} earlier visits`] },
     { title: 'Feel gap', what: T.feel.what, lines: [] },
     { title: 'Generosity', what: fill(T.generosity.what, { whom: 'a person or place', n: s.labels.generosity.minVisits + '+', r: 'x' }), lines: [`under ${s.labels.generosity.lean} · to ${s.labels.generosity.fair} · to ${s.labels.generosity.generous} · above`, `rated highly = mean rating ≥ ${s.labels.ratedHighly}`] },
-    { title: 'Consistency', what: fill(T.consistency.what, { sd: 'σ', n: s.labels.consistency.minRated + '+', lim: d1(s.labels.consistency.sigma) }), lines: [] },
+    { title: 'Consistency', what: `How far your ratings usually land from their average, in points (±). Steady up to ± ${d1(s.labels.consistency.sigma)}; from ${s.labels.consistency.minRated} rated visits.`, lines: [] },
     { title: 'Retention', what: T.retention.what.replace('{since}', 'n').replace('{gap}', 'g'), lines: Object.entries(T.retention.rules).map(([n, r]) => `${n}: ${fill(r, { fresh: s.labels.retention.freshDays, ratio: s.labels.retention.driftRatio, gv: d1(s.labels.retention.guiltyValue), home: s.labels.retention.homeGap })}`) },
     { title: 'Diversity', what: T.diversity.what.replace('{u}', 'p').replace('{n}', 'n'), lines: Object.entries(T.diversity.rules).map(([n, r]) => `${n}: ${fill(r, { star: Math.round(s.labels.diversity.starShare * 100) })}`) },
     { title: 'Staff to watch', what: '', lines: [`Anchor: ${fill(T.staff.anchor, { n: s.labels.staff.anchorMin + '+' })}`, 'MVP: best median Value', `WVP: ${fill(T.staff.wvp, { wv: d1(s.labels.staff.wvpValue) })}`, `Warning: ${fill(T.staff.warning, { wr: d1(s.labels.staff.warnRating), wl: d1(s.labels.staff.warnValue) })}`, `Top performers: ${T.staff.top}`] },

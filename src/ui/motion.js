@@ -142,28 +142,29 @@ function parentUp(pseudo) { anim(pseudo, [{ transform: `scale(${MOTION.parent})`
 function grow(from, dur = D(), arriving = null) {
   if (!from) { anim(NEW, [{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'scale(1)' }], { duration: dur * 0.7 }); return; }
   // Olivier's prototype (artboard 27): the page opens as the tapped capsule, in its colour, and grows to the full
-  // screen (decelerating, 85% of the time); its colour turns into the page's over the first 60%; the page's
-  // content appears over it from 30% to 80%. Drawn as the page clipped to the shape, under a coloured layer
-  // of the same shape that fades away.
+  // screen over the whole 300 ms (decelerating; 19 Dec: no longer done at 85%, it read too fast); its colour turns
+  // into the page's; the page's content appears over the last part. Drawn as the page clipped to the shape,
+  // under a coloured layer of the same shape that fades away.
   const pc = arriving || screenColor(), F = FULLBOX();
-  const shape = [{ offset: 0, easing: DEC, b: from }, { offset: 0.85, b: F }, { offset: 1, b: F }];
-  anim(MORPH, shape.map(k => ({ ...geo(k.b, null, undefined), offset: k.offset, ...(k.easing ? { easing: k.easing } : {}) })).map(stripUndef), { duration: dur, easing: 'linear' });
-  anim(MORPH, [{ backgroundColor: from.c }, { backgroundColor: pc, offset: 0.6 }, { backgroundColor: pc }], { duration: dur, easing: 'linear' });
-  anim(MORPH, [{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0, offset: 0.8 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
-  anim(NEW, [{ clipPath: inset(from), offset: 0, easing: DEC }, { clipPath: FULL, offset: 0.85 }, { clipPath: FULL }], { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ ...geo(from, null), offset: 0 }, { ...geo(F, null), offset: 1 }].map(stripUndef), { duration: dur, easing: DEC });
+  anim(MORPH, [{ backgroundColor: from.c }, { backgroundColor: pc, offset: 0.65 }, { backgroundColor: pc }], { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0, offset: 1 }], { duration: dur, easing: 'linear' });
+  anim(NEW, [{ clipPath: inset(from) }, { clipPath: FULL }], { duration: dur, easing: DEC });
 }
 function shrink(to, leaving, dur = D() * 0.85) {
   if (!to) {
     anim(OLD, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.96)' }], { duration: D() * 0.6, easing: ACC });
     return;
   }
-  // Reverse: the content gives way to the page's colour over the first 30% while the page closes into the
-  // capsule (accelerating) and takes the capsule's colour; the shape vanishes onto the real capsule.
+  // Reverse (19 Dec, after the phone test: the content stayed in the shrinking shape and vanished at the end in a
+  // flash): the page's content fades out during the first third, so what closes into the capsule is plain colour,
+  // and the coloured layer takes the capsule's colour and hands over to the real capsule at the very end.
   const F = FULLBOX(), pc = leaving || to.c;
   anim(OLD, [{ clipPath: FULL, offset: 0, easing: ACC }, { clipPath: inset(to), offset: 0.9 }, { clipPath: inset(to) }], { duration: dur, easing: 'linear' });
+  anim(OLD, [{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
   anim(MORPH, [{ ...geo(F, null), offset: 0, easing: ACC }, { ...geo(to, null), offset: 0.9 }, { ...geo(to, null) }].map(stripUndef), { duration: dur, easing: 'linear' });
   anim(MORPH, [{ backgroundColor: pc }, { backgroundColor: pc, offset: 0.35 }, { backgroundColor: to.c, offset: 0.9 }, { backgroundColor: to.c }], { duration: dur, easing: 'linear' });
-  anim(MORPH, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.9 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
+  anim(MORPH, [{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: dur, easing: 'linear' });
 }
 const stripUndef = k => { for (const x in k) if (k[x] === undefined || k[x] === null) delete k[x]; return k; };
 

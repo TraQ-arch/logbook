@@ -113,7 +113,7 @@
           <span class="circ" style="left:calc(50% + 8px);top:40px;background:{ptone('location', 'rating', st.ratingMax)}">{fmt1(st.ratingMax)}</span>
           <span class="circ" style="left:calc(50% - 20px);top:74px;background:{ptone('location', 'value', st.valueMin)}">{fmt1(st.valueMin)}</span>
         </div>
-        <button class="foot" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}σ {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
+        <button class="foot" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}± {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
       <div><div class="pillh">DIVERSITY</div>
         <div class="cell"><span class="cap1">unique staff</span>
           <span class="ring" style="left:4px;top:16px;background:var(--b-C2A8AB)">{P.diversity.unique}</span>

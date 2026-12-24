@@ -109,7 +109,7 @@
         <button class="rc" onclick={() => k !== 'prev' && shownOr(k) != null && openGloss(k, ctx)}><span class="rl">{L}</span><span class="rv" class:u={k === 'live'}>{shownOr(k) == null ? '–' : kNum(shownOr(k))}{#if shownOr(k) != null}<span class="k2">k</span>{/if}</span></button>
       {/each}
     </div>
-    <div class="pale">{#if !atSave}{sh.imported ? 'imported · today' : 'today'}{:else if !diffs.length}same today · settings v{sh.settingsVersion ?? '?'}{:else}today {diffs.map(([L, k]) => `${L} ${F[k] == null ? '–' : kNum(F[k]) + 'k'}`).join(' · ')} · settings v{S.version}{/if}</div>
+    {#if atSave && diffs.length}<div class="pale">today: {diffs.map(([L, k]) => `${L} ${F[k] == null ? '–' : kNum(F[k]) + 'k'}`).join(' · ')}</div>{/if}
     {#if v.notes || v.forNextTime}
       <div class="nt">
         {#if v.notes}<div class="lb">Notes</div><div class="tx copy">{v.notes}</div>{/if}

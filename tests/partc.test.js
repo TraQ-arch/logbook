@@ -33,10 +33,21 @@ describe('visit glossary cards', () => {
     expect(Number(c.cols[0][0].val)).toBeCloseTo(f.B, 1);
     expect(Number(c.cols[0][1].val)).toBeCloseTo(f.F, 1);
     expect(f.value).toBeLessThan(s.fairPoint);
-    expect(c.todo).toContain('The tip did it');
+    expect(c.todo).toMatch(/^Below fair: tip \d+k above fair/);
     expect(c.todo).toContain('e Ana');
     expect(c.range.med).toBeGreaterThan(c.range.min);
   });
+  it('Value in three bands; a tip gap under 20k is ignored', () => {
+    const v = { ...visits[0], tip: 311000, fee: 200000 };
+    const base = { S: 6, E: 7, ome: 6, ohim: 6, live: 300000, floor: 75000 };
+    const card = f => visitCard('value', v, { ...base, ...f }, { settings: s, enriched, empMap: employees }).todo;
+    expect(card({ value: 6.0, B: 6.0, F: 6.0 })).toBe('Fair.');                                   // 11k over fair: ignored
+    expect(card({ value: 7.6, B: 9.2, F: 6.0 })).toBe('Good value: service well above the price.');
+    expect(card({ value: 4.6, B: 3.2, F: 6.0 })).toBe('Below fair: service thin for the price.');
+    const v2 = { ...v, tip: 360000 };
+    expect(visitCard('value', v2, { ...base, value: 5.8, B: 6.2, F: 5.4 }, { settings: s, enriched, empMap: employees }).todo).toBe('Fair; the tip ran 60k above fair.');
+  });
+
   it('fair tip: rate against floor, and the visit-view line', () => {
     const v = visits[4], f = at(v.id);
     const c = visitCard('live', v, f, { settings: s, enriched, empMap: employees });
@@ -70,6 +81,17 @@ describe('profile, list and pacing cards', () => {
     expect(c.what).toMatch(/over \d+ visits: \d\.\d\d×/);
     expect(c.title).not.toBe('');
   });
+  it('every profile label gets its own line', () => {
+    const P = { type: 'employee', rec: employees.get('E1'), visits: enriched };
+    for (const key of ['generosity', 'consistency', 'retention']) {
+      const c = profileCard(key, P, { settings: s, allProfiles: [], asOf: '2026-03-01' });
+      expect(c.todo.length, key).toBeGreaterThan(0);
+      expect(c.todo).not.toMatch(/\{|undefined|NaN/);
+    }
+    const cons = profileCard('consistency', P, { settings: s, allProfiles: [], asOf: '2026-03-01' });
+    expect(cons.figure.startsWith('± ')).toBe(true); expect(cons.what).not.toContain('σ');
+  });
+
   it('retention gives the rule that matched', () => {
     const c = profileCard('retention', { type: 'employee', rec: employees.get('E1'), visits: enriched }, { settings: s, allProfiles: [], asOf: '2026-03-01' });
     expect(c.rule.length).toBeGreaterThan(0);
@@ -109,5 +131,16 @@ describe('calibration console', () => {
   it('setPath copies, never changes the original', () => {
     const p = setPath(s, 'tier.sWindow', 1.5);
     expect(p.tier.sWindow).toBe(1.5); expect(s.tier.sWindow).toBe(1.0); expect(p.tier.eWindow).toBe(1.2);
+  });
+});
+
+import { rangePlot } from '../src/ui/profile.js';
+describe('range plot, the standard way', () => {
+  it('a pill for the middle half, a line to the normal extremes, dots only for outliers', () => {
+    const r = rangePlot([6, 6.5, 7, 7, 7.5, 8, 2]);
+    expect(r.dots).toEqual([20]);                 // 2.0 is far outside: an outlier
+    expect(r.wLeft).toBe(60); expect(r.wRight).toBe(80);
+    expect(r.med).toBe(70);
+    expect(rangePlot([5, 6, 7]).dots).toEqual([]);
   });
 });

@@ -117,7 +117,7 @@
           <span class="circ" style="left:calc(50% + 8px);top:40px;background:{ptone('employee', 'rating', st.ratingMax)}">{fmt1(st.ratingMax)}</span>
           <span class="circ" style="left:calc(50% - 20px);top:74px;background:{ptone('employee', 'value', st.valueMin)}">{fmt1(st.valueMin)}</span>
         </div>
-        <button class="foot" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}σ {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
+        <button class="foot" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}± {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
       <div><div class="pillh">RETENTION</div>
         <div class="cell"><span class="cap1">days since last</span>
           <span class="ring" style="left:4px;top:16px;background:{sinceColour}">{st.since}</span>

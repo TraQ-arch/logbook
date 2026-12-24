@@ -40,7 +40,7 @@ export function sections(s, { sharedCount = 0, cCount = 0, levels = 0 } = {}) {
       { id: 'labels', name: 'Labels', line: ['generosity · consistency', 'retention · diversity · staff'], fields: [
         { path: 'labels.generosity.minVisits', label: 'generosity from visits', kind: 'int' },
         { path: 'labels.generosity.lean', label: 'generosity: under fair', kind: 'num', step: 0.01 }, { path: 'labels.generosity.fair', label: 'generosity: fair to', kind: 'num', step: 0.01 }, { path: 'labels.generosity.generous', label: 'generosity: generous to', kind: 'num', step: 0.01 },
-        { path: 'labels.consistency.minRated', label: 'consistency from rated visits', kind: 'int' }, { path: 'labels.consistency.sigma', label: 'steady up to σ', kind: 'num', step: 0.1 },
+        { path: 'labels.consistency.minRated', label: 'consistency from rated visits', kind: 'int' }, { path: 'labels.consistency.sigma', label: 'steady up to ± (points)', kind: 'num', step: 0.1 },
         { path: 'labels.retention.freshDays', label: 'fresh up to (days)', kind: 'int' }, { path: 'labels.retention.driftRatio', label: 'drifted beyond × usual gap', kind: 'num', step: 0.1 },
         { path: 'labels.retention.driftMinDays', label: 'drifted from (days)', kind: 'int' }, { path: 'labels.retention.regularDays', label: 'regular from visit days', kind: 'int' },
         { path: 'labels.retention.guiltyValue', label: 'guilty pleasure: Value under', kind: 'num', step: 0.1 }, { path: 'labels.retention.homeGap', label: 'feels like home: gap up to (days)', kind: 'int' },
