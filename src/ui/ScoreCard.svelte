@@ -10,7 +10,7 @@
   <div class="scl"><span class="lb">{#if pre}<span class="pre">{pre}</span>{" "}{/if}{label}</span><span class="nt">{note}</span></div>
   <div class="big" class:up>{fmt1(x)}{#if suffix}<span class="sx">{suffix}</span>{/if}</div>
   <div class="sq">{#each scale(family, kind) as c}<span style="background:{c}"></span>{/each}</div>
-  <div class="plot">{#if plot}<span class="wh" style="left:{plot.wLeft}%;width:{plot.wRight - plot.wLeft}%"></span><span class="bar" style="left:{plot.left}%;width:{plot.width}%"></span><span class="md" style="left:calc({plot.med}% - 1px)"></span>{#each plot.dots as d}<span class="d" style="left:calc({d}% - 3.5px)"></span>{/each}{/if}</div>
+  <div class="plot">{#if plot}<span class="bar" style="left:calc({plot.left}% - 3.5px);width:calc({plot.right - plot.left}% + 7px)"></span>{#each plot.dots as d}<span class="d" style="left:calc({d}% - 3.5px)"></span>{/each}{/if}</div>
 </div>
 
 <style>
@@ -27,6 +27,4 @@
   .plot { height: 18px; margin: 0 -12px; position: relative; }
   .d { width: 7px; height: 7px; border-radius: 50%; background: var(--b-26281F); position: absolute; top: 5.5px; }
   .bar { height: 7px; border-radius: 4px; background: var(--b-26281F); position: absolute; top: 5.5px; }
-  .wh { height: 1.5px; background: var(--b-26281F); position: absolute; top: 8.25px; opacity: 0.7; }
-  .md { width: 2px; height: 11px; border-radius: 1px; background: var(--b-F5F5EC); position: absolute; top: 3.5px; box-shadow: 0 0 0 0.5px var(--b-26281F); }
 </style>

@@ -74,10 +74,12 @@
     const origin = removed.length === 1 ? top.from : null;
     if (!fromHistory) { ignorePop++; history.go(-removed.length); }
     return go(isForm ? 'nvClose' : 'pop', async () => {
+      // Fresh data first (read again only if something was written), then the screen, drawn once: nothing may
+      // redraw it after the motion (26 Dec: a second drawing 400 ms later was the flash).
+      await loadStore();
       for (const x of removed) forget('scroll:page:' + x.key);
       stack = stack.slice(0, n);
       await settle(); backTo();
-      setTimeout(() => version++, 400);
     }, { to: () => (isForm ? (barOn(after) ? plusBox() : null) : stillThere(origin)), bar: barMove(top, after) });
   }
   // A page already in the trail is never opened twice: jump back to it instead
@@ -94,6 +96,7 @@
     const before = page, n = stack.length;
     if (n) { ignorePop++; history.go(-n); }
     return go(kind, async () => {
+      await loadStore();
       for (const x of stack) forget('scroll:page:' + x.key);
       stack = []; tab = t;
       if (top) forget('scroll:tab:' + t);

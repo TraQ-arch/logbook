@@ -48,6 +48,13 @@ describe('visit glossary cards', () => {
     expect(visitCard('value', v2, { ...base, value: 5.8, B: 6.2, F: 5.4 }, { settings: s, enriched, empMap: employees }).todo).toBe('Fair; the tip ran 60k above fair.');
   });
 
+  it('Value fee line: the fee alone, per 90, against the fee reference', () => {
+    const base = { S: 6, E: 7, ome: 6, ohim: 6, live: 300000, floor: 75000, value: 5.6, B: 6.0, F: 5.2 };
+    const todo = v => visitCard('value', { ...visits[0], tip: 300000, ...v }, base, { settings: s, enriched, empMap: employees }).todo;
+    expect(todo({ fee: 325000 })).toBe('Fair; fee 325k against the 225k reference.');
+    expect(todo({ fee: 400000, duration: 120 })).toBe('Fair; fee 300k per 90 against the 225k reference.');
+  });
+
   it('fair tip: rate against floor, and the visit-view line', () => {
     const v = visits[4], f = at(v.id);
     const c = visitCard('live', v, f, { settings: s, enriched, empMap: employees });
@@ -135,12 +142,12 @@ describe('calibration console', () => {
 });
 
 import { rangePlot } from '../src/ui/profile.js';
-describe('range plot, the standard way', () => {
-  it('a pill for the middle half, a line to the normal extremes, dots only for outliers', () => {
+describe('range plot', () => {
+  it('one capsule from the lowest to the highest score, dots only for outliers', () => {
     const r = rangePlot([6, 6.5, 7, 7, 7.5, 8, 2]);
     expect(r.dots).toEqual([20]);                 // 2.0 is far outside: an outlier
-    expect(r.wLeft).toBe(60); expect(r.wRight).toBe(80);
-    expect(r.med).toBe(70);
-    expect(rangePlot([5, 6, 7]).dots).toEqual([]);
+    expect(r.left).toBe(60); expect(r.right).toBe(80);
+    expect(rangePlot([5, 6, 7])).toEqual({ left: 50, right: 70, dots: [] });
+    expect(rangePlot([8.9, 8.9, 8.9, 8.9, 8.9, 8.4, 9.3]).dots).toEqual([]);   // very steady: 0.5 lower is no outlier
   });
 });

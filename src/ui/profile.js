@@ -25,18 +25,19 @@ export const PROFILE_GRADIENTS = {
 export const scale = (family, kind) => (kind === 'ome' || kind === 'ohim' ? GRADIENTS[kind] : PROFILE_GRADIENTS[family][kind]);
 export const ptone = (family, kind, x) => { const b = bracket(x); return b === null ? 'var(--b-EEEDE6)' : scale(family, kind)[b]; };
 
-// Range plot, the standard way (Olivier, 19 Dec; no axis, positions in % of 0–10): a pill for the middle half
-// (quartiles), a median tick, a thin line out to the lowest and highest normal values, and dots only for real
-// outliers (more than 1.5 × the pill's width beyond it).
+// Range plot (Olivier, 26 Dec; no axis, positions in % of 0–10): one long capsule from the lowest to the
+// highest score, leaving out real outliers, which show as separate dots. An outlier lies more than 1.5 × the
+// width of the middle half beyond that half, and at least 1 point: with very steady scores, a visit 0.5 lower is
+// no outlier. No median tick: the big number on the card says it.
 export function rangePlot(xs) {
   const a = xs.filter(Number.isFinite).sort((x, y) => x - y);
   if (!a.length) return null;
-  const q1 = quantile(a, 0.25), q3 = quantile(a, 0.75), med = quantile(a, 0.5), iqr = q3 - q1;
-  const lo = q1 - 1.5 * iqr - 1e-9, hi = q3 + 1.5 * iqr + 1e-9;
+  const q1 = quantile(a, 0.25), q3 = quantile(a, 0.75), far = Math.max(1.5 * (q3 - q1), 1) + 1e-9;
+  const lo = q1 - far, hi = q3 + far;
   const inside = a.filter(x => x >= lo && x <= hi);
   const pct = x => Math.max(0, Math.min(100, x * 10));
   const dots = [...new Set(a.filter(x => x < lo || x > hi).map(x => Math.round(x * 10) / 10))].map(pct);
-  return { left: pct(q1), width: Math.max(2, pct(q3) - pct(q1)), med: pct(med), wLeft: pct(inside[0]), wRight: pct(inside[inside.length - 1]), dots };
+  return { left: pct(inside[0]), right: pct(inside[inside.length - 1]), dots };
 }
 
 // Contact links. Zalo opens the person's Zalo profile, never a call [Olivier, 11 Dec].

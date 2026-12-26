@@ -20,8 +20,8 @@ export const TEXT = {
   // Value in three bands (Olivier, 19 Dec): good (7+), around fair (5.5 to 7), below fair; tip gaps under 20k ignored
   value: { title: 'Value', what: 'What you got for what you paid. 6 is exactly fair. Your rating is not part of it.',
     good: { quality: 'Good value: service well above the price.', tip: 'Good value: tip {d}k under fair.', fee: 'Good value: a low fee for {kind}.', none: 'Good value.' },
-    fair: { none: 'Fair.', tipHigh: 'Fair; the tip ran {d}k above fair.', tipLow: 'Fair; the tip ran {d}k under fair.', fee: 'Fair; the fee ran high for {kind} ({paid}k against a usual {usual}k).', quality: 'Fair; the service was thin for the price.' },
-    below: { tip: 'Below fair: tip {d}k above fair. Next time with {who}, start from LIVE ({live}k).', fee: 'Below fair: price {paid}k against a usual {usual}k for {kind}.', quality: 'Below fair: service thin for the price.', none: 'Below fair.' } },
+    fair: { none: 'Fair.', tipHigh: 'Fair; the tip ran {d}k above fair.', tipLow: 'Fair; the tip ran {d}k under fair.', fee: 'Fair; fee {fee}k{per} against the {ref}k reference.', quality: 'Fair; the service was thin for the price.' },
+    below: { tip: 'Below fair: tip {d}k above fair. Next time with {who}, start from LIVE ({live}k).', fee: 'Below fair: fee {fee}k{per} against the {ref}k reference.', quality: 'Below fair: service thin for the price.', none: 'Below fair.' } },
   live: { title: 'Fair tip · LIVE', what: 'The tip this service earns at your own rate: {t0}k plus {slope}k per service point, scaled to the duration, never below the respect floor.',
     above: 'You paid {d}k above it.', below: 'You paid {d}k below it.', even: 'You paid it.', nv: 'Tap LIVE to use it.' },
   past: { title: 'PAST', what: 'What you usually tip {who}, moved by today’s service against his usual.',
@@ -50,7 +50,7 @@ export const TEXT = {
       'Steady Orbit': 'Regular, at his own pace.', Retired: 'Marked retired.', Shelved: 'Marked archived.' },
     todo: { 'Fresh Discovery': 'First visit {since} days ago; a second one will tell.', 'Passing Through': 'One visit, {since} days ago.',
       'Forgotten Gem': 'Rated highly, last visit {since} days ago: worth a return.', Drifted: 'Last visit {since} days ago; usual gap {gap} days.',
-      'Guilty Pleasure': 'Often and rated highly, but Value stays under {gv}: check the tip.', 'Feels Like Home': 'Regular: about every {gap} days.',
+      'Guilty Pleasure': 'Often and rated highly, but Value stays under {gv}: check the fee.', 'Feels Like Home': 'Regular: about every {gap} days.',
       'Steady Orbit': 'Regular: about every {gap} days.', Retired: '', Shelved: '' } },
   diversity: { title: 'Diversity', what: 'People you have seen here: {u} over {n} visits.',
     rules: { 'First-Timer Spot': 'One visit.', 'Solo Sanctuary': 'Always the same person.', 'Star-Dependent Hub': 'One person has {star}% or more.',
@@ -98,7 +98,7 @@ export function visitCard(key, v, f, { settings: s, enriched, empMap }) {
     const tipMatters = tipGap != null && Math.abs(tipGap) >= 20000;
     const parts = [['quality', ((f.B ?? s.fairPoint) - s.fairPoint) / 2], ['tip', tipMatters ? (tipT ?? 0) / 2 : 0], ['fee', (feeT ?? 0) / 2]];
     const best = [...parts].sort((x, y) => y[1] - x[1])[0], worst = [...parts].sort((x, y) => x[1] - y[1])[0];
-    const o = { d: tipGap != null ? k(Math.abs(tipGap)) : '–', who, live: k(f.live), paid: k(paid), usual: k(usual * dur / 90), kind: v.kind || g };
+    const o = { d: tipGap != null ? k(Math.abs(tipGap)) : '–', who, live: k(f.live), fee: k(has(v.fee) ? per90(v.fee, dur) : null), ref: k(s.feeRef), per: dur !== 90 ? ' per 90' : '', kind: v.kind || g };
     const V = TEXT.value;
     let todo = '';
     if (has(f.value)) {

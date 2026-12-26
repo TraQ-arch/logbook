@@ -1,13 +1,26 @@
 // One in-memory copy of the data for the screens, reloaded after every write. The data set is small
 // (hundreds of visits), so recalculating everything on each load is instant and keeps one source of truth.
-import { db, currentSettings } from '../data/db.js';
+import { db, currentSettings, TABLES } from '../data/db.js';
 import { computeAll } from '../engine/compute.js';
 import { derivedStatus, reessayerState } from '../engine/profile.js';
 
 export const app = $state({ ready: false, version: 0 });
 let cache = null;
 
+// The copy is reloaded only after something was written (Olivier, 26 Dec: every Back reloaded and redrew the
+// screen, seen as a flash). Every write in the database marks the copy as out of date.
+let stale = true, loading = null, readNo = 0;
+const DATA = TABLES.filter(t => t !== 'meta');
+if (db) for (const t of DATA) for (const w of ['creating', 'updating', 'deleting']) db.table(t).hook(w, () => { stale = true; });
 export async function load() {
+  if (loading && !stale) return loading;
+  if (cache && !stale) return cache;
+  stale = false;
+  const p = loading = read().catch(e => { stale = true; throw e; }).finally(() => { if (loading === p) loading = null; });
+  return p;
+}
+async function read() {
+  const no = ++readNo;
   const [visits, employees, locations, rules, events, contacts, features, settings] = await Promise.all([
     db.visits.toArray(), db.employees.toArray(), db.locations.toArray(), db.rules.toArray(), db.events.toArray(),
     db.contacts.toArray(), db.features.toArray(), currentSettings(),
@@ -18,6 +31,7 @@ export async function load() {
   const enriched = computeAll(visits, ctx);
   const loggedCount = new Map();
   for (const v of visits) if (v.state === 'logged' && v.employeeId) loggedCount.set(v.employeeId, (loggedCount.get(v.employeeId) || 0) + 1);
+  if (no !== readNo) return loading || cache;       // a newer read is under way: an older one never replaces it
   cache = {
     visits, employees, locations, rules, events, contacts, features, settings, empMap, locMap, ctx, enriched,
     enrichedById: new Map(enriched.map(v => [v.id, v])), rawById: new Map(visits.map(v => [v.id, v])),
