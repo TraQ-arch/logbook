@@ -1,12 +1,13 @@
 <script>
-  // Glossary card (artboard 30): a sheet over the page. What it is · how it is made for this case (an invisible table:
-  // full-width formula with its result, the parts in columns, the input lines with their effect) · where it sits
-  // (lowest 10% · middle 80% with the median · top 10%; ring = this case, dotted tick = fair) · what to do
-  // (tinted box) · a line to Settings › Glossary.
+  // Glossary card (artboards 41–45): a sheet over the page. The figure in its circle · what to do (tinted) · LATELY ·
+  // the pictures (engine/cards.js, drawn by Viz) · "all the numbers", folded: what it is, the formula and its parts for this
+  // case (invisible table), where it sits · a line to Settings › Glossary.
+  import Viz from './Viz.svelte';
+  import { TONE } from './tones.js';
   import { gloss, closeGloss } from './glossary.svelte.js';
   import { data } from './store.svelte.js';
   import { liveFigures } from '../engine/live.js';
-  import { visitCard } from '../engine/glossary.js';
+  import { fullVisitCard } from '../engine/glossary.js';
   import { sheetT, scrimT } from './motion.js';
   let { onSettingsGlossary = () => {} } = $props();
 
@@ -17,10 +18,16 @@
     if (o.visitId) {
       const v = D.visits.find(x => x.id === o.visitId); if (!v) return null;
       const F = o.F || liveFigures(v, { ...D.ctx, enriched: D.enriched });
-      return visitCard(o.key, v, F, { settings: D.settings, enriched: D.enriched, empMap: D.empMap });
+      return fullVisitCard(o.key, v, F, { settings: D.settings, enriched: D.enriched, empMap: D.empMap });
     }
     return null;
   });
+  const V = $derived(card?.vis || null);
+  let all = $state(false);
+  $effect(() => { gloss.open; all = false; });
+  const lead = $derived(card ? (card.todo || card.vis?.lead || card.rule || card.what) : '');
+  // Capitals, but "345k" and the kinds keep their own case
+  const caps = (t, keep) => t.split(' ').map(w => (/^\d+k$/.test(w) || w === keep ? w : w.toUpperCase())).join(' ');
   const pos = (R, x) => Math.max(0, Math.min(100, ((x - R.min) / (R.max - R.min || 1)) * 100));
 </script>
 
@@ -29,10 +36,15 @@
   <div class="sheet" role="dialog" aria-label="Glossary: {card.title}" in:sheetT out:sheetT>
     <div class="grab"></div>
     <div class="hd">
-      <div><div class="lb">Glossary</div><div class="ti">{card.title}</div></div>
-      {#if card.figure}<div class="fig">{card.figure}</div>{/if}
+      <div><div class="ti">{V?.title || card.title}</div><div class="su">{V?.sub || 'Glossary'}</div></div>
+      {#if V?.figure || card.figure}{@const fg = String(V?.figure || card.figure)}<div class="fig" class:sm={fg.length > 4} style:background={TONE[V?.tone || 'off'][0]}>{fg}</div>{/if}
     </div>
-    {#if card.what}<div class="part"><div class="lb">What it is</div><div class="f">{card.what}</div>{#if card.rule}<div class="f rule">{card.rule}</div>{/if}</div>{/if}
+    {#if lead}<div class="todo">{lead}</div>{/if}
+    {#if V?.lately}<div class="late"><span>LATELY</span><span>{V.lately}</span></div>{/if}
+    {#each V?.secs || [] as s}<div class="part"><div class="lb nt">{caps(s.t, s.keep)}</div><div class="vz"><Viz {s} /></div>{#if s.rule && card.rule}<div class="f rule">{card.rule}</div>{/if}</div>{/each}
+    {#if (card.what && card.what !== lead) || card.formula || card.inputs?.length || card.range}<button class="more" aria-expanded={all} onclick={() => (all = !all)}>{all ? 'fewer numbers' : 'all the numbers ›'}</button>{/if}
+    {#if all}
+    {#if card.what && card.what !== lead}<div class="part"><div class="lb">What it is</div><div class="f">{card.what}</div>{#if card.rule && !V?.secs?.some(s => s.rule)}<div class="f rule">{card.rule}</div>{/if}</div>{/if}
 
     {#if card.formula || card.cols?.length || card.inputs?.length}
     <div class="part">
@@ -64,7 +76,7 @@
     </div>
     {/if}
 
-    {#if card.todo}<div class="todo"><div class="lb">What to do</div><div class="f">{card.todo}</div></div>{/if}
+    {/if}
     <button class="link" onclick={() => { closeGloss(); onSettingsGlossary(); }}>formula and constants · Settings › Glossary ›</button>
   </div>
 {/if}
@@ -76,10 +88,11 @@
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14); padding: 10px 18px calc(28px + var(--safe-b)); color: var(--text); }
   .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--b-CFCAC6); margin: 0 auto 14px; }
   .lb { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--f-8C8A93); }
-  .hd { display: flex; justify-content: space-between; align-items: center; }
-  .ti { font-size: 26px; font-weight: 300; letter-spacing: 0.04em; color: var(--f-3E3C3A); }
-  .fig { font-size: 26px; font-weight: 300; color: var(--f-3E3C3A); }
-  .part { padding: 12px 0; border-top: 1px solid var(--l-E6E1DD); margin-top: 12px; }
+  .lb.nt { text-transform: none; }
+  .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .ti { font-size: 26px; font-weight: 300; letter-spacing: 0.04em; text-transform: uppercase; color: var(--f-3E3C3A); line-height: 1.15; } .su { font-size: 14px; color: var(--f-6B6864); margin-top: 2px; }
+  .fig { flex: none; min-width: 68px; height: 68px; padding: 0 10px; border-radius: 34px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 300; color: var(--f-26281F); white-space: nowrap; } .fig.sm { font-size: 22px; }
+  .part { padding: 14px 0; border-top: 1px solid var(--l-E6E1DD); margin-top: 14px; }
   .part + .part { margin-top: 0; }
   .f { font-size: 14px; line-height: 1.45; color: var(--f-3E3C3A); margin-top: 4px; } .rule { color: var(--f-666766); }
   .fm { margin-top: 8px; background: var(--b-F1EDE2); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; }
@@ -98,6 +111,8 @@
   .ax { position: relative; height: 16px; font-size: 10px; color: var(--f-8C8A93); margin-top: 3px; }
   .ax span { position: absolute; white-space: nowrap; } .ax .m { transform: translateX(-50%); color: var(--f-3E3C3A); } .ax .r { transform: translateX(-100%); }
   .at { font-size: 11px; color: var(--f-3E3C3A); margin-top: 2px; }
-  .todo { margin-top: 12px; background: var(--b-F1EAD2); border-radius: 14px; padding: 10px 12px; }
+  .todo { margin-top: 14px; background: var(--b-F1EAD2); border-radius: 14px; padding: 12px 14px; font-size: 17px; line-height: 1.35; color: var(--f-26281F); }
+  .late { margin-top: 8px; background: var(--b-E9E6E1); border-radius: 14px; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.35; color: var(--f-26281F); } .late span:first-child { flex: none; font-size: 11px; letter-spacing: 0.08em; color: var(--f-6B6864); }
+  .vz { margin-top: 12px; } .more { display: block; margin: 4px 0 0 auto; min-height: 40px; font-size: 13px; color: var(--f-6B6864); padding: 0; }
   .link { margin-top: 14px; font-size: 12px; color: var(--f-8C8A93); padding: 0; min-height: 32px; }
 </style>

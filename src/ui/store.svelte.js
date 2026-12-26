@@ -59,9 +59,9 @@ export function averages(D) {
   const m = xs => { const a = xs.filter(x => x !== null && x !== undefined); return a.length ? mean(a) : null; };
   const E = by('employeeId'), L = by('locationId');
   const a = {
-    employee: { rating: m(E.map(s => s.ratingMean)), value: m(E.map(s => s.valueMed)), ome: m(E.map(s => m(s.visits.map(v => v.ome)))), ohim: m(E.map(s => m(s.visits.map(v => v.ohim)))),
+    employee: { rating: m(E.map(s => s.ratingMean)), value: m(E.map(s => s.valueMean)), ome: m(E.map(s => m(s.visits.map(v => v.ome)))), ohim: m(E.map(s => m(s.visits.map(v => v.ohim)))),
       beau: m(D.employees.map(e => e.beau)), size: m(D.employees.map(e => e.size)), tech: m(D.employees.map(e => e.tech)) },
-    location: { rating: m(L.map(s => s.ratingMean)), value: m(L.map(s => s.valueMed)) },
+    location: { rating: m(L.map(s => s.ratingMean)), value: m(L.map(s => s.valueMean)) },
   };
   avgCache = { D, a };
   return a;

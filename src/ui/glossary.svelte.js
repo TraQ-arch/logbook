@@ -23,7 +23,7 @@ export function holdGloss(node, make) {
 
 // Profile cards: the person's or place's visits, and the same figures for everyone (where it sits)
 import { data } from './store.svelte.js';
-import { profileCard, recCard, allowanceCard, paceCard } from '../engine/glossary.js';
+import { fullProfileCard, recCard, allowanceCard, paceCard } from '../engine/glossary.js';
 import { profileStats } from '../engine/labels.js';
 import { mean } from '../engine/stats.js';
 import { todayISO } from '../engine/everyday.js';
@@ -35,10 +35,10 @@ function everyone(D, type) {
   const s = D.settings, asOf = todayISO(s.timezone), field = type === 'employee' ? 'employeeId' : 'locationId';
   const by = new Map();
   for (const v of D.enriched) if (v[field]) { if (!by.has(v[field])) by.set(v[field], []); by.get(v[field]).push(v); }
-  cache[key] = [...by.values()].map(vs => {
+  cache[key] = [...by].filter(([id]) => { const r = (type === 'employee' ? D.empMap : D.locMap).get(id); return r && !r.retired && !r.archived; }).map(([id, vs]) => {
     const st = profileStats(vs, asOf);
     const gaps = vs.filter(x => x.rating != null && x.ome != null && x.ohim != null).map(x => x.rating - (s.rating.a + s.rating.ome * x.ome + s.rating.ohim * x.ohim));
-    return { G: st.nG >= s.labels.generosity.minVisits ? st.G : null, sd: st.ratingSd, feel: gaps.length >= s.labels.feelGapMin ? mean(gaps) : null };
+    return { id, G: st.nG >= s.labels.generosity.minVisits ? st.G : null, sd: st.nRated >= s.labels.consistency.minRated ? st.ratingSd : null, feel: gaps.length >= s.labels.feelGapMin ? mean(gaps) : null };
   });
   return cache[key];
 }
@@ -48,7 +48,7 @@ export function profileGloss(key, type, id, extra = {}) {
   const rec = type === 'employee' ? D.empMap.get(id) : D.locMap.get(id);
   const field = type === 'employee' ? 'employeeId' : 'locationId';
   const visits = D.enriched.filter(v => v[field] === id);
-  return profileCard(key, { type, rec, visits }, { settings: D.settings, allProfiles: everyone(D, type), asOf: todayISO(D.settings.timezone), retired: !!(rec?.retired || rec?.archived), ...extra });
+  return fullProfileCard(key, { type, rec, visits }, { settings: D.settings, allProfiles: everyone(D, type), asOf: todayISO(D.settings.timezone), retired: !!(rec?.retired || rec?.archived), empMap: D.empMap, ...extra });
 }
 export const recGloss = (cat, r) => { const D = data(); return D ? recCard(cat, r, { settings: D.settings }) : null; };
 export const allowanceGloss = (group, base) => { const D = data(); return D ? allowanceCard(D.settings, { group, base }) : null; };

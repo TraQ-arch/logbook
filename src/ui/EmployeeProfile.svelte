@@ -10,6 +10,7 @@
   import { fmt1 } from './colors.js';
   import ScoreCard from './ScoreCard.svelte';
   import VisitRow from './VisitRow.svelte';
+  import Trend from './Trend.svelte';
   let { id, onBack, onEdit, onOpenVisit, onOpenProfile, onLog = () => {} } = $props();
   import BackLabel from './BackLabel.svelte';
   import { mainLocation } from './items.js';
@@ -33,13 +34,6 @@
   const bonusMean = sys => { const b = st.visits.map(v => (sys === 'Ome' ? v.omeBonus : v.ohimBonus)).filter(x => x); return b.length ? `+${(b.reduce((p, q) => p + q, 0) / st.visits.length).toFixed(1)}` : ''; };
   const missing = e ? incompleteEmployee(e, D.contacts) : [];
   let more = $state(false);
-  // Trend: last 10 visits, four lines (rating, value, Ome, Ohim), no axis
-  const trend = (() => {
-    const vs = st?.visits.slice(-10) || [];
-    if (vs.length < 2) return null;
-    const line = key => vs.map((v, i) => (v[key] == null ? null : `${(i * 290) / (vs.length - 1)},${(40 - v[key] * 3.6).toFixed(1)}`)).filter(Boolean).join(' ');
-    return [['rating', 'var(--b-9CCBA6)'], ['value', 'var(--b-B8AE92)'], ['ome', 'var(--b-7E8AA5)'], ['ohim', 'var(--b-A37C9A)']].map(([key, c]) => ({ pts: line(key), c }));
-  })();
   const last = P?.latest;
   const up = (x, a) => x != null && a != null && x > a;
   const fmtTrait = x => (x == null ? '–' : x.toFixed(1));
@@ -90,13 +84,11 @@
     </div>
     <div class="cards">
       <ScoreCard label="Rating" x={st.ratingMean} xs={st.visits.map(v => v.rating)} family="employee" kind="rating" up={up(st.ratingMean, A.rating)} />
-      <ScoreCard label="Value" x={st.valueMed} xs={st.visits.map(v => v.value)} family="employee" kind="value" suffix="median" note={st.nValue ? `${st.fairCount} of ${st.nValue} at 6+` : ''} up={up(st.valueMed, A.value)} />
+      <ScoreCard label="Value" x={st.valueMean} xs={st.visits.map(v => v.value)} family="employee" kind="value" note={st.nValue ? `${st.fairCount} of ${st.nValue} at 6+` : ''} up={up(st.valueMean, A.value)} />
       <ScoreCard label="Ome" x={omeMean} xs={st.visits.map(v => v.ome)} family="employee" kind="ome" note={bonusMean('Ome')} up={up(omeMean, A.ome)} />
       <ScoreCard label="Ohim" x={ohimMean} xs={st.visits.map(v => v.ohim)} family="employee" kind="ohim" note={bonusMean('Ohim')} up={up(ohimMean, A.ohim)} />
     </div>
-    {#if trend}
-      <div class="trend"><span class="lb">Trend</span><svg width="290" height="40" viewBox="0 0 290 40" role="img" aria-label="Trend of Rating, Value, Ome and Ohim">{#each trend as t}<polyline points={t.pts} fill="none" stroke={t.c} stroke-width="1.6" />{/each}</svg></div>
-    {/if}
+    <Trend visits={st.visits} />
     {#if P.generosity}
       <button class="gen" onclick={() => gl('generosity')}><div class="gl"><div class="lb">Generosity</div><div class="gn" class:grey={!P.generosity.label}>{P.generosity.label || P.generosity.single}</div></div>
         <div class="gt">{P.generosity.label ? P.generosity.text : 'One visit with a tip: its tag only.'}</div></button>
@@ -132,7 +124,7 @@
     <div class="vlh">VISIT LOG</div>
     {#each visits as v (v.id)}
       <VisitRow {v} raw={D.rawById.get(v.id) || {}} family="employee" name={locName(D.locMap.get(v.locationId))} rules={D.rules} bonusLevel={S.scoring.bonusLevel}
-        avgRating={st.ratingMean} avgValue={st.valueMed} onOpen={onOpenVisit} />
+        avgRating={st.ratingMean} avgValue={st.valueMean} onOpen={onOpenVisit} />
     {:else}<div class="none">No visit yet.</div>{/each}
   </div>
 </div>
@@ -170,10 +162,9 @@
   .feat { text-align: center; font-size: 14px; margin: 16px 0 10px; }
   .traits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
   .trait { background: var(--b-FBFBF7); border-radius: 10px; padding: 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
-  .tv2 { font-family: 'Roboto Condensed', sans-serif; font-size: 30px; font-weight: 300; } .tv2.up { text-decoration: underline; text-underline-offset: 4px; } .tv2.none { color: var(--f-B5B3AD); }
+  .tv2 { font-family: 'Roboto Condensed', sans-serif; font-size: 30px; font-weight: 300; } .tv2.up { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } .tv2.none { color: var(--f-B5B3AD); }
   .tn { font-size: 11px; color: var(--f-555555); line-height: 1.25; }
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
-  .trend { margin-top: 14px; display: flex; align-items: center; gap: 10px; } .trend .lb { width: 44px; } .trend svg { flex: 1; }
   .gen { display: grid; grid-template-columns: 132px 1fr; gap: 12px; margin-top: 16px; }
   .gl { background: var(--b-F6F6EF); border-radius: 14px; text-align: center; padding: 8px 6px; } .gn { font-size: 16px; margin-top: 6px; } .gn.grey { color: var(--f-9D9A96); }
   .gt { background: var(--b-DCDDD0); padding: 8px 10px; font-size: 13px; line-height: 1.3; display: flex; align-items: center; }

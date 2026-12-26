@@ -31,7 +31,7 @@
   <div class="box copy">
     <div class="bt"><span class="bv">{th(sub.total)}k</span><span class="sm">{sub.count} visit{sub.count === 1 ? '' : 's'} · {Math.round(sub.minutes / 6) / 10} h{#if sub.per90} · per 90 <b>{th(sub.per90)}k</b>{/if}</span></div>
     {#if sub.total}<div class="kb"><div style="width:{base / sub.total * 100}%"></div></div>
-      <div class="kl"><span>{S.baseGroup} {th(base)}k</span><span>{sub.value != null ? 'median Value ' + sub.value.toFixed(1) : ''}{sub.c ? ' · C ' + sub.c : ''}</span><span>{otherNames} {th(sub.total - base)}k</span></div>{/if}
+      <div class="kl"><span>{S.baseGroup} {th(base)}k</span><span>{sub.value != null ? 'Value ' + sub.value.toFixed(1) : ''}{sub.c ? ' · C ' + sub.c : ''}</span><span>{otherNames} {th(sub.total - base)}k</span></div>{/if}
   </div>
   <div class="wd">{#each ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as d}<span>{d}</span>{/each}</div>
   <div class="grid">

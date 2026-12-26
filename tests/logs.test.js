@@ -24,12 +24,12 @@ describe('pay cycles', () => {
     expect(L.cycles[0].current).toBe(true);
     expect(L.cycles[0].rows.map(r => r.v.date)).toEqual(['2026-12-08', '2026-11-29', '2026-11-15']);
   });
-  it('subtotal: count, hours, fee, tip, per 90, kinds, median Value, C', () => {
+  it('subtotal: count, hours, fee, tip, per 90, kinds, average Value, C', () => {
     const s = L.cycles[0].sub;
     expect([s.count, s.minutes, s.fee, s.tip, s.total]).toEqual([3, 270, 800000, 1000000, 1800000]);
     expect(s.per90).toBeCloseTo(600000);
     expect(s.kinds).toEqual([{ kind: 'K1', amount: 1000000 }, { kind: 'K2', amount: 800000 }]);
-    expect(s.value).toBe(7);                       // median of 8, 4, 7
+    expect(s.value).toBeCloseTo(6.333, 2);                       // median of 8, 4, 7
     expect(s.c).toBe(3);                           // CA + CH + t1 once (ticked in both systems)
     expect(L.cycles[1].sub.per90).toBeCloseTo((500000 + 450000) / 2);
   });

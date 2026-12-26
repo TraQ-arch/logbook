@@ -2,6 +2,7 @@
 // A card: what it is (one line) · how it is made for this case (formula, parts, inputs with their effect)
 // · where it sits among the owner's figures (lowest 10% · middle 80% with the median · top 10%) · what to do.
 // Pure functions; every text is in TEXT, every constant comes from the settings. No figure is stored.
+import { visitVisual, profileVisual } from './cards.js';
 import { median, quantile, mean } from './stats.js';
 import { per90, eOrMedian, respectFloor, allowanceFor } from './formulas.js';
 import { groupOf } from './settings.js';
@@ -46,7 +47,7 @@ export const TEXT = {
   retention: { title: 'Retention', what: 'When you last came and how often: {since} days ago, usual gap {gap} days.',
     whatOne: 'When you last came: {since} days ago, one visit day.',
     rules: { 'Fresh Discovery': 'One visit day, {fresh} days ago or less.', 'Passing Through': 'One visit day, long ago.', 'Forgotten Gem': 'Rated highly, and gone a long while.',
-      Drifted: 'Gone more than {ratio} times the usual gap.', 'Guilty Pleasure': 'Regular, rated highly, median Value under {gv}.', 'Feels Like Home': 'Regular, usual gap {home} days or less.',
+      Drifted: 'Gone more than {ratio} times the usual gap.', 'Guilty Pleasure': 'Regular, rated highly, Value under {gv}.', 'Feels Like Home': 'Regular, usual gap {home} days or less.',
       'Steady Orbit': 'Regular, at his own pace.', Retired: 'Marked retired.', Shelved: 'Marked archived.' },
     todo: { 'Fresh Discovery': 'First visit {since} days ago; a second one will tell.', 'Passing Through': 'One visit, {since} days ago.',
       'Forgotten Gem': 'Rated highly, last visit {since} days ago: worth a return.', Drifted: 'Last visit {since} days ago; usual gap {gap} days.',
@@ -58,9 +59,9 @@ export const TEXT = {
     todo: { 'First-Timer Spot': 'One visit so far.', 'Solo Sanctuary': 'You come here for one person.',
       'Star-Dependent Hub': 'Mostly one person ({share}%): the place depends on them.', 'Rotating Boutique': 'Little continuity: a new face most times.',
       'Safe Haven': 'Several people you know: a place to rely on.' } },
-  staff: { title: 'Staff to watch', anchor: 'Most visits here ({n}).', mvp: 'Best median Value here ({v}).', wvp: 'Rated highly, Value under {wv}.',
+  staff: { title: 'Staff to watch', anchor: 'Most visits here ({n}).', mvp: 'Best Value here ({v}).', wvp: 'Rated highly, Value under {wv}.',
     warning: 'Rating under {wr} or Value under {wl}.', top: 'Best ratings here.' },
-  recs: { title: 'Why listed', bestValue: 'Median Value {v} over his last {n}, rating {r}.', overdue: '{since} days since, usual gap {gap}.', overdueRe: 'Réessayer on.',
+  recs: { title: 'Why listed', bestValue: 'Value {v} over his last {n}, rating {r}.', overdue: '{since} days since, usual gap {gap}.', overdueRe: 'Réessayer on.',
     sweetSpot: '{c} high codes per visit, rating {r}.', unvisited: 'No visit yet.', unvisitedOnce: 'Seen once, {since} days ago, rated {r}.' },
   allowance: { title: '{group} allowance', what: 'The extra tip allowed for {group} over {base} in the fair tip. Recomputed monthly from your last {days} days; it can only go down.',
     todo: '{now}k now; it reaches 0 when your {group} tips match {base} for the same service.' },
@@ -241,7 +242,7 @@ export function profileCard(key, P, { settings: s, allProfiles = [], asOf, label
     const line = role.kind === 'anchor' ? fill(t.anchor, { n: role.n }) : role.kind === 'mvp' ? fill(t.mvp, { v: d1(role.value) })
       : role.kind === 'wvp' ? fill(t.wvp, { wv: d1(w.wvpValue) }) : role.kind === 'warning' ? fill(t.warning, { wr: d1(w.warnRating), wl: d1(w.warnValue) }) : t.top;
     return { key, title: role.title || t.title, figure: '', what: line, formula: null, cols: [],
-      inputs: [{ label: 'visits here', vals: String(role.n ?? '–'), effect: '' }, { label: 'rating · median Value', vals: `${d1(role.rating)} · ${d1(role.value)}`, effect: '' }], range: null, todo: '' };
+      inputs: [{ label: 'visits here', vals: String(role.n ?? '–'), effect: '' }, { label: 'rating · Value', vals: `${d1(role.rating)} · ${d1(role.value)}`, effect: '' }], range: null, todo: '' };
   }
   return null;
 }
@@ -285,8 +286,12 @@ export function generalGlossary(s) {
     { title: 'Consistency', what: `How far your ratings usually land from their average, in points (±). Steady up to ± ${d1(s.labels.consistency.sigma)}; from ${s.labels.consistency.minRated} rated visits.`, lines: [] },
     { title: 'Retention', what: T.retention.what.replace('{since}', 'n').replace('{gap}', 'g'), lines: Object.entries(T.retention.rules).map(([n, r]) => `${n}: ${fill(r, { fresh: s.labels.retention.freshDays, ratio: s.labels.retention.driftRatio, gv: d1(s.labels.retention.guiltyValue), home: s.labels.retention.homeGap })}`) },
     { title: 'Diversity', what: T.diversity.what.replace('{u}', 'p').replace('{n}', 'n'), lines: Object.entries(T.diversity.rules).map(([n, r]) => `${n}: ${fill(r, { star: Math.round(s.labels.diversity.starShare * 100) })}`) },
-    { title: 'Staff to watch', what: '', lines: [`Anchor: ${fill(T.staff.anchor, { n: s.labels.staff.anchorMin + '+' })}`, 'MVP: best median Value', `WVP: ${fill(T.staff.wvp, { wv: d1(s.labels.staff.wvpValue) })}`, `Warning: ${fill(T.staff.warning, { wr: d1(s.labels.staff.warnRating), wl: d1(s.labels.staff.warnValue) })}`, `Top performers: ${T.staff.top}`] },
+    { title: 'Staff to watch', what: '', lines: [`Anchor: ${fill(T.staff.anchor, { n: s.labels.staff.anchorMin + '+' })}`, 'MVP: best average Value', `WVP: ${fill(T.staff.wvp, { wv: d1(s.labels.staff.wvpValue) })}`, `Warning: ${fill(T.staff.warning, { wr: d1(s.labels.staff.warnRating), wl: d1(s.labels.staff.warnValue) })}`, `Top performers: ${T.staff.top}`] },
     ...Object.keys(s.allowance || {}).map(group => ({ title: fill(T.allowance.title, { group }), what: fill(T.allowance.what, { group, base: s.baseGroup || 'base', days: s.allowanceRule.windowDays }), lines: [`now ${k(s.allowance[group])}k · checked every ${s.allowanceEveryDays} days · at least ${s.allowanceRule.minVisits} visits`] })),
     { title: 'Budget pace', what: T.pace.what, lines: ['pace = spent ÷ days gone × days in the cycle'] },
   ];
 }
+
+// ---------- a card with its pictures (engine/cards.js) ----------
+export const fullVisitCard = (key, v, f, ctx) => { const c = visitCard(key, v, f, ctx); return c && { ...c, vis: visitVisual(key, v, f, ctx) }; };
+export const fullProfileCard = (key, P, ctx) => { const c = profileCard(key, P, ctx); return c && { ...c, vis: profileVisual(key, P, ctx) }; };

@@ -50,7 +50,7 @@ export function sections(s, { sharedCount = 0, cCount = 0, levels = 0 } = {}) {
         { path: 'labels.feelGapMin', label: 'feel gap from visits', kind: 'int' }] },
       { id: 'recs', name: 'Recommendations', line: ['Best Value · Overdue', `Sweet Spot · Unvisited · top ${L.recs.top}`], fields: [
         { path: 'labels.recs.top', label: 'shown on Home', kind: 'int' },
-        { path: 'labels.recs.bestValue.value', label: 'best value: median Value from', kind: 'num', step: 0.1 }, { path: 'labels.recs.bestValue.rating', label: 'best value: rating from', kind: 'num', step: 0.1 },
+        { path: 'labels.recs.bestValue.value', label: 'best value: average Value from', kind: 'num', step: 0.1 }, { path: 'labels.recs.bestValue.rating', label: 'best value: rating from', kind: 'num', step: 0.1 },
         { path: 'labels.recs.overdue.ratio', label: 'overdue: × usual gap', kind: 'num', step: 0.1 }, { path: 'labels.recs.overdue.minDays', label: 'overdue: from (days)', kind: 'int' }, { path: 'labels.recs.overdue.maxDays', label: 'overdue: up to (days)', kind: 'int' },
         { path: 'labels.recs.sweet.codes', label: 'sweet spot: high codes per visit', kind: 'num', step: 0.5 }, { path: 'labels.recs.unvisited.minDays', label: 'unvisited: seen once, from (days)', kind: 'int' }] },
       { id: 'gaps', name: 'Gap pills in Logs', line: [`${s.logsGapDays} days`], fields: [{ path: 'logsGapDays', label: 'from (days)', kind: 'int' }] },

@@ -80,7 +80,7 @@
   const weekday = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' });
   const avg = xs => { const a = xs.filter(x => x != null); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; };
   function why(cat, r) {
-    if (cat === 'bestValue') return { big: fmt1(r.valueLast), sub: 'value, last visits' };
+    if (cat === 'bestValue') return { big: fmt1(r.valueLast), sub: 'Value, last visits' };
     if (cat === 'overdue') return { big: r.since + ' d', sub: `usual ${Math.round(r.gap)} d` };
     if (cat === 'sweetSpot') return { big: fmt1(r.codes), sub: 'codes per visit' };
     return r.never ? { big: 'new', sub: 'no visit yet' } : { big: r.since + ' d', sub: 'one visit' };
@@ -126,32 +126,30 @@
     {/each}
     {#if !state.empty}
       {@const P = state.P}{@const W = state.W}
-      <!-- Pulse line: day of the pay cycle, spent against the cap, XB share, incomplete count -->
-      <div class="pl1"><span>DAY <b>{P.day}</b>/{P.len}</span>
-        <span><b>{mny(P.spent)}</b>{#if P.cap}{' of ' + mny(P.cap) + ' cap · ' + Math.round(P.capShare * 100) + '%'}{:else}{' · ' + P.count + ' visits'}{/if}</span>
-        {#if P.otherShare != null}<span>{state.otherName} {Math.round(P.otherShare * 100)}%</span>{/if}
-        {#if state.incomplete}<button class="inc" onclick={onIncomplete}>{state.incomplete} incomplete</button>{/if}</div>
-      <button class="plw" onclick={() => openGloss(paceGloss(P, new Date(P.end + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })))}>
-      <div class="pbar"><div class="pf" class:over={P.capShare > P.elapsed} style="width:{Math.min(100, (P.cap ? P.capShare : P.elapsed) * 100)}%"></div>{#if P.cap}<div class="pt" style="left:{P.elapsed * 100}%"></div>{/if}</div>
-      <div class="pl2"><span>{P.cap ? 'spent' : 'cycle ' + fmt(P.start) + ' – ' + fmt(P.end)}</span><span>{P.cap ? `today ▲ ${Math.round(P.elapsed * 100)}% of the cycle` : 'no cap set'}</span></div></button>
-      <!-- Weekly line (Monday–Sunday) -->
-      {#if W.usual}
-        <button class="wl" onclick={onInsights}>{#if W.below}<span class="badge">BELOW USUAL</span>{/if}
-          <span>This week {th(W.spent)}k · <b>{Math.abs(Math.round(W.change * 100))}% {W.change < 0 ? 'less' : 'more'}</b> than usual {W.dayIdx === 6 ? 'for a week' : 'by ' + weekday(state.today)}</span></button>
-      {/if}
+      {#if state.incomplete}<button class="strip" onclick={onIncomplete}><span>INCOMPLETE · {state.incomplete}</span><span>→</span></button>{/if}
+      <!-- Spending (artboard 50): this week and the pay cycle, side by side -->
+      <div class="h2"><h2>Spending</h2><button onclick={onInsights}>insights →</button></div>
+      <div class="tiles">
+        <button class="tile" onclick={onInsights}><span class="tt">This week</span><span class="tn">{mny(W.spent)}</span>
+          <span class="tx">{#if W.usual}<b>{th(Math.abs(W.usual - W.spent))}k {W.spent <= W.usual ? 'less' : 'more'}</b> than usual {W.dayIdx === 6 ? 'for a week' : 'by ' + weekday(state.today)}{:else}first weeks{/if}</span>
+          {#if W.usual}{@const m = Math.max(W.usual, W.spent) * 1.15}<span class="tb"><i style="width:{(W.spent / m) * 100}%"></i><u style="left:{(W.usual / m) * 100}%"></u></span><span class="tf">mark: usual by today</span>{/if}</button>
+        <button class="tile" onclick={() => openGloss(paceGloss(P, new Date(P.end + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })))}><span class="tt">Pay cycle · day {P.day} of {P.len}</span><span class="tn">{mny(P.spent)}</span>
+          <span class="tx">{#if P.cap && P.spent > P.cap}<b class="ovr">{mny(P.spent - P.cap)} over</b> the cap{:else}Heading for {mny(P.pace)}{#if P.cap}, <b class:ovr={P.pace > P.cap}>{mny(Math.abs(P.cap - P.pace))} {P.pace > P.cap ? 'over' : 'under'}</b> the cap{/if}{/if}</span>
+          {#if P.cap || P.pace}{@const m = Math.max(P.cap || 0, P.pace || 0, P.spent, 1)}<span class="tb"><em style="width:{Math.min(100, (P.pace / m) * 100)}%"></em><i class:over={P.cap && P.pace > P.cap} style="width:{(P.spent / m) * 100}%"></i><u style="left:{P.elapsed * 100}%"></u></span><span class="tf">mark: today · light: pace</span>{/if}</button>
+      </div>
     {/if}
     {#if !state.empty}
       {@const near = nearYou(pos, state.D.locations, state.D.enriched, 6)}
       {#if near.length}
-        <div class="sh"><span class="lb">Near you</span></div>
+        <div class="h2"><h2>Near you</h2></div>
         <div class="near">{#each near as x}<button class="nc" onclick={() => onOpenProfile({ type: 'location', id: x.l.id })}><span class="nn">{x.l.displayName}</span>
-          <span class="ns"><b>{x.d < 1000 ? Math.round(x.d / 10) * 10 + ' m' : (x.d / 1000).toFixed(1) + ' km'}</b>{#if x.l.kind} · <span class="kd">{x.l.kind}</span>{/if} · {x.visits} visit{x.visits === 1 ? '' : 's'}</span></button>{/each}</div>
+          <span class="ns"><b>{x.d < 1000 ? Math.round(x.d / 10) * 10 + ' m' : (x.d / 1000).toFixed(1) + ' km'}</b>{#if x.l.kind}{' · '}<span class="kd">{x.l.kind}</span>{/if}{' · '}{x.visits} visit{x.visits === 1 ? '' : 's'}</span></button>{/each}</div>
       {/if}
 
       {@const list = state.recs[recTab].filter(recGroupMatch(state.S, side))}
-      <div class="card recs">
-        <div class="rh"><span class="lb">Recommendations</span>
+      <div class="h2"><h2>Recommendations</h2>
           <span class="sw"><button class:on={side === 'base'} onclick={() => (side = 'base')}>{state.baseName}</button><button class:on={side === 'other'} onclick={() => (side = 'other')}>{state.otherName}</button></span></div>
+      <div class="box recs">
         <div class="tabs">{#each CATS as [key, t]}{@const n = state.recs[key].filter(recGroupMatch(state.S, side)).length}<button class="chip" class:on={recTab === key} onclick={() => (recTab = key)}>{t}{#if key === 'overdue' && n}{' '}<span class="ov">{n}</span>{/if}</button>{/each}</div>
         {#each list.slice(0, state.S.labels.recs.top) as r (r.id)}
           {@const it = itemOf(state.D, 'employee', r.id, state.today)}
@@ -164,21 +162,20 @@
       </div>
 
       {#if state.R.length >= 2}
-        {@const R = state.R}{@const X = i => 8 + i * (310 / Math.max(1, R.length - 1))}{@const Y = x => 10 + (10 - x) * 10}
-        <button class="card rhy" onclick={onInsights}>
-          <div class="rh"><span class="lb">Rhythm · last {R.length} visits</span><span class="leg"><i class="dr"></i>rating <i class="dv"></i>value</span></div>
-          <svg width="100%" viewBox="0 0 326 124" role="img" aria-label="Rating and Value of the last visits">
-            {#each [2, 4, 6, 8, 10] as g}<line x1="0" x2="326" y1={Y(g)} y2={Y(g)} stroke="var(--f-DCD6D2)" stroke-dasharray={g === 6 ? '' : '2 3'} />{/each}
-            <polyline points={R.filter(r => r.rating != null).map(r => `${X(R.indexOf(r))},${Y(r.rating)}`).join(' ')} fill="none" stroke="var(--f-9CCBA6)" stroke-width="1.5" />
-            <polyline points={R.filter(r => r.value != null).map(r => `${X(R.indexOf(r))},${Y(r.value)}`).join(' ')} fill="none" stroke="var(--f-B5A684)" stroke-width="1.2" stroke-dasharray="3 2" />
-            {#each R as r, i}
-              {#if r.rating != null}<circle cx={X(i)} cy={Y(r.rating)} r="4" fill="var(--b-9CCBA6)" />{/if}
-              {#if r.value != null}<circle cx={X(i)} cy={Y(r.value)} r="4" fill="var(--b-FFFFFF)" stroke="var(--f-B5A684)" stroke-width="1.5" />{/if}
-              <rect x={X(i) - 6} y="120" width="12" height="3" rx="1.5" fill={isBaseGroup(state.S, groupOf(state.S, r.kind)) ? 'var(--b-BDB6B2)' : 'var(--b-C2A8AB)'} />
-            {/each}
+        {@const R = state.R}{@const w = 326 / R.length}{@const lo = Math.min(5, ...R.flatMap(r => [r.rating, r.value]).filter(x => x != null)) - 0.5}{@const Y = x => 8 + ((10 - x) / (10 - lo)) * 104}
+        <div class="h2"><h2>Last {R.length} visits</h2></div>
+        <button class="box rhy" onclick={onInsights}>
+          <span class="say">Rating <b>{fmt1(avg(R.map(r => r.rating)))}</b>, Value <b>{fmt1(avg(R.map(r => r.value)))}</b> on average.</span>
+          <span class="leg"><i class="dr"></i>rating <i class="dv"></i>Value <i class="ko"></i>{state.otherName} <span>dashed: 6, fair</span></span>
+          <svg width="100%" viewBox="0 0 326 146" role="img" aria-label="Rating and Value of the last visits">
+            <line x1="0" x2="326" y1={Y(6)} y2={Y(6)} stroke="var(--b-6B6864)" stroke-dasharray="3 3" />
+            {#each R as r, i}{@const x = i * w + w / 2}
+              {#if r.rating != null && r.value != null}<rect x={x - 4} y={Math.min(Y(r.rating), Y(r.value))} width="8" height={Math.max(1, Math.abs(Y(r.rating) - Y(r.value)))} fill={r.rating >= r.value ? 'var(--b-CFE0D0)' : 'var(--b-E5D9BE)'} />{/if}
+              {#if r.value != null}<circle cx={x} cy={Y(r.value)} r="7" fill="var(--b-A08F64)" />{/if}
+              {#if r.rating != null}<circle cx={x} cy={Y(r.rating)} r="7.5" fill="var(--b-5E8A6C)" stroke="var(--b-F8F6F4)" stroke-width="1.5" />{/if}
+              <rect x={x - 6} y="124" width="12" height="4" rx="2" fill={isBaseGroup(state.S, groupOf(state.S, r.kind)) ? 'var(--b-BDB6B2)' : 'var(--b-C2A8AB)'} />{/each}
+            <text x="0" y="144">{fmt(R[0].date)}</text><text x="326" y="144" text-anchor="end">{fmt(R[R.length - 1].date)}</text>
           </svg>
-          <div class="rf"><span>{fmt(R[0].date)}</span><span>insights →</span><span>{fmt(R[R.length - 1].date)}</span></div>
-          <div class="rt">Rating {fmt1(avg(R.map(r => r.rating)))} · Value {fmt1(avg(R.map(r => r.value)))} · <i class="kb"></i>{state.baseName} <i class="ko"></i>{state.otherName}</div>
         </button>
       {/if}
     {/if}
@@ -187,8 +184,16 @@
 {#if dialog}<Dialog {...dialog} onClose={() => (dialog = null)} />{/if}
 
 <style>
+  .h2 { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 10px; } .h2 h2 { margin: 0; font-size: 20px; font-weight: 400; letter-spacing: 0.02em; color: var(--f-3E3C3A); } .h2 > button { font-size: 13px; color: var(--f-6B6864); min-height: 32px; padding: 0; }
+  .strip { margin-top: 12px; width: 100%; display: flex; justify-content: space-between; align-items: center; background: var(--b-E5E0DD); border-radius: 14px; padding: 9px 14px; font-size: 12px; letter-spacing: 0.06em; color: var(--f-5F5C59); }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile { display: flex; flex-direction: column; text-align: left; background: var(--b-F8F6F4); border-radius: 18px; padding: 14px 12px 12px; } .tt { font-size: 13px; color: var(--f-6B6864); } .tn { font-size: 32px; line-height: 38px; font-weight: 300; color: var(--f-26281F); } .tx { font-size: 15px; line-height: 19px; min-height: 38px; color: var(--f-26281F); } .tx b { font-weight: 500; } .tx .ovr { color: var(--f-9A5630); }
+  .tb { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--b-DDD7D2); margin-top: 14px; } .tb i, .tb em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--b-5F5C59); } .tb em { background: var(--b-BDB6B0); } .tb i.over { background: var(--b-9A5630); } .tb u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--f-26281F); }
+  .tf { font-size: 12px; color: var(--f-6B6864); margin-top: 9px; }
+  .box { background: var(--b-F8F6F4); border-radius: 18px; } .rhy { display: block; width: 100%; text-align: left; padding: 16px; } .say { display: block; font-size: 19px; line-height: 25px; color: var(--f-26281F); } .say b { font-weight: 500; }
+  .leg { display: flex; align-items: center; gap: 5px; margin: 4px 0 12px; font-size: 13px; color: var(--f-6B6864); } .leg i { width: 9px; height: 9px; border-radius: 50%; margin-left: 8px; } .leg i:first-child { margin-left: 0; } .leg .dr { background: var(--b-5E8A6C); } .leg .dv { background: var(--b-A08F64); } .leg .ko { width: 12px; height: 4px; border-radius: 2px; background: var(--b-C2A8AB); } .leg span { margin-left: 8px; }
+  svg { display: block; } text { font-size: 12px; fill: var(--f-6B6864); }
   .wl { display: block; width: 100%; text-align: left; font-size: 12px; color: var(--warn); padding: 4px 2px 10px; min-height: 32px; }
-  .plw { display: block; width: 100%; padding: 0; text-align: left; }
   .gear { font-size: 18px; margin-left: 10px; width: 36px; height: 36px; color: var(--text2); }
   .head { align-items: center; }
   .notice { display: flex; justify-content: space-between; align-items: center; background: var(--paper); border-radius: 14px; padding: 4px 4px 4px 14px; margin-bottom: 10px; }
@@ -202,24 +207,13 @@
   .lp { background: var(--b-C2A8AB); } .ep { background: var(--b-B9C49C); }
   .of { margin-top: 12px; }
   .fin { height: 36px; border-radius: 999px; background: var(--b-5F5C59); color: var(--f-FFFFFF); font-size: 15px; font-weight: 300; padding: 0 20px; }
-  .pr { display: inline-flex; align-items: center; gap: 8px; }
-  .inc { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--b-E5E0DD); font-size: 11px; color: var(--f-5F5C59); }
-  .pl1 { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 11px; letter-spacing: 0.05em; color: var(--f-666766); gap: 6px; }
-  .pl1 b { font-weight: 500; color: var(--f-3E3C3A); }
-  .pbar { position: relative; height: 8px; margin-top: 6px; border-radius: 4px; background: var(--b-DDD8D4); }
-  .pf { position: absolute; left: 0; top: 0; bottom: 0; background: var(--b-7D7874); border-radius: 4px; } .pf.over { background: var(--b-A0603A); }
-  .pt { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--b-3E3C3A); }
-  .pl2 { display: flex; justify-content: space-between; font-size: 9px; color: var(--f-A29E9A); margin-top: 3px; }
   .wl { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--f-3E3C3A); text-align: left; width: 100%; min-height: 32px; }
   .wl b { font-weight: 500; }
-  .badge { flex: none; height: 20px; border-radius: 999px; background: var(--b-C8DCC6); color: var(--f-3E5A3F); font-size: 10px; letter-spacing: 0.06em; padding: 0 8px; display: inline-flex; align-items: center; }
-  .sh { margin-top: 18px; } .lb { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--f-666766); }
   .near { display: flex; gap: 8px; margin: 8px calc(-1 * var(--m)) 0; padding: 0 var(--m) 4px; overflow-x: auto; scrollbar-width: none; }
   .nc { flex: none; background: var(--b-E8DDDE); border-radius: 16px; padding: 9px 12px; min-width: 118px; text-align: left; display: flex; flex-direction: column; }
   .nn { font-size: 15px; color: var(--f-7E4C55); white-space: nowrap; } .ns { font-size: 11px; color: var(--f-666766); margin-top: 2px; white-space: nowrap; } .ns b { font-weight: 400; color: var(--f-3E3C3A); }
   .kd { font-size: 10px; color: var(--f-8C8A93); letter-spacing: 0.04em; }
-  .recs { margin-top: 18px; padding: 12px 14px 4px; }
-  .rh { display: flex; justify-content: space-between; align-items: center; }
+  .recs { padding: 10px 14px 4px; }
   .sw { display: flex; border: 1px solid var(--l-D5D1CE); border-radius: 999px; overflow: hidden; }
   .sw button { height: 28px; padding: 0 12px; font-size: 12px; color: var(--f-5F5C59); } .sw button.on { background: var(--b-5F5C59); color: var(--f-FFFFFF); }
   .tabs { display: flex; gap: 6px; margin: 10px 0 6px; overflow-x: auto; scrollbar-width: none; }
@@ -232,10 +226,6 @@
   .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: var(--f-3E3C3A); } .rw small { font-size: 9px; color: var(--f-A29E9A); }
   .none { font-size: 12px; color: var(--f-9D9A96); padding: 10px 0; }
   .all { width: 100%; height: 40px; font-size: 12px; letter-spacing: 0.06em; color: var(--f-5F5C59); text-align: right; }
-  .rhy { display: block; width: 100%; text-align: left; margin-top: 14px; }
-  .leg { font-size: 10px; color: var(--f-666766); display: inline-flex; align-items: center; gap: 4px; }
   .dr, .dv { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--b-9CCBA6); } .dv { background: var(--b-FFFFFF); border: 1.5px solid var(--l-B5A684); box-sizing: border-box; margin-left: 6px; }
-  .rf { display: flex; justify-content: space-between; font-size: 9px; color: var(--f-A29E9A); }
-  .rt { font-size: 12px; color: var(--f-3E3C3A); margin-top: 8px; display: flex; align-items: center; gap: 4px; }
   .kb, .ko { width: 10px; height: 3px; display: inline-block; background: var(--b-BDB6B2); margin-left: 4px; } .ko { background: var(--b-C2A8AB); }
 </style>

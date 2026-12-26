@@ -26,7 +26,8 @@ export function profileStats(visits, asOf) {
     visits: vs, n: vs.length, nRated: rts.length, nValue: vals.length,
     ratingMean: rts.length ? mean(rts) : null, ratingSd: rts.length >= 2 ? pstdev(rts) : null,
     ratingMin: rts.length ? Math.min(...rts) : null, ratingMax: rts.length ? Math.max(...rts) : null,
-    valueMed: vals.length ? median(vals) : null, valueMin: vals.length ? Math.min(...vals) : null, valueMax: vals.length ? Math.max(...vals) : null,
+    valueMean: vals.length ? mean(vals) : null,   // the average, everywhere (Olivier, 26 Dec; the range plot shows the outliers)
+    valueMin: vals.length ? Math.min(...vals) : null, valueMax: vals.length ? Math.max(...vals) : null,
     valueSd: vals.length >= 2 ? pstdev(vals) : null, fairCount: vals.filter(x => x >= 6).length,
     G: ratio.length ? median(ratio) : null, nG: ratio.length,
     days: dates.length, first: dates[0] || null, last: dates[dates.length - 1] || null,
@@ -79,7 +80,7 @@ export function retention(st, L, { retired = false, location = false } = {}) {
   if (st.days < 2) return since <= r.freshDays ? 'Fresh Discovery' : hi ? 'Forgotten Gem' : 'Passing Through';
   const ratio = st.gapMed ? since / st.gapMed : Infinity;
   if (ratio > r.driftRatio && since >= r.driftMinDays) return hi ? 'Forgotten Gem' : 'Drifted';
-  if (st.days >= r.regularDays && (st.valueMed ?? Infinity) < r.guiltyValue && hi) return 'Guilty Pleasure';
+  if (st.days >= r.regularDays && (st.valueMean ?? Infinity) < r.guiltyValue && hi) return 'Guilty Pleasure';
   if (st.days >= r.regularDays && st.gapMed <= r.homeGap) return 'Feels Like Home';
   return 'Steady Orbit';
 }
@@ -110,7 +111,7 @@ export function staffToWatch(visits, isRetired, L) {
   if (visits.length < w.minVisits || by.size < w.minStaff) return null;
   const S = [...by.entries()].map(([id, x]) => {
     const vals = x.map(v => v.value).filter(has), rt = x.map(v => v.rating).filter(has), ss = x.map(v => v.S).filter(has);
-    return { id, n: x.length, value: vals.length ? median(vals) : null, rating: rt.length ? mean(rt) : null, last: x.map(v => v.date).sort().pop(),
+    return { id, n: x.length, value: vals.length ? mean(vals) : null, rating: rt.length ? mean(rt) : null, last: x.map(v => v.date).sort().pop(),
       ome: x.some(v => has(v.ome)) ? mean(x.map(v => v.ome).filter(has)) : null, ohim: x.some(v => has(v.ohim)) ? mean(x.map(v => v.ohim).filter(has)) : null, S: ss.length ? median(ss) : null };
   });
   const one = s => (s.n < 2 ? 1 : 0);
@@ -163,9 +164,9 @@ export function recommendations({ employees, enriched, rawById, rules, settings,
     if (!vs.length) { out.unvisited.push({ id: e.id, group: null, never: true, sortKey: [0, 0] }); continue; }
     const st = profileStats(vs, asOf), group = groupOfStats(st, settings), r = st.ratingMean ?? 0, hi = r >= L.ratedHighly;
     const ree = !!reessayer?.(e.id)?.active;
-    const base = { id: e.id, group, rating: st.ratingMean, value: st.valueMed, n: st.n, since: st.since, reessayer: ree };
+    const base = { id: e.id, group, rating: st.ratingMean, value: st.valueMean, n: st.n, since: st.since, reessayer: ree };
     // Best Value
-    const last = st.visits.map(v => v.value).filter(has).slice(-R.bestValue.last), lv = last.length ? median(last) : null;
+    const last = st.visits.map(v => v.value).filter(has).slice(-R.bestValue.last), lv = last.length ? mean(last) : null;
     if (st.n >= R.bestValue.minVisits && has(lv) && lv >= R.bestValue.value && r >= R.bestValue.rating) out.bestValue.push({ ...base, valueLast: lv, sortKey: [lv] });
     // Overdue
     const o = R.overdue;
@@ -216,5 +217,5 @@ export function locationProfile(loc, enriched, { settings, asOf, isRetired }) {
     diversity: diversity(st.visits, L), staff: staffToWatch(st.visits, isRetired, L),
   };
 }
-// Above average (underlined, medium weight): compare with the mean of the same figure across profiles
+// Above average (underlined): compare with the mean of the same figure across profiles
 export function averageOf(xs) { const a = xs.filter(has); return a.length ? mean(a) : null; }

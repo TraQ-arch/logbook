@@ -30,134 +30,134 @@
   const wkd = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const mon = c => new Date(c.start + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' });
 
-  // Spend per cycle (millions on a fixed scale up to the largest of bars, average and cap)
-  const top = Math.max(1, ...C.map(c => c.total), P.avgCycle || 0, P.cap || 0, P.pace || 0) * 1.12;
-  const CW = 326, CH = 150, bw = 26, gap = (CW - C.length * bw) / Math.max(1, C.length);
-  const cy = v => 12 + (1 - v / top) * (CH - 32);
-  const bx = i => gap / 2 + i * (bw + gap);
-  // Weeks
-  const wTop = Math.max(1, ...W.weeks.map(w => w.total)) * 1.05, ww = CW / Math.max(1, W.weeks.length);
-  // Tags
-  const TAGCOL = { 'BELOW FLOOR': 'var(--b-D9B9A4)', LEAN: 'var(--b-D8D2C2)', FAIR: 'var(--b-B9D2B9)', GENEROUS: 'var(--b-D9CBA6)', OVERPAID: 'var(--b-D3A9A5)' };
+  // This week
+  const weekName = new Date(today + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' });
+  const avg = (vs, key) => { const a = vs.map(v => v[key]).filter(x => x != null); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; };
+  const wv = D.enriched.filter(v => v.date >= W.start && v.date <= W.end);
+  const wm = Math.max(1, W.usual || 0, W.spent) * 1.15, wTop = Math.max(1, ...W.weeks.map(w => w.total)), CW = 326, ww = CW / Math.max(1, W.weeks.length);
+  const pct = (x, m) => Math.max(0, Math.min(100, (x / m) * 100));
+  // This pay cycle
+  const cm = Math.max(1, P.cap || 0, P.pace || 0, P.spent), prevC = [...C].reverse().find(c => !c.current && c.per90);
+  const top = Math.max(1, ...C.map(c => c.total), P.cap || 0, P.pace || 0), cw = CW / Math.max(1, C.length), cy = v => 96 - (90 * v) / top;
+  const gaps = cur.filter(v => v.vsFair != null).map(v => ({ id: v.id, n: empName(D.empMap.get(v.employeeId)) || 'Unknown', x: v.vsFair, d: v.date })).sort((a, b) => Math.abs(b.x) - Math.abs(a.x));
+  const gShown = gaps.length > 7 ? gaps.slice(0, 6) : gaps, gRest = gaps.slice(gShown.length), gMax = Math.max(1, ...gaps.map(g => Math.abs(g.x)));
+  const overs = gaps.filter(g => g.x > 0), two = overs.slice(0, 2).reduce((a, g) => a + g.x, 0);
+  const tipLine = !F.n ? '' : Math.abs(F.total) < 1000 * F.n ? `In line with fair over ${F.n} visit${F.n > 1 ? 's' : ''}.`
+    : `${th(Math.abs(F.total))}k ${F.total > 0 ? 'above' : 'under'} fair in ${F.n} visit${F.n > 1 ? 's' : ''}${F.total > 0 && gaps.length > 3 && two / F.total >= 0.5 ? `; ${Math.min(100, Math.round((two / F.total) * 100))}% of it on two visits` : ''}.`;
+  // All time
+  const TAGCOL = { 'BELOW FLOOR': 'var(--b-C9CFD9)', LEAN: 'var(--b-DCE0D9)', FAIR: 'var(--b-B9D2B9)', GENEROUS: 'var(--b-DCCB9E)', OVERPAID: 'var(--b-C98F6E)' };
   const tsum = o => TAGS.reduce((n, t) => n + o[t], 0);
-  // Quality vs spend
-  const qMax = Math.max(1100000, ...Q.map(q => q.per90)), qMin = Math.min(200000, ...Q.map(q => q.per90));
-  const split = 600000, QH = 200;
-  const qx = p => 24 + (p - qMin) / (qMax - qMin) * (CW - 30), qy = r => 8 + (10 - r) * (QH - 28) / 10;
+  const split = 600000, hiR = S.labels.ratedHighly, QH = 210;
+  const qLo = Math.min(300000, ...Q.map(q => q.per90)) - 40000, qHi = Math.max(1000000, ...Q.map(q => q.per90)) + 50000, rLo = Math.max(0, Math.min(3, ...Q.map(q => q.rating)) - 0.3);
+  const qx = p => ((p - qLo) / (qHi - qLo)) * CW, qy = r => 7 + ((10 - r) / (10 - rLo)) * (QH - 14);
+  const quad = (cheap, hi) => Q.filter(q => q.per90 < split === cheap && q.rating >= hiR === hi).length, qn = { b: quad(true, true), w: quad(false, true), c: quad(true, false), m: quad(false, false) };
+  const step = (n, by) => Math.max(0, Math.min(100, ((n - (Math.ceil((n + 1) / by) - 1) * by) / by) * 100));
 </script>
 
 <div class="page ins">
   <div class="head"><h1>Insights</h1><button class="gear" aria-label="Settings" onclick={onSettings}>⚙</button></div>
 
   {#if !D.enriched.length}<div class="none">No visit yet.</div>{:else}
-  <!-- Weekly line -->
-  {#if W.usual}
-    <div class="wl">{#if W.below}<span class="badge">BELOW USUAL</span>{/if}<span>{wkd(W.start)} – {wkd(W.end)} · {th(W.spent)}k · <b>{Math.abs(Math.round(W.change * 100))}% {W.change < 0 ? 'less' : 'more'}</b> than usual</span></div>
-  {/if}
-  <svg class="wk" viewBox="0 0 {CW} 62" role="img" aria-label="Spending per week, last 12 weeks">
-    {#each W.weeks as w, i}<rect x={i * ww + 3} y={60 - w.total / wTop * 54} width={ww - 6} height={Math.max(1, w.total / wTop * 54)} rx="3" fill={w.current ? 'var(--b-7D7874)' : 'var(--b-D5CFCA)'} />{/each}
-    {#if W.weekAvg}<line x1="0" x2={CW} y1={60 - W.weekAvg / wTop * 54} y2={60 - W.weekAvg / wTop * 54} stroke="var(--f-3E3C3A)" stroke-dasharray="3 3" />{/if}
-  </svg>
-  <div class="ax"><span>{day(W.weeks[0].start)}</span><span>{W.weekAvg ? 'weekly average ' + th(W.weekAvg) + 'k' : ''}</span><span>this week</span></div>
-
-  <!-- Spend and pacing -->
-  <div class="card">
-    <div class="st"><span>SPEND AND PACING</span><span class="ss">{day(P.start)} – {day(P.end)} · day {P.day}/{P.len}</span></div>
-    <div class="big"><span class="b34">{mny(P.spent)}</span><span class="sm">on pace for <b>{mny(P.pace)}</b>{#if P.cap}{' · cap ' + mny(P.cap)}{:else}{' · '}<button class="lnk" onclick={onSettings}>set a cap</button>{/if}</span></div>
-    <svg viewBox="0 0 {CW} {CH}" role="img" aria-label="Spending per pay cycle">
-      {#if P.avgCycle}<line x1="0" x2={CW} y1={cy(P.avgCycle)} y2={cy(P.avgCycle)} stroke="var(--f-3E3C3A)" stroke-dasharray="4 3" /><text x={CW} y={cy(P.avgCycle) + 11} text-anchor="end" font-size="9" fill="var(--b-3E3C3A)">avg {mny(P.avgCycle)}</text>{/if}
-      {#if P.cap}<line x1="0" x2={CW} y1={cy(P.cap)} y2={cy(P.cap)} stroke="var(--f-A0603A)" /><text x={CW} y={cy(P.cap) - 3} text-anchor="end" font-size="9" fill="var(--b-A0603A)">cap {mny(P.cap)}</text>{/if}
-      {#each C as c, i}
-        <rect x={bx(i)} y={cy(c.total)} width={bw} height={Math.max(0, cy(0) - cy(c.total))} rx="4" fill={c.current ? 'var(--b-7D7874)' : 'var(--b-C9C3BE)'} />
-        {#if c.current && P.pace > c.total}<rect x={bx(i)} y={cy(P.pace)} width={bw} height={cy(c.total) - cy(P.pace)} rx="2" fill="none" stroke="var(--f-7D7874)" stroke-dasharray="2 2" />{/if}
-        {#if c.total}<text x={bx(i) + bw / 2} y={cy(c.total) - 4} text-anchor="middle" font-size="9" fill="var(--b-666766)">{(c.total / 1e6).toFixed(1)}</text>{/if}
-        <text x={bx(i) + bw / 2} y={CH - 4} text-anchor="middle" font-size="10" fill="var(--b-8C8A93)">{mon(c)}</text>
-      {/each}
+  <!-- This week (Monday to Sunday) -->
+  <div class="h2"><h2>This week</h2><span>{day(W.start)} – {day(W.end)}</span></div>
+  <div class="box">
+    {#if W.usual}<div class="say"><b>{th(Math.abs(W.usual - W.spent))}k {W.spent <= W.usual ? 'less' : 'more'}</b> than usual {W.dayIdx === 6 ? 'for a week' : 'by ' + weekName}.</div>{:else}<div class="say">{th(W.spent)}k this week.</div>{/if}
+    <div class="sm">{wv.length} visit{wv.length === 1 ? '' : 's'}{#if wv.length}{' · '}rating {fmt1(avg(wv, 'rating'))} · Value {fmt1(avg(wv, 'value'))}{/if}</div>
+    {#if W.usual}<div class="bl"><b>{mny(W.spent)}</b><span style="right:{100 - pct(W.usual, wm)}%">usual {W.dayIdx === 6 ? '' : 'by ' + weekName + ' '}{mny(W.usual)}</span></div>
+      <div class="br"><i style="width:{pct(W.spent, wm)}%"></i><u style="left:{pct(W.usual, wm)}%"></u></div>{/if}
+    <div class="cap">LAST {W.weeks.length} WEEKS</div>
+    <svg viewBox="0 0 {CW} 82" role="img" aria-label="Spending per week">
+      {#each W.weeks as w, i}<rect x={i * ww + 2} y={64 - (60 * w.total) / wTop} width={ww - 4} height={Math.max(1, (60 * w.total) / wTop)} rx="4" fill={w.current ? 'var(--b-5F5C59)' : 'var(--b-D5CFCA)'} />{/each}
+      {#if W.weekAvg}<line x1="0" x2={CW} y1={64 - (60 * W.weekAvg) / wTop} y2={64 - (60 * W.weekAvg) / wTop} stroke="var(--f-26281F)" stroke-dasharray="3 3" /><text x={CW / 2} y="79" text-anchor="middle">dashed: average week {mny(W.weekAvg)}</text>{/if}
+      <text x="0" y="79">{day(W.weeks[0].start)}</text><text x={CW} y="79" text-anchor="end">now</text>
     </svg>
-    <div class="g3"><div>per 90<br /><b>{mny(P.per90)}</b>{#if P.per90Change != null && Math.abs(P.per90Change) >= 0.01} <span class={P.per90Change > 0 ? 'up' : 'dn'}>{P.per90Change > 0 ? '▲' : '▼'}</span>{/if}</div>
-      <div>visits<br /><b>{P.count}</b></div><div>{otherName} share<br /><b>{P.otherShare == null ? '–' : Math.round(P.otherShare * 100) + '%'}</b></div></div>
   </div>
 
-  <!-- Tipping calibration -->
-  <div class="card">
-    <div class="st"><span>TIPPING CALIBRATION</span><span class="ss">tip tags, all visits</span></div>
+  <!-- This pay cycle -->
+  <div class="h2"><h2>This pay cycle</h2><span>{day(P.start)} – {day(P.end)}</span></div>
+  <div class="box">
+    {#if P.cap}<div class="say">{P.spent > P.cap ? 'Over the cap by ' : 'On pace: '}<b>{P.spent > P.cap ? mny(P.spent - P.cap) : mny(Math.abs(P.cap - P.pace)) + (P.pace > P.cap ? ' over the cap' : ' under the cap')}</b>.</div>{:else}<div class="say">Heading for <b>{mny(P.pace)}</b>. <button class="lnk" onclick={onSettings}>set a cap</button></div>{/if}
+    <div class="sm">{P.count} visit{P.count === 1 ? '' : 's'}{#if P.per90}{' · '}{th(P.per90)}k per 90{#if prevC}, {P.per90 > prevC.per90 ? 'up' : 'down'} from {th(prevC.per90)}k last cycle{/if}{/if}{#if P.otherShare != null}{' · '}{otherName} {Math.round(P.otherShare * 100)}%{/if}</div>
+    <div class="bl"><b>{mny(P.spent)} spent</b>{#if pct(P.pace, cm) > 55 && pct(P.pace, cm) < 80}<span style="right:{100 - pct(P.pace, cm)}%">heading for {mny(P.pace)}</span>{/if}{#if P.cap}<span class="cp" style="right:0">cap {mny(P.cap)}</span>{/if}</div>
+    <div class="br"><em style="width:{pct(P.pace, cm)}%"></em><i style="width:{pct(P.spent, cm)}%"></i><u class="thin" style="left:{P.elapsed * 100}%"></u></div>
+    <div class="bn"><span style="left:{Math.max(18, Math.min(82, P.elapsed * 100))}%">today, day {P.day} of {P.len}</span></div>
+    <div class="cap">LAST {C.length} CYCLES · M</div>
+    <svg viewBox="0 0 {CW} 114" role="img" aria-label="Spending per pay cycle">
+      {#each C as c, i}{@const h = 96 - cy(c.total)}
+        {#if c.current && P.pace > c.total}<rect x={i * cw + 5} y={cy(P.pace)} width={cw - 10} height={96 - cy(P.pace)} rx="5" fill="none" stroke="var(--b-8A8580)" stroke-width="1.3" stroke-dasharray="3 3" />{/if}
+        {#if c.total}<rect x={i * cw + 5} y={cy(c.total)} width={cw - 10} height={h} rx="5" fill={c.current ? 'var(--b-5F5C59)' : 'var(--b-D5CFCA)'} /><text class="v" x={i * cw + cw / 2} y={h > 22 ? cy(c.total) + 15 : cy(c.total) - 4} text-anchor="middle" style:fill={c.current && h > 22 ? 'var(--f-FFFFFF)' : 'var(--f-26281F)'}>{(c.total / 1e6).toFixed(1)}</text>{/if}
+        <text x={i * cw + cw / 2} y="111" text-anchor="middle">{mon(c)}</text>{/each}
+      {#if P.cap}<rect x="0" y={cy(P.cap) - 0.5} width={CW} height="1.3" fill="var(--b-9A5630)" />{/if}
+    </svg>
+    {#if gaps.length}
+      <div class="cap">TIPS AGAINST FAIR</div>
+      <div class="ln">{tipLine}</div>
+      <div class="gp">{#each gShown as g (g.id)}<button onclick={() => onOpenVisit(g.id)}><span class="en">{g.n}</span><span class="gb"><i style="width:{Math.max(1.5, (Math.abs(g.x) / gMax) * 74)}%;background:{g.x > 60000 ? 'var(--b-9A5630)' : g.x > 0 ? 'var(--b-CDBF9E)' : 'var(--b-5E8A6C)'}"></i><b>{sk(g.x)}</b></span></button>{/each}
+        {#if gRest.length}<div class="sm">and {gRest.length} more: {sk(gRest.reduce((a, g) => a + g.x, 0))}</div>{/if}</div>
+    {/if}
+  </div>
+
+  <!-- All time -->
+  <div class="h2"><h2>All time</h2><span>{R.first ? 'since ' + day(R.first) : ''}</span></div>
+  <div class="box">
+    <div class="say">{#if tsum(T.other)}{otherName}: <b>{T.other.OVERPAID} of {tsum(T.other)}</b> tips overpaid.{' '}{/if}{#if tsum(T.base)}{baseName}: {T.base.OVERPAID} of {tsum(T.base)}.{/if}</div>
+    {#each A as a}<button class="sm al" onclick={() => openGloss(allowanceGloss(a.group, baseName))}>{a.group} allowance {mny(a.now)}{a.now < a.start ? `, from ${mny(a.start)}` : ''}; the goal is 0.</button>{/each}
     {#each [[baseName, T.base], [otherName, T.other]] as [nm, o]}
       {@const t = tsum(o)}
-      {#if t}<div class="trow"><span class="tn">{nm}</span><div class="tb">{#each TAGS as g}{#if o[g]}<div style="width:{o[g] / t * 100}%;background:{TAGCOL[g]}">{o[g] >= 4 ? o[g] : ''}</div>{/if}{/each}</div><span class="tt">{t}</span></div>{/if}
+      {#if t}<div class="trow"><span>{nm}</span><div class="tb">{#each TAGS as g}{#if o[g]}<div class:ov={g === 'OVERPAID'} style="flex:{o[g]} 0 0;background:{TAGCOL[g]}">{o[g] / t > 0.05 ? o[g] : ''}</div>{/if}{/each}</div></div>{/if}
     {/each}
     <div class="lg">{#each TAGS as g}<span><i style="background:{TAGCOL[g]}"></i>{g.toLowerCase()}</span>{/each}</div>
-    <div class="two">
-      <div class="paper"><div class="pl">THIS CYCLE vs FAIR</div><div class="pv">{F.n ? sk(F.total) : '–'}</div><div class="sm">{F.n} visits{F.n ? ' · ' + sk(F.each) + ' each' : ''}</div></div>
-      <div class="paper"><div class="pl">OVERPAID</div><div class="pv">{F.overpaid} <small>of {F.tagged}</small></div><div class="sm">all time {Fall.overpaid} of {Fall.tagged}</div></div>
-    </div>
   </div>
 
-  <!-- XB allowance -->
-  {#each A as a}
-    <div class="card">
-      <div class="st"><span>{a.group} ALLOWANCE</span><span class="ss">checked every {S.allowanceEveryDays} days · {S.allowanceRule.windowDays} days</span></div>
-      <div class="big"><button class="b34" style="padding:0" onclick={() => openGloss(allowanceGloss(a.group, baseName))}>{mny(a.now)}</button><span class="sm">started at {mny(a.start)} · goal 0</span></div>
-      <div class="ab"><div style="width:{Math.max(0, Math.min(1, a.done)) * 100}%"></div></div>
-      <div class="ax"><span>0 · same tip for the same service</span><span>{mny(a.start)}</span></div>
-      <div class="note">{a.now < a.start ? `Down from ${mny(a.start)}. ` : ''}It moves only when your {a.group} tips move.</div>
-    </div>
-  {/each}
-
-  <!-- Quality vs spend -->
   {#if Q.length >= 5}
-  <div class="card">
-    <div class="st"><span>QUALITY vs SPEND</span><span class="ss">last {Q.length} visits</span></div>
+  <div class="box">
+    <div class="say">{qn.b + qn.w} of your last {Q.length} visits were rated {hiR} or more.</div>
+    <div class="sm">{qn.b} of them for less than {th(split)}k per 90.</div>
+    <div class="qr"><span><b>{qn.b}</b> bargains</span><span><b>{qn.w}</b> worth it</span></div>
     <svg viewBox="0 0 {CW} {QH}" role="img" aria-label="Rating against cost per 90 minutes">
-      <line x1={qx(split)} x2={qx(split)} y1="4" y2={QH - 20} stroke="var(--f-CFC9C4)" stroke-dasharray="3 3" />
-      <line x1="24" x2={CW} y1={qy(S.labels.ratedHighly)} y2={qy(S.labels.ratedHighly)} stroke="var(--f-CFC9C4)" stroke-dasharray="3 3" />
-      <text x="28" y="16" font-size="9" fill="var(--b-5E9A6B)" letter-spacing=".06em">BARGAINS</text><text x={CW - 2} y="16" text-anchor="end" font-size="9" fill="var(--b-8C8A93)" letter-spacing=".06em">WORTH IT</text>
-      <text x="28" y={QH - 26} font-size="9" fill="var(--b-8C8A93)" letter-spacing=".06em">CHEAP MISSES</text><text x={CW - 2} y={QH - 26} text-anchor="end" font-size="9" fill="var(--b-A0603A)" letter-spacing=".06em">COSTLY MISSES</text>
-      <text x="24" y={QH - 6} font-size="9" fill="var(--b-8C8A93)">{mny(qMin)}</text><text x={qx(split)} y={QH - 6} text-anchor="middle" font-size="9" fill="var(--b-8C8A93)">{mny(split)} per 90</text><text x={CW} y={QH - 6} text-anchor="end" font-size="9" fill="var(--b-8C8A93)">{mny(qMax)}</text>
-      <text x="0" y={qy(10) + 4} font-size="9" fill="var(--b-8C8A93)">10</text><text x="0" y={qy(S.labels.ratedHighly) + 3} font-size="9" fill="var(--b-8C8A93)">{S.labels.ratedHighly}</text><text x="0" y={qy(0) + 3} font-size="9" fill="var(--b-8C8A93)">0</text>
-      {#each Q as q}<circle cx={qx(q.per90)} cy={qy(q.rating)} r="5" fill={isBase(q.kind) ? 'var(--b-9C978F)' : 'var(--b-C2A8AB)'} fill-opacity=".85" role="button" tabindex="-1" aria-label="Open visit" onclick={() => onOpenVisit(q.id)} onkeydown={() => {}} />{/each}
+      <rect x="0" y="0" width={qx(split) - 1} height={qy(hiR) - 1} rx="10" fill="var(--b-DDE8DC)" /><rect x={qx(split) + 1} y="0" width={CW - qx(split) - 1} height={qy(hiR) - 1} rx="10" fill="var(--b-F0EBDD)" />
+      <rect x="0" y={qy(hiR) + 1} width={qx(split) - 1} height={QH - qy(hiR) - 1} rx="10" fill="var(--b-ECE8E4)" /><rect x={qx(split) + 1} y={qy(hiR) + 1} width={CW - qx(split) - 1} height={QH - qy(hiR) - 1} rx="10" fill="var(--b-F0DDD6)" />
+      {#each Q as q}<circle cx={qx(q.per90)} cy={qy(q.rating)} r="5" fill={isBase(q.kind) ? 'var(--b-6B6864)' : 'var(--b-A9656E)'} fill-opacity=".85" stroke="var(--b-FAF9F7)" role="button" tabindex="-1" aria-label="Open visit" onclick={() => onOpenVisit(q.id)} onkeydown={() => {}} />{/each}
     </svg>
-    <div class="lg"><span><i style="background:var(--b-9C978F);border-radius:50%"></i>{baseName}</span><span><i style="background:var(--b-C2A8AB);border-radius:50%"></i>{otherName}</span></div>
+    <div class="qr b"><span><b>{qn.c}</b> cheap misses</span><small style="left:{(qx(split) / CW) * 100}%">{th(split)}k</small><span><b>{qn.m}</b> costly misses</span></div>
+    <div class="lg"><span><i style="background:var(--b-6B6864);border-radius:50%"></i>{baseName}</span><span><i style="background:var(--b-A9656E);border-radius:50%"></i>{otherName}</span></div>
   </div>
   {/if}
 
-  <!-- Records and milestones -->
-  <div class="card">
-    <div class="st"><span>RECORDS AND MILESTONES</span></div>
-    <div class="g4">{#each [[R.visits, 'visits since ' + (R.first ? day(R.first) : '–')], [R.people, 'people'], [R.places, 'places'], [R.wards, 'wards']] as [n, t]}<div><div class="b30">{n}</div><div class="sm">{t}</div></div>{/each}</div>
+  <div class="box">
+    <div class="g4">{#each [[R.visits, 'visits'], [R.people, 'people'], [R.places, 'places'], [R.wards, 'wards']] as [n, t]}<div><div class="b34">{n}</div><div class="sm">{t}</div></div>{/each}</div>
+    <div class="br slim"><i style="width:{step(R.visits, 50)}%"></i></div>
+    <div class="qr f"><span>{R.next.visits - R.visits} visits to {R.next.visits}</span><span>{R.next.wards - R.wards} ward{R.next.wards - R.wards === 1 ? '' : 's'} to {R.next.wards}</span></div>
     <div class="rec">
-      {#if R.best}<button onclick={() => onOpenVisit(R.best.id)}>Best rating · <b>{fmt1(R.best.rating)}</b> · <span class="en">{empName(D.empMap.get(R.best.employeeId)) || 'Unknown'}</span> · {day(R.best.date)}</button>{/if}
-      {#each R.cheapGreat as c, i}<button onclick={() => onOpenVisit(c.id)}>{i ? 'Then' : 'Cheapest great visit'} · <b>{mny(c.per90)}</b> per 90 ({fmt1(c.rating)}) · <span class="en">{empName(D.empMap.get(c.employeeId)) || 'Unknown'}</span> at <span class="ln">{locName(D.locMap.get(c.locationId))}</span> · {day(c.date)}</button>{/each}
-      <div class="nx">Next milestone · {R.next.visits} visits · {R.next.wards} wards</div>
+      {#if R.best}<button onclick={() => onOpenVisit(R.best.id)}>Best rating <b>{fmt1(R.best.rating)}</b> · <span class="en">{empName(D.empMap.get(R.best.employeeId)) || 'Unknown'}</span> · {day(R.best.date)}</button>{/if}
+      {#each R.cheapGreat as c, i}<button onclick={() => onOpenVisit(c.id)}>{i ? 'Then' : 'Cheapest great visit'} <b>{mny(c.per90)}</b> per 90 · <span class="en">{empName(D.empMap.get(c.employeeId)) || 'Unknown'}</span> · {day(c.date)}</button>{/each}
     </div>
   </div>
   {/if}
 </div>
 
 <style>
-  .ins .head { align-items: center; }
+  .ins .head { align-items: center; margin-bottom: 0; }
   .gear { font-size: 18px; width: 36px; height: 36px; color: var(--text2); }
-  .none { color: var(--f-9D9A96); font-size: 13px; }
-  .wl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--f-3E3C3A); } .wl b { font-weight: 500; }
-  .badge { flex: none; height: 20px; border-radius: 999px; background: var(--b-C8DCC6); color: var(--f-3E5A3F); font-size: 10px; letter-spacing: 0.06em; padding: 0 8px; display: inline-flex; align-items: center; }
-  svg { display: block; width: 100%; height: auto; } .wk { margin-top: 8px; }
-  .ax { display: flex; justify-content: space-between; font-size: 9px; color: var(--f-A29E9A); margin-top: 3px; }
-  .card { margin-top: 14px; padding: 14px 16px; }
-  .st { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; letter-spacing: 0.1em; color: var(--f-3E3C3A); } .ss { font-size: 10px; color: var(--f-8C8A93); letter-spacing: 0; }
-  .big { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0; gap: 8px; } .b34 { font-size: 34px; font-weight: 300; }
-  .sm { font-size: 11px; color: var(--f-666766); } .sm b { font-weight: 400; color: var(--f-3E3C3A); }
-  .lnk { font-size: 11px; color: var(--f-5F5C59); text-decoration: underline; }
-  .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; font-size: 11px; color: var(--f-666766); } .g3 b { font-size: 18px; font-weight: 300; color: var(--f-161813); }
-  .up { color: var(--f-A0603A); } .dn { color: var(--f-5E9A6B); }
-  .trow { display: grid; grid-template-columns: 52px 1fr 30px; gap: 8px; align-items: center; margin-top: 8px; } .tn { font-size: 11px; color: var(--f-666766); } .tt { font-size: 10px; color: var(--f-8C8A93); text-align: right; }
-  .tb { display: flex; height: 20px; border-radius: 6px; overflow: hidden; } .tb div { display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--f-3E3C3A); }
-  .lg { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 9px; color: var(--f-666766); } .lg span { display: inline-flex; align-items: center; gap: 3px; } .lg i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; } .lg .r { margin-left: auto; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .paper { background: var(--b-F8F6F4); border-radius: 16px; padding: 10px 12px; box-shadow: 0 4px 12px rgba(60, 40, 30, 0.06); }
-  .pl { font-size: 10px; color: var(--f-8C8A93); letter-spacing: 0.06em; } .pv { font-size: 24px; font-weight: 300; } .pv small { font-size: 13px; color: var(--f-666766); }
-  .ab { position: relative; height: 10px; border-radius: 5px; background: var(--b-DDD8D4); } .ab div { position: absolute; right: 0; top: 0; bottom: 0; background: var(--b-C2A8AB); border-radius: 5px; }
-  .note { font-size: 12px; color: var(--f-3E3C3A); margin-top: 8px; }
-  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; } .b30 { font-size: 30px; font-weight: 300; line-height: 1.1; }
-  .rec { margin-top: 12px; border-top: 1px solid var(--l-DCD6D2); padding-top: 6px; font-size: 12px; color: var(--f-3E3C3A); }
-  .rec button { display: block; width: 100%; text-align: left; min-height: 30px; line-height: 1.35; } .rec b { font-weight: 500; }
-  .en { color: var(--f-4E5C3C); } .ln { color: var(--f-7E4C55); } .nx { color: var(--f-8C8A93); margin-top: 4px; }
+  .none { color: var(--f-9D9A96); font-size: 13px; margin-top: 20px; }
+  .h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; } .h2 h2 { margin: 0; font-size: 20px; font-weight: 400; letter-spacing: 0.02em; color: var(--f-3E3C3A); } .h2 span { font-size: 13px; color: var(--f-6B6864); }
+  .box { background: var(--b-F8F6F4); border-radius: 18px; padding: 16px; } .box + .box { margin-top: 12px; }
+  .say { font-size: 19px; line-height: 25px; color: var(--f-26281F); } .say b { font-weight: 500; }
+  .sm { font-size: 14px; line-height: 19px; color: var(--f-6B6864); margin-top: 3px; } .al { padding: 0; text-align: left; display: block; min-height: 24px; }
+  .lnk { font-size: 14px; color: var(--f-5F5C59); text-decoration: underline; padding: 4px 0; }
+  .bl { position: relative; height: 18px; margin-top: 14px; font-size: 14px; color: var(--f-26281F); } .bl b { font-weight: 500; } .bl span { position: absolute; bottom: 0; font-size: 12px; white-space: nowrap; } .bl .cp { color: var(--f-9A5630); font-weight: 500; }
+  .br { position: relative; height: 18px; border-radius: 9px; background: var(--b-DDD7D2); margin-top: 4px; } .br i, .br em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: var(--b-5F5C59); } .br em { background: var(--b-BDB6B0); } .br u { position: absolute; top: -5px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--f-26281F); } .br u.thin { top: 0; width: 1px; }
+  .br.slim { height: 8px; margin-top: 14px; }
+  .bn { position: relative; height: 16px; margin-top: 7px; font-size: 12px; color: var(--f-6B6864); } .bn span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .cap { font-size: 12px; letter-spacing: 0.06em; color: var(--f-6B6864); margin: 18px 0 10px; }
+  svg { display: block; width: 100%; height: auto; } text { font-size: 12px; fill: var(--f-6B6864); }
+  .ln { font-size: 15px; line-height: 20px; color: var(--f-26281F); margin-top: -6px; }
+  .gp { margin-top: 8px; } .gp button { display: grid; grid-template-columns: 104px minmax(0, 1fr); width: 100%; min-height: 26px; align-items: center; padding: 0; text-align: left; font-size: 14px; } .gb { display: flex; align-items: center; gap: 8px; } .gb i { height: 14px; border-radius: 3px 7px 7px 3px; } .gb b { font-weight: 400; font-size: 13px; color: var(--f-26281F); }
+  .en { color: var(--f-4E5C3C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; } .trow > span { white-space: nowrap; }
+  .tb { display: flex; gap: 2px; } .tb div { height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--f-26281F); } .tb .ov { font-weight: 500; }
+  .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; color: var(--f-6B6864); } .lg span { display: inline-flex; align-items: center; gap: 4px; } .lg i { width: 10px; height: 10px; border-radius: 3px; }
+  .qr { position: relative; display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin: 14px 0 6px; color: var(--f-26281F); } .qr b { font-weight: 500; font-size: 16px; } .qr.b { margin: 6px 0 0; } .qr small { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--f-6B6864); bottom: 1px; } .qr.f { font-size: 12px; color: var(--f-6B6864); margin: 6px 0 0; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .b34 { font-size: 34px; font-weight: 300; line-height: 38px; }
+  .rec { margin-top: 12px; border-top: 1px solid var(--l-DCD6D2); padding-top: 6px; font-size: 14px; color: var(--f-26281F); } .rec button { display: block; width: 100%; text-align: left; min-height: 30px; padding: 0; } .rec b { font-weight: 500; }
 </style>

@@ -76,7 +76,7 @@
   <div class="box b2">
     <div class="cards">
       <ScoreCard label="Rating" pre={l.prefix || ''} x={st.ratingMean} xs={st.visits.map(v => v.rating)} family="location" kind="rating" up={up(st.ratingMean, A.rating)} />
-      <ScoreCard label="Value" pre={l.prefix || ''} x={st.valueMed} xs={st.visits.map(v => v.value)} family="location" kind="value" suffix="median" note={st.nValue ? `${st.fairCount} of ${st.nValue} at 6+` : ''} up={up(st.valueMed, A.value)} />
+      <ScoreCard label="Value" pre={l.prefix || ''} x={st.valueMean} xs={st.visits.map(v => v.value)} family="location" kind="value" note={st.nValue ? `${st.fairCount} of ${st.nValue} at 6+` : ''} up={up(st.valueMean, A.value)} />
     </div>
     {#if P.generosity}
       <button class="gen" onclick={() => gl('generosity')}><div class="gl"><div class="lb">Generosity</div><div class="gn" class:grey={!P.generosity.label}>{P.generosity.label || P.generosity.single}</div></div>
@@ -130,7 +130,7 @@
     <div class="vlh">VISIT LOG</div>
     {#each visits as v (v.id)}
       <VisitRow {v} raw={D.rawById.get(v.id) || {}} family="location" name={v.employeeId ? empName(D.empMap.get(v.employeeId)) : 'Unknown'} rules={D.rules} bonusLevel={S.scoring.bonusLevel}
-        avgRating={st.ratingMean} avgValue={st.valueMed} onOpen={onOpenVisit} />
+        avgRating={st.ratingMean} avgValue={st.valueMean} onOpen={onOpenVisit} />
     {:else}<div class="none">No visit yet.</div>{/each}
   </div>
 </div>

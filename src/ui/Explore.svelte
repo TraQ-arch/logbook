@@ -4,9 +4,9 @@
   const keep = $state(recall('explore', { q: '', scope: 'all', who: 'everyone', sort: 'recent', kinds: [], tags: [], above: [], labels: [], moreLabels: false, scores: 'mean' }));
   if (!keep.scores) keep.scores = 'mean';
   // SCORES (artboard 29): the rating and value pills, and the rating and value sorts, read the mean of the visits
-  // (Value: the median, as on profiles), the latest visit or the best visit.
+  // (the average, as on profiles), the latest visit or the best visit.
   const lastOf = (vs, k) => { for (let j = vs.length - 1; j >= 0; j--) if (has(vs[j][k])) return vs[j][k]; return null; };
-  const sc = (i, k) => (keep.scores === 'latest' ? lastOf(i.st.visits, k) : keep.scores === 'highest' ? (k === 'rating' ? i.st.ratingMax : i.st.valueMax) : k === 'rating' ? i.st.ratingMean : i.st.valueMed);
+  const sc = (i, k) => (keep.scores === 'latest' ? lastOf(i.st.visits, k) : keep.scores === 'highest' ? (k === 'rating' ? i.st.ratingMax : i.st.valueMax) : k === 'rating' ? i.st.ratingMean : i.st.valueMean);
   $effect(() => keepIn('explore', $state.snapshot(keep)));
   // Explore (mock-ups 16–20): one directory of people and places, newest first; search with scopes, sort and filter,
   // incomplete strip, + New. Tapping a capsule opens the Quick Action Sheet.
@@ -72,7 +72,7 @@
     if (k.tags.includes('unvisited') && i.st.n) return false;
     for (const a of k.above) {
       if (['beau', 'size', 'tech'].includes(a)) { if (i.type !== 'employee' || !(i.rec[a] > A.employee[a])) return false; }
-      else { const x = a === 'rating' ? i.st.ratingMean : i.st.valueMed, avg = A[i.type][a]; if (!(has(x) && x > avg)) return false; }
+      else { const x = a === 'rating' ? i.st.ratingMean : i.st.valueMean, avg = A[i.type][a]; if (!(has(x) && x > avg)) return false; }
     }
     if (k.labels.length && !k.labels.some(l => i.labels.includes(l))) return false;
     if (sel && !matches(textOf(i, k.scope), sel)) return false;

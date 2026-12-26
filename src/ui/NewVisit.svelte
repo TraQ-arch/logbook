@@ -1,5 +1,5 @@
 <script>
-  import { visitCard } from '../engine/glossary.js';
+  import { fullVisitCard } from '../engine/glossary.js';
   import { openGloss, holdGloss } from './glossary.svelte.js';
   // New Visit (mock-up 1, UI_UX_GUIDELINES §3b–3c): new visits, drafts and revisions of logged visits.
   // Every change is saved at once; figures are recalculated on every tap by the shared engine.
@@ -68,7 +68,7 @@
   // ---------- figures
   const F = $derived(v ? liveFigures(v, { ...D.ctx, enriched: D.enriched }) : null);
   // Glossary cards for the live figures (a long press where a tap copies the tip or accepts REC)
-  const card = key => (v && F && (key !== 'value' || F.valueShown != null) ? visitCard(key, { ...$state.snapshot(v), state: 'draft' }, key === 'value' && F.valuePreview ? { ...F, value: F.valueShown, F: null, B: null } : F, { settings: S, enriched: D.enriched, empMap: D.empMap }) : null);
+  const card = key => (v && F && (key !== 'value' || F.valueShown != null) ? fullVisitCard(key, { ...$state.snapshot(v), state: 'draft' }, key === 'value' && F.valuePreview ? { ...F, value: F.valueShown, F: null, B: null } : F, { settings: S, enriched: D.enriched, empMap: D.empMap }) : null);
   const missing = $derived(v ? missingEssentials(v) : []);
   const grid = $derived(codeGrid(D.rules, S.sharedCodes || []));
   const kinds = S.kinds.map(k => k.name);

@@ -2,7 +2,7 @@
 // and gap pills between visits far apart. Pure functions; figures come from the enriched visits.
 import { payPeriod } from './everyday.js';
 import { visitSortKey } from './compute.js';
-import { median, mean } from './stats.js';
+import { mean } from './stats.js';
 
 const has = x => x !== null && x !== undefined && x !== '';
 const DAY = 86400000;
@@ -31,7 +31,7 @@ export function subtotal(rows, settings) {
     total: rows.reduce((n, r) => n + (total(r) || 0), 0),
     per90: per90s.length ? mean(per90s) : null,
     kinds,
-    value: median(rows.map(r => r.f?.value).filter(has)),
+    value: mean(rows.map(r => r.f?.value).filter(has)),
     c: rows.reduce((n, r) => n + cCount(r.v, settings.cCodes || []), 0),
   };
 }
