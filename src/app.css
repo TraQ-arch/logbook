@@ -13,7 +13,8 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font); font-size: 15px; }
-body { overscroll-behavior-y: none; }
+/* No pull-to-reload: it restarted TraQ on Home (Olivier, 26 Dec). Chrome reads it on the page's root, not on body. */
+html, body { overscroll-behavior-y: none; }
 /* No selection or look-up on a long press, except fields to type in and values worth copying (Olivier, 11 Dec) */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable], .copy, .copy * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

@@ -64,7 +64,7 @@
       <div class="cl">
         <div class="icons">
           {#each C.icons as c}<a class="ic" href={contactHref(c)} target="_blank" rel="noopener" aria-label={c.type === 'Zalo' ? 'Open Zalo profile' : c.type === 'Phone' ? 'Call' : 'Open Facebook profile'}><img src={ICONS.employee[c.type]} alt="" /></a>{/each}
-          <button class="ic add" aria-label="Add contact" onclick={() => onEdit(e.id)}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="var(--f-EEF0EA)" stroke-width="1.6"/></svg></button>
+          <button class="ic addc" aria-label="Add contact" onclick={() => onEdit(e.id)}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="var(--f-EEF0EA)" stroke-width="1.6"/></svg></button>
         </div>
         {#if C.phone}<div class="ph"><span class="lb">Phone</span><span class="pn copy">{phoneText(C.phone.value)}</span></div>
         {:else if via}<div class="ph"><span class="lb">Via</span><button class="via" class:locv={via.l} onclick={() => onOpenProfile(via.l ? { type: 'location', id: via.l.id } : { type: 'employee', id: via.e.id })}>{via.l ? locName(via.l) : empName(via.e)}</button></div>{/if}
@@ -157,9 +157,9 @@
   .add { margin: 8px 0 0 54px; font-size: 11px; font-style: italic; font-weight: 300; color: var(--f-7A7C74); line-height: 1.35; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
   .add.open { display: block; } .more { margin-left: 54px; font-size: 11px; color: var(--f-666766); height: 28px; }
   .contact { border-top: 1px solid var(--l-EDEFE9); margin-top: 14px; padding-top: 14px; display: flex; gap: 12px; align-items: flex-start; }
-  .cl { flex: 1; } .icons { display: flex; align-items: center; gap: 10px; }
+  .cl { flex: 1; min-width: 0; } .icons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .ic { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; } .ic img { width: 44px; height: 44px; }
-  .ic.add { border: 1.5px solid var(--l-EEF0EA); }
+  .ic.addc { flex: none; border: 1.5px solid var(--l-EEF0EA); }
   .ph { margin-top: 12px; display: flex; align-items: baseline; gap: 10px; } .pn { font-size: 22px; font-weight: 300; color: var(--f-666766); }
   .via { height: 30px; border-radius: 999px; padding: 0 14px; background: var(--b-B9C49C); color: var(--f-FFFFFF); font-size: 15px; font-weight: 300; } .via.locv { background: var(--b-C2A8AB); }
   .pic { width: 96px; height: 112px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--b-E9EADD); }
@@ -170,7 +170,7 @@
   .feat { text-align: center; font-size: 14px; margin: 16px 0 10px; }
   .traits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
   .trait { background: var(--b-FBFBF7); border-radius: 10px; padding: 10px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
-  .tv2 { font-family: 'Roboto Condensed', sans-serif; font-size: 30px; font-weight: 300; } .tv2.up { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; } .tv2.none { color: var(--f-B5B3AD); }
+  .tv2 { font-family: 'Roboto Condensed', sans-serif; font-size: 30px; font-weight: 300; } .tv2.up { text-decoration: underline; text-underline-offset: 4px; } .tv2.none { color: var(--f-B5B3AD); }
   .tn { font-size: 11px; color: var(--f-555555); line-height: 1.25; }
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
   .trend { margin-top: 14px; display: flex; align-items: center; gap: 10px; } .trend .lb { width: 44px; } .trend svg { flex: 1; }

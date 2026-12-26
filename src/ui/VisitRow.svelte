@@ -26,7 +26,7 @@
   .vr > span { border-radius: 3px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
   .c1 { border-radius: 20px 3px 3px 20px !important; align-items: center; font-size: 16px; font-weight: 300; }
   .c2 { align-items: center; font-size: 12px; font-weight: 300; }
-  .up { text-decoration: underline; text-underline-offset: 3px; font-weight: 500 !important; }
+  .up { text-decoration: underline; text-underline-offset: 3px; }
   .c3 { background: var(--b-F9F9FA); padding: 0 5px; font-weight: 300; color: var(--f-666766); }
   .nm { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nm.loc { color: var(--f-9C7479); } .nm.emp { color: var(--f-6E7D4C); }

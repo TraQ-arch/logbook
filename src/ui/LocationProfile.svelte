@@ -58,17 +58,18 @@
     </div>
     {#if prices}<div class="plist">{#each S.durations as d}<span><i>{d}p</i> {l.prices?.[d] != null ? k(l.prices[d]) + 'k' : '–'}</span>{/each}</div>{/if}
     {#if l.notes}<div class="notes copy">{l.notes}</div>{/if}
+    <!-- Mirrors the employee: the picture first, under the price column; contacts right-aligned (Location Mock-ups_03) -->
     <div class="contact">
+      <div class="pic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 3v16M3 11h16" stroke="var(--f-FFFFFF)" stroke-width="1.6"/></svg></div>
       <div class="cl">
         <div class="icons">
+          <button class="ic addc" aria-label="Add contact" onclick={() => onEdit(l.id)}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="var(--f-EFEAEA)" stroke-width="1.6"/></svg></button>
           {#each C.icons as c}<a class="ic" href={contactHref(c)} target="_blank" rel="noopener" aria-label={c.type === 'Zalo' ? 'Open Zalo profile' : c.type === 'Phone' ? 'Call' : 'Open Facebook profile'}><img src={ICONS.location[c.type]} alt="" /></a>{/each}
-          <button class="ic add" aria-label="Add contact" onclick={() => onEdit(l.id)}><svg width="14" height="14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="var(--f-EFEAEA)" stroke-width="1.6"/></svg></button>
         </div>
-        {#if C.phone}<div class="ph"><span class="lb">Phone</span><span class="pn copy">{phoneText(C.phone.value)}</span></div>
+        {#if C.phone}<div class="ph"><span class="pn copy">{phoneText(C.phone.value)}</span><span class="lb">Phone</span></div>
         {:else if via}<div class="ph"><span class="lb">Via</span><button class="via" class:empv={via.e} onclick={() => onOpenProfile(via.e ? { type: 'employee', id: via.e.id } : { type: 'location', id: via.l.id })}>{via.e ? empName(via.e) : via.l.displayName}</button></div>{/if}
         {#if l.website}<div class="web copy">{l.website}</div>{/if}
       </div>
-      <div class="pic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 3v16M3 11h16" stroke="var(--f-FFFFFF)" stroke-width="1.6"/></svg></div>
     </div>
   </div>
 
@@ -158,12 +159,12 @@
   .plist { margin: 8px 0 0 0; justify-content: flex-end; display: flex; gap: 12px; font-size: 14px; color: var(--f-3E3C3A); } .plist i { font-style: normal; font-size: 9px; color: var(--f-8F8284); }
   .notes { margin: 12px 0 0 0; font-size: 11px; font-style: italic; font-weight: 300; color: var(--f-7D7375); line-height: 1.35; white-space: pre-line; }
   .contact { border-top: 1px solid var(--l-EAE5E5); margin-top: 14px; padding-top: 14px; display: flex; gap: 12px; align-items: flex-start; }
-  .cl { flex: 1; min-width: 0; } .icons { display: flex; align-items: center; gap: 10px; }
-  .ic { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; } .ic img { width: 44px; height: 44px; } .ic.add { border: 1.5px solid var(--l-EFEAEA); }
-  .ph { margin-top: 12px; display: flex; align-items: baseline; gap: 10px; } .pn { font-size: 22px; font-weight: 300; color: var(--f-666766); }
+  .cl { flex: 1; min-width: 0; text-align: right; } .icons { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+  .ic { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; } .ic img { width: 44px; height: 44px; } .ic.addc { flex: none; border: 1.5px solid var(--l-EFEAEA); }
+  .ph { margin-top: 12px; display: flex; align-items: baseline; justify-content: flex-end; gap: 10px; } .ph .pn + .lb { width: 44px; text-align: center; } .pn { font-size: 22px; font-weight: 300; color: var(--f-666766); }
   .web { margin-top: 6px; font-size: 11px; color: var(--f-7D7375); overflow-wrap: anywhere; }
   .via { height: 30px; border-radius: 999px; padding: 0 14px; background: var(--b-C2A8AB); color: var(--f-FFFFFF); font-size: 15px; font-weight: 300; } .via.empv { background: var(--b-B9C49C); }
-  .pic { width: 96px; height: 112px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--b-E8DDDE); }
+  .pic { width: 84px; height: 112px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--b-E8DDDE); }
   .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .gen { display: grid; grid-template-columns: 132px 1fr; gap: 12px; margin-top: 16px; }
   .gl { background: var(--b-F6F1F1); border-radius: 14px; text-align: center; padding: 8px 6px; } .gn { font-size: 14px; margin-top: 7px; } .gn.grey { color: var(--f-9D9A96); }

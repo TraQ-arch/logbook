@@ -148,7 +148,9 @@
     {#if keep.q}<button class="clr" aria-label="Clear search" onclick={() => (keep.q = '')}>✕</button>
     {:else}<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--f-A29E9A)" /><path d="m9.5 9.5 3.5 3.5" stroke="var(--f-A29E9A)" /></svg>{/if}
   </label>
+  <div class="fl"><span class="sl">SEARCH FIELDS</span></div>
   <div class="row1">{#each [['all', 'all'], ['names', 'names'], ['locations', 'locations'], ['notes', 'highlights & notes']] as [k, t]}<button class="vw" class:on={keep.scope === k} onclick={() => (keep.scope = k)}>{t}</button>{/each}</div>
+  <div class="fl div"><span class="sl">FILTER</span></div>
   <div class="row2"><div class="who">{#each [['everyone', ''], ['employees', 'e'], ['locations', 'l']] as [k, c]}<button class="chip {c}" class:on={keep.who === k} onclick={() => (keep.who = k)}>{k}</button>{/each}</div></div>
   <div class="row3"><span class="scl"><span class="sl">SCORES</span><span class="seg">{#each ['mean', 'latest', 'highest'] as m}<button class:on={keep.scores === m} onclick={() => (keep.scores = m)}>{m}</button>{/each}</span></span>
     <button class="chip srt" onclick={openFilters}><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 2h12M3 6h8M5 10h4" stroke="var(--f-5F5C59)" stroke-width="1.3" stroke-linecap="round"/></svg>{keep.sort}{#if activeFilters} · {activeFilters}{/if}</button></div>
@@ -241,10 +243,11 @@
   .search input::-webkit-search-cancel-button { display: none; }
   .search svg { margin-right: 8px; } .clr { width: 32px; height: 32px; color: var(--f-A29E9A); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .row1 { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
+  .fl { margin-top: 12px; line-height: 12px; } .fl.div { border-top: 1px solid var(--l-D5D1CE); padding-top: 12px; }
+  .row1 { display: flex; gap: 6px; margin-top: 6px; overflow-x: auto; }
   .vw { height: 32px; border-radius: 999px; padding: 0 13px; font-size: 13px; border: 1px solid var(--l-D5D1CE); color: var(--f-666766); white-space: nowrap; }
   .vw.on { background: var(--b-5F5C59); border-color: var(--l-5F5C59); color: var(--f-FFFFFF); }
-  .row2 { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; gap: 6px; } .who { display: flex; gap: 6px; }
+  .row2 { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 10px; gap: 6px; } .who { display: flex; gap: 6px; }
   .row3 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; gap: 6px; }
   .scl { display: flex; align-items: center; gap: 8px; } .sl { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); }
   .seg { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; height: 30px; }

@@ -41,12 +41,13 @@
   const signed = x => { if (x == null) return '–'; const k = Math.round(x / 1000); return (k > 0 ? '+' : k < 0 ? '−' : '±') + Math.abs(k) + 'k'; };
   const missing = v ? missingOf(v) : [];
 
-  // Recommended at save, and today's figures where they differ
+  // Recommended at save
   const sh = v?.shown || {};
   const REC = [['PREV', 'prev'], ['PAST', 'past'], ['TIER', 'tier'], ['LIVE', 'live']];
   const kk = x => (x == null ? null : Math.round(x / 1000));
   const atSave = !sh.imported && REC.some(([, k]) => sh[k] != null);
-  const diffs = F ? REC.filter(([, k]) => kk(sh[k]) !== kk(F[k])) : [];
+  // A small line when he changed the visit after logging it and its LIVE moved (Olivier, 26 Dec)
+  const edited = atSave && F && kk(sh.live) !== kk(F.live) && Date.parse(v.updatedAt) - Date.parse(sh.at || v.loggedAt) > 5000;
   const shownOr = k => (atSave ? sh[k] : F?.[k]);
   // Tip tag: soft background, deep ink (same hues as Logs and Insights)
   const TAG = { 'BELOW FLOOR': ['var(--b-E3C8B4)', 'var(--b-7A4E35)'], LEAN: ['var(--b-DCE0E8)', 'var(--b-5E6A80)'], FAIR: ['var(--b-DCE6D2)', 'var(--b-5E7350)'], GENEROUS: ['var(--b-E8DCC0)', 'var(--b-7A6440)'], OVERPAID: ['var(--b-E3C8B4)', 'var(--b-7A4E35)'] };
@@ -109,7 +110,7 @@
         <button class="rc" onclick={() => k !== 'prev' && shownOr(k) != null && openGloss(k, ctx)}><span class="rl">{L}</span><span class="rv" class:u={k === 'live'}>{shownOr(k) == null ? '–' : kNum(shownOr(k))}{#if shownOr(k) != null}<span class="k2">k</span>{/if}</span></button>
       {/each}
     </div>
-    {#if atSave && diffs.length}<div class="pale">today: {diffs.map(([L, k]) => `${L} ${F[k] == null ? '–' : kNum(F[k]) + 'k'}`).join(' · ')}</div>{/if}
+    {#if edited}<div class="pale">after your edit: LIVE {F.live == null ? '–' : kNum(F.live) + 'k'}</div>{/if}
     {#if v.notes || v.forNextTime}
       <div class="nt">
         {#if v.notes}<div class="lb">Notes</div><div class="tx copy">{v.notes}</div>{/if}
@@ -160,7 +161,7 @@
   .recs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
   .rc { display: flex; flex-direction: column; align-items: flex-start; padding: 0; text-align: left; }
   .rl { font-size: 10px; color: var(--f-8C8A93); } .rv { font-size: 18px; font-weight: 300; } .rv.u { text-decoration: underline; } .k2 { font-size: 11px; }
-  .pale { font-size: 10px; color: var(--f-B4B1B9); margin-top: 4px; }
+  .pale { font-size: 10px; color: var(--f-8C8A93); margin-top: 4px; }
   .nt { margin-top: 16px; border-top: 1px solid var(--l-E5E0C8); padding-top: 10px; }
   .tx { font-size: 14px; margin-top: 3px; line-height: 1.35; white-space: pre-wrap; }
 </style>
