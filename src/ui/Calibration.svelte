@@ -1,4 +1,5 @@
 <script>
+  import { swipeDown } from './swipe.js';
   // Calibration console (artboard 35): rows from everyday to rare; each opens an edit sheet that previews the effect
   // (median Value, fair tip, overpaid count, before → after) before saving a new settings version.
   // History (every version with its note; use one again) and defaults (what differs; reset) at the top.
@@ -116,7 +117,7 @@
 
   {#if edit || panel}
     <button class="dim" aria-label="Close" in:scrimT out:scrimT onclick={() => { edit = null; panel = null; }}></button>
-    <div class="sheet" role="dialog" in:sheetT out:sheetT>
+    <div class="sheet" use:swipeDown={() => { edit = null; panel = null; }} role="dialog" in:sheetT out:sheetT>
       <div class="grab"></div>
       {#if edit}
         <div class="sh"><span class="tt">{edit.row.name}</span><span class="ver">v{S.version} → v{S.version + 1}</span></div>

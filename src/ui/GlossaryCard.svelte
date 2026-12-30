@@ -1,4 +1,5 @@
 <script>
+  import { swipeDown } from './swipe.js';
   // Glossary card (artboards 41–45): a sheet over the page. The figure in its circle · what to do (tinted) · LATELY ·
   // the pictures (engine/cards.js, drawn by Viz) · "all the numbers", folded: what it is, the formula and its parts for this
   // case (invisible table), where it sits · a line to Settings › Glossary.
@@ -33,8 +34,8 @@
 
 {#if card}
   <button class="dim" aria-label="Close" in:scrimT out:scrimT onclick={closeGloss}></button>
-  <div class="sheet" role="dialog" aria-label="Glossary: {card.title}" in:sheetT out:sheetT>
-    <div class="grab"></div>
+  <div class="sheet" use:swipeDown={{ close: closeGloss, body: true }} role="dialog" aria-label="Glossary: {card.title}" in:sheetT out:sheetT>
+    <div class="gz"><div class="grab"></div></div>
     <div class="hd">
       <div><div class="ti">{V?.title || card.title}</div><div class="su">{V?.sub || 'Glossary'}</div></div>
       {#if V?.figure || card.figure}{@const fg = String(V?.figure || card.figure)}<div class="fig" class:sm={fg.length > 4} style:background={TONE[V?.tone || 'off'][0]}>{fg}</div>{/if}
@@ -86,7 +87,7 @@
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 86vh; overflow-y: auto; z-index: 51; border-radius: 24px 24px 0 0;
     background: var(--sheet, color-mix(in srgb, var(--b-FAF9F7) 97%, transparent)); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14); padding: 10px 18px calc(28px + var(--safe-b)); color: var(--text); }
-  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--b-CFCAC6); margin: 0 auto 14px; }
+  .gz { position: sticky; top: -10px; z-index: 2; margin: -10px -18px 0; padding: 10px 0 14px; background: var(--b-FAF9F7); border-radius: 24px 24px 0 0; touch-action: none; } .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--b-CFCAC6); margin: 0 auto; }
   .lb { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--f-8C8A93); }
   .lb.nt { text-transform: none; }
   .hd { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

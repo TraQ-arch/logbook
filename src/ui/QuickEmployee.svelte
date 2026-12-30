@@ -1,4 +1,5 @@
 <script>
+  import { swipeDown } from './swipe.js';
   import { sheetT, scrimT } from './motion.js';
   // Quick create: employee (mock-up 6). Prefix (e by default) and display name required; the rest optional.
   import { data, empName } from './store.svelte.js';
@@ -36,7 +37,7 @@
 </script>
 
 <div class="scrim" in:scrimT out:scrimT onclick={onCancel} role="presentation"></div>
-<div class="sheet" in:sheetT out:sheetT>
+<div class="sheet" use:swipeDown={onCancel} in:sheetT out:sheetT>
   <div class="grab"></div>
   <div class="hd"><span>NEW EMPLOYEE</span><button aria-label="Close" onclick={onCancel}><svg width="14" height="14" aria-hidden="true"><path d="m1 1 12 12M13 1 1 13" stroke="var(--f-5E7350)" stroke-width="1.4"/></svg></button></div>
 

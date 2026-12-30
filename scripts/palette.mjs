@@ -65,7 +65,7 @@ function darkHigh(role, o) {
 
 // Pinned: the artboards' own values for the main tones
 const PIN = {
-  dark: { 'b-EDE9E6': '1B1A19', 'b-E5E0DD': '262422', 'b-F8F6F4': '2B2927', 'f-161813': 'ECE8E4', 'f-666766': '9C9893', 'f-918E8B': '77736F', 'b-4A4744': 'D8D2CC', 'f-FFFFFF': 'F3F1EC' },
+  dark: { 'b-EDE9E6': '1B1A19', 'b-E5E0DD': '262422', 'b-F8F6F4': '2B2927', 'b-F3F1EF': '2B2927', 'b-DBDFDA': '45484A', 'f-7A838D': 'A3A9B0', 'l-D2CFCC': '504C48', 'l-E3DFDC': '3F3C39', 'b-E1DFDE': '3A3735', 'b-DADAD9': '4A4846', 'b-C7CBD0': '565B62', 'f-161813': 'ECE8E4', 'f-666766': '9C9893', 'f-918E8B': '77736F', 'b-4A4744': 'D8D2CC', 'f-FFFFFF': 'F3F1EC' },
   high: { 'f-666766': '454443', 'f-918E8B': '6E6A66', 'b-F8F6F4': 'FFFFFF' },
 };
 

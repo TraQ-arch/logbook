@@ -1,4 +1,5 @@
 <script>
+  import { swipeDown } from './swipe.js';
   import { recall, keepIn } from './session.js';
   // Search, scope, sort and filters last for the session (10 minutes off screen resets them; ui/session.js)
   const keep = $state(recall('explore', { q: '', scope: 'all', who: 'everyone', sort: 'recent', kinds: [], tags: [], above: [], labels: [], moreLabels: false, scores: 'mean' }));
@@ -205,7 +206,7 @@
 {#if sheet}
   <button class="dim" aria-label="Close" in:scrimT|global out:scrimT|global onclick={() => (sheet = null)}></button>
   {#if sheet === 'filters' && draft}
-    <div class="sheet" in:sheetT|global out:sheetT|global>
+    <div class="sheet" use:swipeDown={() => (sheet = null)} in:sheetT|global out:sheetT|global>
       <div class="grab"></div>
       <div class="sh"><span>SORT AND FILTER</span><button class="reset" onclick={() => (draft = { ...draft, sort: 'recent', kinds: [], tags: [], above: [], labels: [] })}>reset</button></div>
       <div class="lbl">SORT BY</div>
@@ -221,7 +222,7 @@
       <button class="show" onclick={() => { Object.assign(keep, draft); sheet = null; shown = 40; }}>show {draftCount}</button>
     </div>
   {:else if sheet === 'new'}
-    <div class="sheet" in:sheetT|global out:sheetT|global>
+    <div class="sheet" use:swipeDown={() => (sheet = null)} in:sheetT|global out:sheetT|global>
       <div class="grab"></div>
       <div class="sh"><span>NEW</span></div>
       <button class="big e" onclick={() => { sheet = null; onNew('employee'); }}><span class="pl">+</span>Employee</button>

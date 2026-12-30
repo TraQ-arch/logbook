@@ -22,6 +22,7 @@
   import { load as loadStore } from './ui/store.svelte.js';
   import { recall, keepIn, forget, visibility, onSessionReset, restoreScroll, toTop } from './ui/session.js';
   import { tick } from 'svelte';
+  import { swipeDown } from './ui/swipe.js';
   import { go, settle, busy, tapped, boxOf, stillThere, sheetT, scrimT } from './ui/motion.js';
   import { nav } from './ui/nav.svelte.js';
   import { data, empName, locName } from './ui/store.svelte.js';
@@ -260,7 +261,7 @@
   <GlossaryCard onSettingsGlossary={() => setTimeout(() => openPage({ name: 'settings', view: 'glossary' }, { from: null }), 150)} />
   {#if trail}
     <button class="tdim" aria-label="Close" in:scrimT out:scrimT onclick={() => (trail = false)}></button>
-    <div class="tsheet" role="dialog" aria-label="Back to" in:sheetT out:sheetT>
+    <div class="tsheet" use:swipeDown={() => (trail = false)} role="dialog" aria-label="Back to" in:sheetT out:sheetT>
       <div class="grab"></div>
       <div class="tl">BACK TO</div>
       {#each trailItems as x (x.n)}

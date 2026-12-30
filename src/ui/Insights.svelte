@@ -45,7 +45,7 @@
   const tipLine = !F.n ? '' : Math.abs(F.total) < 1000 * F.n ? `In line with fair over ${F.n} visit${F.n > 1 ? 's' : ''}.`
     : `${th(Math.abs(F.total))}k ${F.total > 0 ? 'above' : 'under'} fair in ${F.n} visit${F.n > 1 ? 's' : ''}${F.total > 0 && gaps.length > 3 && two / F.total >= 0.5 ? `; ${Math.min(100, Math.round((two / F.total) * 100))}% of it on two visits` : ''}.`;
   // All time
-  const TAGCOL = { 'BELOW FLOOR': 'var(--b-C9CFD9)', LEAN: 'var(--b-DCE0D9)', FAIR: 'var(--b-B9D2B9)', GENEROUS: 'var(--b-DCCB9E)', OVERPAID: 'var(--b-C98F6E)' };
+  const TAGCOL = { 'BELOW FLOOR': 'var(--b-C9CFD9)', LEAN: 'var(--b-DBDFDA)', FAIR: 'var(--b-C6D9C6)', GENEROUS: 'var(--b-E5D9B8)', OVERPAID: 'var(--b-DDB59C)' };
   const tsum = o => TAGS.reduce((n, t) => n + o[t], 0);
   const split = 600000, hiR = S.labels.ratedHighly, QH = 210;
   const qLo = Math.min(300000, ...Q.map(q => q.per90)) - 40000, qHi = Math.max(1000000, ...Q.map(q => q.per90)) + 50000, rLo = Math.max(0, Math.min(3, ...Q.map(q => q.rating)) - 0.3);
@@ -67,8 +67,8 @@
       <div class="br"><i style="width:{pct(W.spent, wm)}%"></i><u style="left:{pct(W.usual, wm)}%"></u></div>{/if}
     <div class="cap">LAST {W.weeks.length} WEEKS</div>
     <svg viewBox="0 0 {CW} 82" role="img" aria-label="Spending per week">
-      {#each W.weeks as w, i}<rect x={i * ww + 2} y={64 - (60 * w.total) / wTop} width={ww - 4} height={Math.max(1, (60 * w.total) / wTop)} rx="4" fill={w.current ? 'var(--b-5F5C59)' : 'var(--b-D5CFCA)'} />{/each}
-      {#if W.weekAvg}<line x1="0" x2={CW} y1={64 - (60 * W.weekAvg) / wTop} y2={64 - (60 * W.weekAvg) / wTop} stroke="var(--f-26281F)" stroke-dasharray="3 3" /><text x={CW / 2} y="79" text-anchor="middle">dashed: average week {mny(W.weekAvg)}</text>{/if}
+      {#each W.weeks as w, i}<rect x={i * ww + 2} y={64 - (60 * w.total) / wTop} width={ww - 4} height={Math.max(1, (60 * w.total) / wTop)} rx="4" fill={w.current ? 'var(--b-8A95A1)' : 'var(--b-DADAD9)'} />{/each}
+      {#if W.weekAvg}<line x1="0" x2={CW} y1={64 - (60 * W.weekAvg) / wTop} y2={64 - (60 * W.weekAvg) / wTop} stroke="var(--f-8C98A8)" stroke-dasharray="3 3" /><text x={CW / 2} y="79" text-anchor="middle">dashed: average week {mny(W.weekAvg)}</text>{/if}
       <text x="0" y="79">{day(W.weeks[0].start)}</text><text x={CW} y="79" text-anchor="end">now</text>
     </svg>
   </div>
@@ -84,15 +84,15 @@
     <div class="cap">LAST {C.length} CYCLES · M</div>
     <svg viewBox="0 0 {CW} 114" role="img" aria-label="Spending per pay cycle">
       {#each C as c, i}{@const h = 96 - cy(c.total)}
-        {#if c.current && P.pace > c.total}<rect x={i * cw + 5} y={cy(P.pace)} width={cw - 10} height={96 - cy(P.pace)} rx="5" fill="none" stroke="var(--b-8A8580)" stroke-width="1.3" stroke-dasharray="3 3" />{/if}
-        {#if c.total}<rect x={i * cw + 5} y={cy(c.total)} width={cw - 10} height={h} rx="5" fill={c.current ? 'var(--b-5F5C59)' : 'var(--b-D5CFCA)'} /><text class="v" x={i * cw + cw / 2} y={h > 22 ? cy(c.total) + 15 : cy(c.total) - 4} text-anchor="middle" style:fill={c.current && h > 22 ? 'var(--f-FFFFFF)' : 'var(--f-26281F)'}>{(c.total / 1e6).toFixed(1)}</text>{/if}
+        {#if c.current && P.pace > c.total}<rect x={i * cw + 5} y={cy(P.pace)} width={cw - 10} height={96 - cy(P.pace)} rx="5" fill="none" stroke="var(--b-A3A9B0)" stroke-width="1.3" stroke-dasharray="3 3" />{/if}
+        {#if c.total}<rect x={i * cw + 5} y={cy(c.total)} width={cw - 10} height={h} rx="5" fill={c.current ? 'var(--b-8A95A1)' : 'var(--b-DADAD9)'} /><text class="v" x={i * cw + cw / 2} y={h > 22 ? cy(c.total) + 15 : cy(c.total) - 4} text-anchor="middle" style:fill={c.current && h > 22 ? 'var(--f-FFFFFF)' : 'var(--f-56606B)'}>{(c.total / 1e6).toFixed(1)}</text>{/if}
         <text x={i * cw + cw / 2} y="111" text-anchor="middle">{mon(c)}</text>{/each}
-      {#if P.cap}<rect x="0" y={cy(P.cap) - 0.5} width={CW} height="1.3" fill="var(--b-9A5630)" />{/if}
+      {#if P.cap}<rect x="0" y={cy(P.cap) - 0.5} width={CW} height="1.3" fill="var(--b-C49272)" />{/if}
     </svg>
     {#if gaps.length}
       <div class="cap">TIPS AGAINST FAIR</div>
       <div class="ln">{tipLine}</div>
-      <div class="gp">{#each gShown as g (g.id)}<button onclick={() => onOpenVisit(g.id)}><span class="en">{g.n}</span><span class="gb"><i style="width:{Math.max(1.5, (Math.abs(g.x) / gMax) * 74)}%;background:{g.x > 60000 ? 'var(--b-9A5630)' : g.x > 0 ? 'var(--b-CDBF9E)' : 'var(--b-5E8A6C)'}"></i><b>{sk(g.x)}</b></span></button>{/each}
+      <div class="gp">{#each gShown as g (g.id)}<button onclick={() => onOpenVisit(g.id)}><span class="en">{g.n}</span><span class="gb"><i style="width:{Math.max(1.5, (Math.abs(g.x) / gMax) * 74)}%;background:{g.x > 60000 ? 'var(--b-C49272)' : g.x > 0 ? 'var(--b-D8CDB3)' : 'var(--b-93B79E)'}"></i><b>{sk(g.x)}</b></span></button>{/each}
         {#if gRest.length}<div class="sm">and {gRest.length} more: {sk(gRest.reduce((a, g) => a + g.x, 0))}</div>{/if}</div>
     {/if}
   </div>
@@ -117,10 +117,10 @@
     <svg viewBox="0 0 {CW} {QH}" role="img" aria-label="Rating against cost per 90 minutes">
       <rect x="0" y="0" width={qx(split) - 1} height={qy(hiR) - 1} rx="10" fill="var(--b-DDE8DC)" /><rect x={qx(split) + 1} y="0" width={CW - qx(split) - 1} height={qy(hiR) - 1} rx="10" fill="var(--b-F0EBDD)" />
       <rect x="0" y={qy(hiR) + 1} width={qx(split) - 1} height={QH - qy(hiR) - 1} rx="10" fill="var(--b-ECE8E4)" /><rect x={qx(split) + 1} y={qy(hiR) + 1} width={CW - qx(split) - 1} height={QH - qy(hiR) - 1} rx="10" fill="var(--b-F0DDD6)" />
-      {#each Q as q}<circle cx={qx(q.per90)} cy={qy(q.rating)} r="5" fill={isBase(q.kind) ? 'var(--b-6B6864)' : 'var(--b-A9656E)'} fill-opacity=".85" stroke="var(--b-FAF9F7)" role="button" tabindex="-1" aria-label="Open visit" onclick={() => onOpenVisit(q.id)} onkeydown={() => {}} />{/each}
+      {#each Q as q}<circle cx={qx(q.per90)} cy={qy(q.rating)} r="5" fill={isBase(q.kind) ? 'var(--b-9CA4AC)' : 'var(--b-C49DA3)'} fill-opacity=".85" stroke="var(--b-F3F1EF)" role="button" tabindex="-1" aria-label="Open visit" onclick={() => onOpenVisit(q.id)} onkeydown={() => {}} />{/each}
     </svg>
     <div class="qr b"><span><b>{qn.c}</b> cheap misses</span><small style="left:{(qx(split) / CW) * 100}%">{th(split)}k</small><span><b>{qn.m}</b> costly misses</span></div>
-    <div class="lg"><span><i style="background:var(--b-6B6864);border-radius:50%"></i>{baseName}</span><span><i style="background:var(--b-A9656E);border-radius:50%"></i>{otherName}</span></div>
+    <div class="lg"><span><i style="background:var(--b-9CA4AC);border-radius:50%"></i>{baseName}</span><span><i style="background:var(--b-C49DA3);border-radius:50%"></i>{otherName}</span></div>
   </div>
   {/if}
 
@@ -139,25 +139,25 @@
 <style>
   .ins .head { align-items: center; margin-bottom: 0; }
   .gear { font-size: 18px; width: 36px; height: 36px; color: var(--text2); }
-  .none { color: var(--f-9D9A96); font-size: 13px; margin-top: 20px; }
-  .h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; } .h2 h2 { margin: 0; font-size: 20px; font-weight: 400; letter-spacing: 0.02em; color: var(--f-3E3C3A); } .h2 span { font-size: 13px; color: var(--f-6B6864); }
-  .box { background: var(--b-F8F6F4); border-radius: 18px; padding: 16px; } .box + .box { margin-top: 12px; }
-  .say { font-size: 19px; line-height: 25px; color: var(--f-26281F); } .say b { font-weight: 500; }
-  .sm { font-size: 14px; line-height: 19px; color: var(--f-6B6864); margin-top: 3px; } .al { padding: 0; text-align: left; display: block; min-height: 24px; }
-  .lnk { font-size: 14px; color: var(--f-5F5C59); text-decoration: underline; padding: 4px 0; }
-  .bl { position: relative; height: 18px; margin-top: 14px; font-size: 14px; color: var(--f-26281F); } .bl b { font-weight: 500; } .bl span { position: absolute; bottom: 0; font-size: 12px; white-space: nowrap; } .bl .cp { color: var(--f-9A5630); font-weight: 500; }
-  .br { position: relative; height: 18px; border-radius: 9px; background: var(--b-DDD7D2); margin-top: 4px; } .br i, .br em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: var(--b-5F5C59); } .br em { background: var(--b-BDB6B0); } .br u { position: absolute; top: -5px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--f-26281F); } .br u.thin { top: 0; width: 1px; }
+  .none { color: var(--f-9AA1A8); font-size: 13px; margin-top: 20px; }
+  .h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; } .h2 h2 { margin: 0; font-size: 19px; font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; color: var(--f-8C98A8); } .h2 span { font-size: 13px; color: var(--f-767E88); }
+  .box { background: var(--b-F3F1EF); border-radius: 18px; padding: 16px; } .box + .box { margin-top: 12px; }
+  .say { font-size: 19px; line-height: 25px; color: var(--f-56606B); } .say b { font-weight: 500; }
+  .sm { font-size: 14px; line-height: 19px; color: var(--f-767E88); margin-top: 3px; } .al { padding: 0; text-align: left; display: block; min-height: 24px; }
+  .lnk { font-size: 14px; color: var(--f-7A838D); text-decoration: underline; padding: 4px 0; }
+  .bl { position: relative; height: 18px; margin-top: 14px; font-size: 14px; color: var(--f-56606B); } .bl b { font-weight: 500; } .bl span { position: absolute; bottom: 0; font-size: 12px; white-space: nowrap; } .bl .cp { color: var(--f-AD7857); font-weight: 500; }
+  .br { position: relative; height: 18px; border-radius: 9px; background: var(--b-E1DFDE); margin-top: 4px; } .br i, .br em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: var(--b-8A95A1); } .br em { background: var(--b-C7CBD0); } .br u { position: absolute; top: -5px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--f-6E7986); } .br u.thin { top: 0; width: 1px; }
   .br.slim { height: 8px; margin-top: 14px; }
-  .bn { position: relative; height: 16px; margin-top: 7px; font-size: 12px; color: var(--f-6B6864); } .bn span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-  .cap { font-size: 12px; letter-spacing: 0.06em; color: var(--f-6B6864); margin: 18px 0 10px; }
-  svg { display: block; width: 100%; height: auto; } text { font-size: 12px; fill: var(--f-6B6864); }
-  .ln { font-size: 15px; line-height: 20px; color: var(--f-26281F); margin-top: -6px; }
-  .gp { margin-top: 8px; } .gp button { display: grid; grid-template-columns: 104px minmax(0, 1fr); width: 100%; min-height: 26px; align-items: center; padding: 0; text-align: left; font-size: 14px; } .gb { display: flex; align-items: center; gap: 8px; } .gb i { height: 14px; border-radius: 3px 7px 7px 3px; } .gb b { font-weight: 400; font-size: 13px; color: var(--f-26281F); }
-  .en { color: var(--f-4E5C3C); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .trow { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; } .trow > span { white-space: nowrap; }
-  .tb { display: flex; gap: 2px; } .tb div { height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--f-26281F); } .tb .ov { font-weight: 500; }
-  .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; color: var(--f-6B6864); } .lg span { display: inline-flex; align-items: center; gap: 4px; } .lg i { width: 10px; height: 10px; border-radius: 3px; }
-  .qr { position: relative; display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin: 14px 0 6px; color: var(--f-26281F); } .qr b { font-weight: 500; font-size: 16px; } .qr.b { margin: 6px 0 0; } .qr small { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--f-6B6864); bottom: 1px; } .qr.f { font-size: 12px; color: var(--f-6B6864); margin: 6px 0 0; }
+  .bn { position: relative; height: 16px; margin-top: 7px; font-size: 12px; color: var(--f-767E88); } .bn span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .cap { font-size: 12px; letter-spacing: 0.06em; color: var(--f-767E88); margin: 18px 0 10px; }
+  svg { display: block; width: 100%; height: auto; } text { font-size: 12px; fill: var(--f-767E88); }
+  .ln { font-size: 15px; line-height: 20px; color: var(--f-56606B); margin-top: -6px; }
+  .gp { margin-top: 8px; } .gp button { display: grid; grid-template-columns: 104px minmax(0, 1fr); width: 100%; min-height: 26px; align-items: center; padding: 0; text-align: left; font-size: 14px; } .gb { display: flex; align-items: center; gap: 8px; } .gb i { height: 14px; border-radius: 3px 7px 7px 3px; } .gb b { font-weight: 400; font-size: 13px; color: var(--f-56606B); }
+  .en { color: var(--f-7D8A5A); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trow { color: var(--f-56606B); display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; align-items: center; margin-top: 12px; font-size: 14px; } .trow > span { white-space: nowrap; }
+  .tb { display: flex; gap: 2px; } .tb div { height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--f-56606B); } .tb .ov { font-weight: 500; }
+  .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; color: var(--f-767E88); } .lg span { display: inline-flex; align-items: center; gap: 4px; } .lg i { width: 10px; height: 10px; border-radius: 3px; }
+  .qr { position: relative; display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin: 14px 0 6px; color: var(--f-56606B); } .qr b { font-weight: 500; font-size: 16px; } .qr.b { margin: 6px 0 0; } .qr small { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--f-767E88); bottom: 1px; } .qr.f { font-size: 12px; color: var(--f-767E88); margin: 6px 0 0; }
   .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .b34 { font-size: 34px; font-weight: 300; line-height: 38px; }
-  .rec { margin-top: 12px; border-top: 1px solid var(--l-DCD6D2); padding-top: 6px; font-size: 14px; color: var(--f-26281F); } .rec button { display: block; width: 100%; text-align: left; min-height: 30px; padding: 0; } .rec b { font-weight: 500; }
+  .rec { margin-top: 12px; border-top: 1px solid var(--l-E3DFDC); padding-top: 6px; font-size: 14px; color: var(--f-56606B); } .rec button { display: block; width: 100%; text-align: left; min-height: 30px; padding: 0; } .rec b { font-weight: 500; }
 </style>

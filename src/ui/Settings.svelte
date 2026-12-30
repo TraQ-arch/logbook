@@ -1,4 +1,5 @@
 <script>
+  import { swipeDown } from './swipe.js';
   // Settings (stage 5, Part C, artboard 31). Top, without a box: Appearance light | dark, Contrast low | high.
   // SCORING: Glossary ›, Calibration console ›. DATA: back up now, Sync (Dropbox, 19 Dec), backup reminder (hidden while synced),
   // restore… (backup or seed), engine check · import report. SECURITY: change PIN, lock after, lock now.
@@ -93,7 +94,7 @@
 
 {#if sheet && sync}
   <button class="dim" aria-label="Close" in:scrimT out:scrimT onclick={() => (sheet = false, confirmOff = false)}></button>
-  <div class="sheet" role="dialog" aria-label="Sync" in:sheetT out:sheetT>
+  <div class="sheet" use:swipeDown={() => (sheet = false, confirmOff = false)} role="dialog" aria-label="Sync" in:sheetT out:sheetT>
     <div class="grab"></div>
     <div class="stt">Sync</div>
     <div class="sg">

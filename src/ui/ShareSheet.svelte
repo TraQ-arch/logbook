@@ -1,4 +1,5 @@
 <script>
+  import { swipeDown } from './swipe.js';
   import { sheetT, scrimT } from './motion.js';
   // A place shared from Google Maps (mock-up 21). Nothing lands anywhere by itself: New location, New location for the
   // open visit, Update an existing location, or cancel. Maps sends only a name (title) and a short link (text).
@@ -24,7 +25,7 @@
 </script>
 
 <button class="dim" in:scrimT out:scrimT aria-label="Cancel" onclick={onCancel}></button>
-<div class="sheet" in:sheetT out:sheetT role="dialog" aria-label="Place received from Maps">
+<div class="sheet" use:swipeDown={onCancel} in:sheetT out:sheetT role="dialog" aria-label="Place received from Maps">
   <div class="grab"></div>
   <div class="lbl">PLACE RECEIVED FROM MAPS</div>
   <div class="nm">{name || (coords ? 'Dropped pin' : 'Place')}</div>
