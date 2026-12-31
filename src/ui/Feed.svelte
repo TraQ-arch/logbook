@@ -9,23 +9,17 @@
   import { groupOf, isBaseGroup } from '../engine/settings.js';
   import { ptone } from './profile.js';
   import { fmt1 } from './colors.js';
+  import { CATS, listOf, why, under } from './recs.js';
   import { itemOf } from './items.js';
   let { onBack, onOpenProfile, onLog } = $props();
 
   const D = data(), S = D.settings, today = todayISO(S.timezone);
   const R = recommendations({ employees: D.employees, enriched: D.enriched, rawById: D.rawById, rules: D.rules, settings: S, reessayer: D.reessayer, asOf: today });
   const baseName = S.baseGroup || 'base', otherName = S.kinds.filter(x => !isBaseGroup(S, groupOf(S, x.name))).map(x => x.name).join(' + ') || 'other';
-  const CATS = [['bestValue', 'Best Value'], ['overdue', 'Overdue'], ['sweetSpot', 'Sweet Spot'], ['unvisited', 'Unvisited']];
   import { recall, keepIn } from './session.js';
-  const mem = recall('feed', { side: 'base', only: 'all' });
-  let side = $state(mem.side), only = $state(mem.only), sheet = $state(null);
-  $effect(() => keepIn('feed', { side, only }));
-  function why(cat, r) {
-    if (cat === 'bestValue') return { big: fmt1(r.valueLast), sub: `value · ${r.n} visits` };
-    if (cat === 'overdue') return { big: r.since + ' d', sub: `usual ${Math.round(r.gap)} d` };
-    if (cat === 'sweetSpot') return { big: fmt1(r.codes), sub: 'codes per visit' };
-    return r.never ? { big: 'new', sub: 'no visit yet' } : { big: r.since + ' d', sub: 'one visit' };
-  }
+  const mem = recall('feed', { side: 'base', only: 'all', lately: false });
+  let side = $state(mem.side), only = $state(mem.only), lately = $state(!!mem.lately), sheet = $state(null);
+  $effect(() => keepIn('feed', { side, only, lately }));
 </script>
 
 <div class="page fd">
@@ -34,14 +28,15 @@
   <div class="hd">RECOMMENDATIONS</div>
   <div class="tabs"><button class="chip" class:on={only === 'all'} onclick={() => (only = 'all')}>all</button>{#each CATS as [k, t]}<button class="chip" class:on={only === k} onclick={() => (only = k)}>{t}</button>{/each}</div>
   {#each CATS.filter(([k]) => only === 'all' || only === k) as [key, title]}
-    {@const list = R[key].filter(recGroupMatch(S, side))}
+    {@const list = listOf(R, key, lately).filter(recGroupMatch(S, side))}
     <div class="card sec">
       <div class="st"><span>{title.toUpperCase()}</span><span class="n">{list.length}</span></div>
+      {#if key === 'bestValue'}<div class="vw"><button class:on={!lately} onclick={() => (lately = false)}>overall</button><button class:on={lately} onclick={() => (lately = true)}>lately</button>{#if lately}<small>better than their own average</small>{/if}</div>{/if}
       {#each list as r (r.id)}
         {@const it = itemOf(D, 'employee', r.id, today)}
         {#if it}<button class="rr" use:holdGloss={() => recGloss(key, { ...r, title: it.name })} onclick={() => onOpenProfile({ type: it.type, id: it.id })}>
           <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? 'var(--f-FFFFFF)' : 'var(--f-9D9A96)'}">{fmt1(r.rating)}</span>
-          <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{it.loc?.displayName || '–'}</span></span>
+          <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{under(key, r) || it.loc?.displayName || '–'}</span></span>
           <span class="rw"><b>{why(key, r).big}</b><small>{why(key, r).sub}</small></span></button>{/if}
       {:else}<div class="none">Nobody today.</div>{/each}
     </div>
@@ -64,5 +59,6 @@
   .rm { display: flex; flex-direction: column; min-width: 0; } .rn { font-size: 16px; color: var(--f-4E5C3C); } .rs { font-size: 11px; color: var(--f-9C7479); }
   .ree { font-size: 9px; letter-spacing: 0.06em; color: var(--f-7E9A3C); }
   .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: var(--f-3E3C3A); } .rw small { font-size: 9px; color: var(--f-A29E9A); }
+  .vw { display: flex; gap: 18px; font-size: 14px; align-items: center; } .vw button { min-height: 44px; padding: 0; color: var(--f-767E88); } .vw .on { color: var(--f-3E3C3A); font-weight: 500; } .vw small { margin-left: auto; font-size: 12px; color: var(--f-767E88); }
   .none { font-size: 12px; color: var(--f-9D9A96); padding: 8px 0; }
 </style>

@@ -4,6 +4,7 @@ import { payPeriod } from './everyday.js';
 import { groupOf, isBaseGroup } from './settings.js';
 import { mean, median } from './stats.js';
 import { distance } from './visit.js';
+import { tagsOf } from './tagfair.js';
 
 const has = x => x !== null && x !== undefined && x !== '';
 const DAY = 86400000;
@@ -101,6 +102,42 @@ export function allowanceProgress(settingsHistory, s) {
     const start = first?.values.allowance[group] ?? now;
     return { group, now, start, done: start > 0 ? 1 - now / start : 1 };
   });
+}
+
+// ---------- top tags: how often, how long since, and how long until the next visit with the same person
+// raw: id → stored visit. Kinds of top tags: 1 the lighter ones, 2 the heaviest (from the owner's table).
+export function topPace(enriched, rawById, s, today, weeks = 12) {
+  const top = v => tagsOf(rawById.get(v.id) || {}, s).filter(t => t.top), dated = enriched.filter(v => has(v.date)).map(v => ({ v, t: top(v) }));
+  const codes = Object.entries(s.fairTags?.tags || {}).filter(([, e]) => e.top).sort((a, b) => a[1].top - b[1].top || a[1].k - b[1].k).map(([id, e]) => ({ code: id.split(':')[1], top: e.top }));
+  const names = [...new Map(codes.map(c => [c.code, c])).values()].sort((a, b) => a.top - b.top);
+  const last = (code, side) => { const x = dated.filter(d => d.t.some(t => t.code === code && (t.side === side || t.side === 'both'))).at(-1); return x ? daysBetween(x.v.date, today) : null; };
+  const ws = weekStart(today), first = dated[0]?.v.date, bars = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const a = addDays(ws, -7 * i), b = addDays(a, 6); if (first && b < first) continue;
+    const w = dated.filter(d => d.v.date >= a && d.v.date <= b && d.t.length), heavy = w.filter(d => d.t.some(t => t.top === 2)).length;
+    bars.push({ start: a, light: w.length - heavy, heavy, current: i === 0 });
+  }
+  const full = bars.filter(b => !b.current), back = { heavy: [], other: [] }, seen = new Map();
+  for (const d of dated) { const id = d.v.employeeId; if (!has(id)) continue; const p = seen.get(id); if (p) back[p.heavy ? 'heavy' : 'other'].push(daysBetween(p.date, d.v.date)); seen.set(id, { date: d.v.date, heavy: d.t.some(t => t.top === 2) }); }
+  return {
+    since: names.map(n => ({ ...n, ome: last(n.code, 'Ome'), ohim: last(n.code, 'Ohim') })), bars,
+    perWeek: full.length ? mean(full.map(b => b.light + b.heavy)) : null, week: bars.length ? bars[bars.length - 1].light + bars[bars.length - 1].heavy : 0,
+    back: { heavy: back.heavy.length ? median(back.heavy) : null, nHeavy: back.heavy.length, other: back.other.length ? median(back.other) : null },
+  };
+}
+
+// ---------- the habit with the other kinds: the usual tip over fair, per 90, month by month; the last three months against before
+export function otherHabit(enriched, s, today) {
+  const vs = enriched.filter(v => !isBase(s, v.kind) && has(v.vsFair) && v.duration && has(v.date)).map(v => ({ m: v.date.slice(0, 7), x: v.vsFair * 90 / v.duration }));
+  const by = new Map(); for (const v of vs) { if (!by.has(v.m)) by.set(v.m, []); by.get(v.m).push(v.x); }
+  const from = shiftMonth(today.slice(0, 7), -2), med = xs => (xs.length ? median(xs) : null);
+  return { months: [...by].map(([m, xs]) => ({ m, x: median(xs), n: xs.length })), now: med(vs.filter(v => v.m >= from).map(v => v.x)), before: med(vs.filter(v => v.m < from).map(v => v.x)), from };
+}
+
+// ---------- usual fees for 90 minutes: the last three months, and before
+export function usualFees(enriched, s, today) {
+  const cut = addDays(today, -90), row = base => { const vs = enriched.filter(v => has(v.fee) && v.duration === 90 && isBase(s, v.kind) === base), f = a => (a.length ? median(a.map(v => v.fee)) : null); return { now: f(vs.filter(v => v.date > cut)), before: f(vs.filter(v => v.date <= cut)) }; };
+  return { base: row(true), other: row(false) };
 }
 
 // ---------- records and milestones

@@ -4,6 +4,9 @@
   import { shortDate } from '../engine/lately.js';
   let { s } = $props();
   const W = 354, INK = 'var(--b-26281F)', MK = 'var(--f-26281F)', TX = 'var(--f-26281F)', MU = 'var(--f-6B6864)', RT = 'var(--b-5E8A6C)', VL = 'var(--b-A08F64)', BR = 'var(--b-9A5630)', TAN = 'var(--b-D6CCB8)', SAND = 'var(--b-CDBF9E)', PALE = 'var(--b-E8E1D6)', OVER = 'var(--b-D9A98C)', RULE = 'var(--b-CFC8BE)';
+  // The parts of the fair tip and of the service; the zones of the tip's tag, lean the greenest
+  const PART = { start: PALE, tag: SAND, good: 'var(--b-B7C9A8)', plus: 'var(--b-A5ACBA)', top: 'var(--b-B9A3B4)', ome: 'var(--b-C4CBD8)', ohim: 'var(--b-D9C5D4)' };
+  const ZONE = { below: 'var(--b-D9C3B4)', lean: 'var(--b-9CCBA6)', fair: 'var(--b-DDE8CF)', generous: 'var(--b-E8DCC0)', over: 'var(--b-DDB59C)' };
   const has = x => x !== null && x !== undefined;
   const d1 = x => (has(x) ? (Math.round(x * 10) / 10).toFixed(1) : '–');
   const signed = x => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1);
@@ -111,26 +114,33 @@
   <div class="bars">{#each s.rows as r}<span class="bn" class:on={r.on || r.me}>{r.n}</span><span class="bt"><i style="width:{Math.max(2, (r.x / mx) * 100)}%;background:{r.me ? BR : r.on ? INK : TAN}"></i></span><b class:on={r.on || r.me}>{r.x}{s.unit}</b><span class="bd">{r.d}</span>{/each}</div>
 
 {:else if s.kind === 'stack'}
-  {@const tot = Math.max(s.total, ...s.marks.map(m => m.x))}{@const q = x => (x * W) / tot}{@const cs = [PALE, SAND, TAN]}{@const col = r => ({ ome: 'var(--b-A5ACBA)', ohim: 'var(--b-BCA4B3)' })[r.c]}{@const f = x => (s.dec ? d1(x) : x)}
+  {@const tot = Math.max(s.total, ...s.marks.map(m => m.x))}{@const q = x => (x * W) / tot}{@const cs = [PALE, SAND, TAN]}{@const col = r => (s.bare ? PART : { ome: 'var(--b-A5ACBA)', ohim: 'var(--b-BCA4B3)' })[r.c]}{@const f = x => (s.dec ? d1(x) : x)}
   {@const top = s.marks.filter(m => m.me)}{@const low = s.marks.filter(m => !m.me)}
   <svg viewBox="0 0 {W} {22 + 34 + (low.length ? 18 : 4)}" role="img" aria-label="What the figure is made of">
     {#each s.rows as r, i}{@const x0 = q(s.rows.slice(0, i).reduce((a, b) => a + b.x, 0))}<rect x={x0 + (i ? 1 : 0)} y="20" width={Math.max(0, q(r.x) - 2)} height="34" rx="6" fill={col(r) || cs[i % 3]} />
-      {#if q(r.x) > 74}<text class="m" x={x0 + q(r.x) / 2} y="42" text-anchor="middle" fill={TX}>{r.n} · {f(r.x)}</text>{:else if q(r.x) > 22}<text class="m" x={x0 + q(r.x) / 2} y="42" text-anchor="middle" fill={TX}>{f(r.x)}</text>{/if}{/each}
+      {#if q(r.x) > 74 && !s.bare}<text class="m" x={x0 + q(r.x) / 2} y="42" text-anchor="middle" fill={TX}>{r.n} · {f(r.x)}</text>{:else if q(r.x) > 22}<text class="m" x={x0 + q(r.x) / 2} y="42" text-anchor="middle" fill={TX}>{f(r.x)}</text>{/if}{/each}
     {#each top as m}<rect x={Math.min(W - 1.5, q(m.x) - 0.75)} y="14" width="1.5" height="44" fill={BR} /><text class="b s" x={Math.max(38, Math.min(W, q(m.x)))} y="10" text-anchor={q(m.x) > W - 40 ? 'end' : 'middle'} fill={TX}>{m.n}</text>{/each}
     {#each low as m}<rect x={q(m.x) - 0.75} y="54" width="1.5" height="7" fill={MK} /><text x={Math.max(14, q(m.x))} y="71" text-anchor="middle" fill={MU}>{m.n}</text>{/each}
   </svg>
   <div class="lg">{#each s.rows as r, i}<span><i class="sq" style:background={col(r) || cs[i % 3]}></i>{r.n}</span>{/each}</div>
 
-{:else if s.kind === 'scale'}
-  {@const lo = Math.min(0.6, s.at - 0.05)}{@const hi = Math.max(1.6, s.at + 0.05)}{@const X = x => ((x - lo) / (hi - lo)) * W}{@const e = [lo, ...s.stops, hi]}
-  <svg viewBox="0 0 {W} 76" role="img" aria-label="Lean, fair, generous, overpaid">
-    {#each s.names as n, i}<rect x={X(e[i]) + 1} y="22" width={X(e[i + 1]) - X(e[i]) - 2} height="26" rx="6" fill={TONE[s.tones[i]][s.at >= e[i] && s.at <= e[i + 1] ? 1 : 0]} /><text x={(X(e[i]) + X(e[i + 1])) / 2} y="39" text-anchor="middle" fill={s.at >= e[i] && s.at <= e[i + 1] ? 'var(--f-FFFFFF)' : TONE[s.tones[i]][2]}>{X(e[i + 1]) - X(e[i]) > 38 ? n : ''}</text>{/each}
-    <circle cx={X(s.at)} cy="54" r="5" fill={INK} /><text class="b s" x={Math.max(50, Math.min(W - 50, X(s.at)))} y="73" text-anchor="middle" fill={TX}>{s.tip}k for {s.live}k</text>
-    {#each s.stops as x}<text x={X(x)} y="15" text-anchor="middle" fill={MU}>{x.toFixed(2)}</text>{/each}
+{:else if s.kind === 'marks'}
+  <div class="bars mk">{#each s.rows as r}<span class="bn">{r.n}</span><span class="bt" style="background:var(--b-ECE8E3);border-radius:4px"><i style="width:{r.x * 20}%;background:var(--b-A9BD9C)"></i></span><b>{d1(r.x)}</b><span class="bd"></span>{/each}</div>
+
+{:else if s.kind === 'chips'}
+  <div class="chips">{#each s.rows as r}<span class="cs">{#each r.tags as t}<span class="ct" style:background={{ ome: 'var(--b-C4CBD8)', ohim: 'var(--b-D9C5D4)', both: 'var(--b-CBD6B4)' }[t.c]}>{t.n}</span>{/each}</span><span class="cv">{r.v}</span>{/each}</div>
+
+{:else if s.kind === 'where'}
+  {@const Z = s.stops.reduce((a, [x, n, l]) => { const from = a.length ? a[a.length - 1].to : 0; if (x > from) a.push({ from, to: x, n, l }); return a; }, [])}{@const hi = Z[Z.length - 1].to}{@const lo = Math.min(s.tip, s.floor || s.live * 0.9) * 0.75}{@const X = x => (Math.max(0, x - lo) / (hi - lo)) * W}
+  {@const F = Math.max(26, X(s.floor))}{@const L = Math.min(W - 26, X(s.live))}
+  <svg viewBox="0 0 {W} 80" role="img" aria-label="You paid {s.tip}k; the floor is {s.floor}k, fair is {s.live}k">
+    {#each Z as z}{@const w = X(z.to) - X(z.from) - 2}{#if w > 0}<rect x={X(z.from)} y="24" width={w} height="34" rx="6" fill={ZONE[z.n]} />{#if w > z.l.length * 5.6 + 4}<text x={X(z.from) + w / 2} y="45" text-anchor="middle" fill={TX}>{z.l}</text>{/if}{/if}{/each}
+    <rect x={Math.min(W - 2, X(s.tip) - 1)} y="17" width="2" height="48" fill={INK} /><text class="b" x={Math.max(50, Math.min(W - 50, X(s.tip)))} y="12" text-anchor="middle" fill={TX}>you paid {s.tip}k</text>
+    {#if s.floor && L - F > 74}<text x={F} y="77" text-anchor="middle" fill={MU}>floor {s.floor}k</text>{/if}<text x={L} y="77" text-anchor="middle" fill={MU}>fair {s.live}k</text>
   </svg>
 
 {:else if s.kind === 'tags'}
-  {@const t = s.rows.reduce((a, r) => a + r.x, 0)}{@const cs = ['var(--b-C9CFD9)', 'var(--b-DCE0D9)', 'var(--b-B9D2B9)', 'var(--b-DCCB9E)', 'var(--b-C98F6E)']}
+  {@const t = s.rows.reduce((a, r) => a + r.x, 0)}{@const cs = [ZONE.below, ZONE.lean, ZONE.fair, ZONE.generous, ZONE.over]}
   <div class="tags">{#each s.rows as r, i}{#if r.x}<span style="flex:{r.x} 0 0;background:{cs[i]}" class:on={r.on}>{r.x / t > 0.06 ? r.x : ''}</span>{/if}{/each}</div>
   <div class="lg">{#each s.rows as r, i}<span><i class="sq" style:background={cs[i]}></i>{r.n}</span>{/each}</div>
 
@@ -186,6 +196,7 @@
   .gn { text-align: center; font-size: 12px; color: var(--f-6B6864); margin-top: 8px; }
   .bars { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 7px 10px; align-items: center; font-size: 14px; color: var(--f-3E3C3A); } .bars b { font-weight: 400; text-align: right; } .bars .on { font-weight: 500; color: var(--f-161813); } .bd { display: none; }
   .bt { display: block; height: 14px; } .bt i { display: block; height: 100%; border-radius: 4px; }
+  .chips { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; font-size: 14px; color: var(--f-26281F); } .cs { display: flex; flex-wrap: wrap; gap: 4px; } .ct { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 12px; } .cv { text-align: right; }
   .tags { display: flex; gap: 2px; } .tags span { height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--f-26281F); } .tags .on { font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--b-26281F); }
   .pills { display: flex; flex-wrap: wrap; gap: 6px; } .pl { border-radius: 999px; padding: 7px 12px; font-size: 13px; } .pl.on { font-weight: 500; }
   .ppl { display: grid; grid-template-columns: minmax(60px, auto) minmax(0, 1fr) auto 30px; gap: 7px 10px; align-items: center; font-size: 14px; } .pn { color: var(--f-4E5C3C); white-space: nowrap; } .ppl b { font-weight: 500; } .pr { text-align: right; color: var(--f-6B6864); font-size: 13px; }

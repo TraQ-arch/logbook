@@ -67,6 +67,7 @@
 
   // ---------- figures
   const F = $derived(v ? liveFigures(v, { ...D.ctx, enriched: D.enriched }) : null);
+  const TAGC = { 'BELOW FLOOR': 'var(--f-A0603A)', LEAN: 'var(--f-3F7D55)', FAIR: 'var(--f-7E9468)', GENEROUS: 'var(--f-B08A5A)', OVERPAID: 'var(--f-A0603A)' };
   // Glossary cards for the live figures (a long press where a tap copies the tip or accepts REC)
   const card = key => (v && F && (key !== 'value' || F.valueShown != null) ? fullVisitCard(key, { ...$state.snapshot(v), state: 'draft' }, key === 'value' && F.valuePreview ? { ...F, value: F.valueShown, F: null, B: null } : F, { settings: S, enriched: D.enriched, empMap: D.empMap }) : null);
   const missing = $derived(v ? missingEssentials(v) : []);
@@ -306,11 +307,11 @@
     <div class="ft">
       <span class="t">FEES</span>
       <span class="lv"><span class="lvl"><span>LIVE VALUE</span>{#if F.valuePreview}<span class="st">at LIVE tip</span>{/if}</span>
-        <button class="big lvn" class:faded={F.valuePreview} onclick={() => F.valueShown != null && !F.valuePreview && openGloss(card('value'))}>{fmt1(F.valueShown)}</button></span>
+        <button class="big lvn" class:tap={F.valueShown != null && !F.valuePreview} class:faded={F.valuePreview} onclick={() => F.valueShown != null && !F.valuePreview && openGloss(card('value'))}>{fmt1(F.valueShown)}</button></span>
     </div>
     <div class="recs">
       <button class="rc prev" onclick={() => copyTip(F.prev)}>PREV <b>{F.prev == null ? (history.length ? '–' : 'NEW') : kNum(F.prev)}</b>{#if F.prev != null}<small>k</small>{/if}</button>
-      <button class="rc" use:holdGloss={() => F.past != null && card('past')} onclick={() => copyTip(F.past)}>PAST <b>{kNum(F.past)}</b>{#if F.past != null}<small>k</small> <em>{F.pastDeltaS >= 0 ? '▲' : '▼'}{Math.abs(F.pastDeltaS).toFixed(1)}</em>{/if}</button>
+      <button class="rc" use:holdGloss={() => F.past != null && card('past')} onclick={() => copyTip(F.past)}>PAST <b>{kNum(F.past)}</b>{#if F.past != null}<small>k</small> <em>{#if F.formula === 'tags'}{#if Math.abs(F.pastMove) >= 1000}{F.pastMove > 0 ? '▲' : '▼'}{kNum(Math.abs(F.pastMove))}{/if}{:else}{F.pastDeltaS >= 0 ? '▲' : '▼'}{Math.abs(F.pastDeltaS).toFixed(1)}{/if}</em>{/if}</button>
       <button class="rc" use:holdGloss={() => F.tier != null && card('tier')} onclick={() => copyTip(F.tier)}>TIER <b>{kNum(F.tier)}</b>{#if F.tier != null}<small>k</small>{/if}</button>
       <button class="rc live" class:faded={F.liveFaded} use:holdGloss={() => !F.liveFaded && F.live != null && card('live')} onclick={() => copyTip(F.liveTip)}>LIVE <b>{kNum(F.liveTip)}</b>{#if F.liveTip != null}<small>k</small>{/if}</button>
     </div>
@@ -326,7 +327,7 @@
     <div class="cols under">
       <span></span><span></span>
       <span>vs fair <b>{signedK(F.vsFair)}</b></span><span></span>
-      <button class="tagt" onclick={() => F.tag && openGloss(card('tag'))}>{F.tag || ''}</button>
+      <button class="tagt" class:tap={!!F.tag} style:color={TAGC[F.tag]} onclick={() => F.tag && openGloss(card('tag'))}>{F.tag || ''}</button>
     </div>
   </div>
 
@@ -487,7 +488,7 @@
   .ft { display: flex; align-items: center; justify-content: space-between; } .fees .t { color: var(--f-B9A86A); }
   .lv { display: flex; align-items: center; gap: 8px; }
   .lvl { text-align: right; line-height: 1.2; } .lvl span { display: block; font-size: 8px; letter-spacing: 0.05em; color: var(--f-666766); } .lvl .st { font-size: 9px; color: var(--f-B4B1B9); }
-  .lvn { color: var(--f-B9A86A); width: 62px; text-align: right; padding: 0; } .lvn.faded { color: var(--f-CEC5AF); opacity: 0.55; }
+  .lvn { color: var(--f-B9A86A); min-width: 62px; text-align: right; padding: 0; } .lvn.tap { padding: 4px 10px; margin: -4px 0; border-radius: 14px; } .lvn.faded { color: var(--f-CEC5AF); opacity: 0.55; }
   .recs { display: flex; align-items: baseline; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--f-666766); }
   .rc { display: inline-flex; align-items: baseline; gap: 3px; padding: 4px 0; min-height: 32px; }
   .rc b { font-size: 17px; font-weight: 300; color: var(--f-A9A496); } .rc small { font-size: 9px; } .rc em { font-style: normal; font-size: 9px; color: var(--f-7E8AA5); }
@@ -503,7 +504,7 @@
   .tot::placeholder { color: var(--f-FFFFFF); } .tot:focus { box-shadow: 0 0 0 2px var(--b-C5B983) inset; }
   .tot small { font-size: 11px; }
   .under { margin-top: 4px; font-size: 10px; color: var(--f-666766); min-height: 14px; } .under b { font-size: 14px; font-weight: 300; }
-  .tagt { padding: 0; font-weight: 700; color: var(--f-C5B983); letter-spacing: 0.04em; font-size: 10px; }
+  .tagt { padding: 0; min-height: 26px; white-space: nowrap; font-weight: 700; color: var(--f-C5B983); letter-spacing: 0.04em; font-size: 10px; }
 
   .oo-h { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; background: linear-gradient(90deg, var(--b-EDF3F5) 50%, var(--b-F5EFF6) 50%); padding: 12px 16px 0; }
   .oo-h span { font-size: 20px; }

@@ -111,7 +111,7 @@ describe('Home recommendations', () => {
   ];
   const raw = new Map(vs.map(v => [v.id, v.employeeId === 'sw' ? { omeCodes: ['a5', 'a6'], ohimCodes: ['h5'] } : { omeCodes: ['a2'], ohimCodes: [] }]));
   const R = recommendations({ employees: emps, enriched: vs, rawById: raw, rules, settings: s, reessayer: id => ({ active: id === 'ree' }), asOf: '2026-04-01' });
-  it('Best Value: 2+ visits, median of the last 5 ≥ 5.5, rating ≥ 6.0', () => { expect(R.bestValue.map(x => x.id)).toEqual(['bv']); });
+  it('Best Value: 2+ visits, average ≥ 5.5, rating ≥ 6.0', () => { expect(R.bestValue.map(x => x.id)).toEqual(['bv']); });
   it('Overdue: Réessayer first (single visit = 30-day rhythm), then by days since ÷ usual gap', () => {
     expect(R.overdue.map(x => x.id)).toEqual(['ree', 'od']); expect(R.overdue[1].ratio).toBeCloseTo(7);
   });

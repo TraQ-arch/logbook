@@ -4,6 +4,7 @@
 // Pure functions; every text is in TEXT, every constant comes from the settings. No figure is stored.
 import { visitVisual, profileVisual } from './cards.js';
 import { median, quantile, mean } from './stats.js';
+import { byTags, feeRefAt, ordinaryService } from './tagfair.js';
 import { per90, eOrMedian, respectFloor, allowanceFor } from './formulas.js';
 import { groupOf } from './settings.js';
 import { profileStats, generosity, consistency, retention, diversity } from './labels.js';
@@ -23,6 +24,14 @@ export const TEXT = {
     good: { quality: 'Good value: service well above the price.', tip: 'Good value: tip {d}k under fair.', fee: 'Good value: a low fee for {kind}.', none: 'Good value.' },
     fair: { none: 'Fair.', tipHigh: 'Fair; the tip ran {d}k above fair.', tipLow: 'Fair; the tip ran {d}k under fair.', fee: 'Fair; fee {fee}k{per} against the {ref}k reference.', quality: 'Fair; the service was thin for the price.' },
     below: { tip: 'Below fair: tip {d}k above fair. Next time with {who}, start from LIVE ({live}k).', fee: 'Below fair: fee {fee}k{per} against the {ref}k reference.', quality: 'Below fair: service thin for the price.', none: 'Below fair.' } },
+  // Value and the fair tip from the tags (Olivier, 31 Dec)
+  byTags: {
+    value: 'What you got for what you paid. 6 is exactly fair. The service and the looks lift it, a tip or a fee above fair lowers it, a tip under fair lifts it a little. Your rating is not part of it.',
+    session: [[9, 'An outstanding session'], [7, 'A very good session'], [5.5, 'A good session'], [3.3, 'An ordinary session'], [-1, 'A thin session']],
+    price: { good: '{s} at a good price.', fair: '{s} at a fair price.', high: '{s}, a little expensive.', took: '{s}. The {what} took back {x} points.', next: ' Next time, start from LIVE ({live}k).' },
+    live: 'What this session deserves as a tip: {start}k to start, an amount for each tag, {open}k for each of the first {n} good tags, and {plus}% more for each +0.5. Scaled to the duration, never below the respect floor.',
+    past: 'What you usually tip {who}, moved by the difference between today’s fair tip and his usual fair tip.',
+    todo: 'Today’s fair tip is {dk}k {more} than his usual one, so PAST moves by as much.', same: 'Today’s fair tip is his usual one: your habit with him.' },
   live: { title: 'Fair tip · LIVE', what: 'The tip this service earns at your own rate: {t0}k plus {slope}k per service point, scaled to the duration, never below the respect floor.',
     above: 'You paid {d}k above it.', below: 'You paid {d}k below it.', even: 'You paid it.', nv: 'Tap LIVE to use it.' },
   past: { title: 'PAST', what: 'What you usually tip {who}, moved by today’s service against his usual.',
@@ -30,7 +39,8 @@ export const TEXT = {
   tier: { title: 'TIER', what: 'What you paid on your fairer visits for similar service and looks in {group}: the lower quarter of {n} visits.',
     todo: 'Between your habit (PAST) and fair (LIVE).' },
   tag: { title: 'Tip tag', what: 'The tip against LIVE. Lean under {lean}, fair to {fair}, generous to {gen}, overpaid above.',
-    OVERPAID: '{d}k above LIVE ({live}k).', LEAN: '{d}k under LIVE, above the floor.', 'BELOW FLOOR': 'Under the respect floor ({floor}k).' },
+    OVERPAID: '{d}k above LIVE ({live}k).', GENEROUS: '{d}k above LIVE ({live}k): more than fair, not yet overpaid.', FAIR: 'A fair tip for this session.',
+    LEAN: 'A good tip to repeat: under fair, above the floor.', leanWell: 'A good tip to repeat: under fair, well above the floor.', 'BELOW FLOOR': 'Under the respect floor ({floor}k).' },
   rec: { title: 'Suggested rating', what: 'The rating this service usually gets from you, from Ome and Ohim, mixed {a} / {b} with his mean rating.',
     whatNoMix: 'The rating this service usually gets from you, from Ome and Ohim.', nv: 'Tap REC to accept it.' },
   feel: { title: 'Feel gap', what: 'Your ratings minus the suggested ones, on average over his visits.',
@@ -61,8 +71,8 @@ export const TEXT = {
       'Safe Haven': 'Several people you know: a place to rely on.' } },
   staff: { title: 'Staff to watch', anchor: 'Most visits here ({n}).', mvp: 'Best Value here ({v}).', wvp: 'Rated highly, Value under {wv}.',
     warning: 'Rating under {wr} or Value under {wl}.', top: 'Best ratings here.' },
-  recs: { title: 'Why listed', bestValue: 'Value {v} over his last {n}, rating {r}.', overdue: '{since} days since, usual gap {gap}.', overdueRe: 'Réessayer on.',
-    sweetSpot: '{c} high codes per visit, rating {r}.', unvisited: 'No visit yet.', unvisitedOnce: 'Seen once, {since} days ago, rated {r}.' },
+  recs: { title: 'Why listed', bestValue: 'Value {v} on average over {n} visits, rating {r}.', bestLately: 'Value {l} over his last two visits, against {v} on average.', overdue: '{since} days since, usual gap {gap}.', overdueRe: 'Réessayer on.',
+    sweetSpot: '{c} high codes per visit, rating {r}.', sweetTags: '{c} good tags per visit lately, rating {r}, without the heaviest ones.', unvisited: 'No visit yet.', unvisitedOnce: 'Seen once, {since} days ago, rated {r}.' },
   allowance: { title: '{group} allowance', what: 'The extra tip allowed for {group} over {base} in the fair tip. Recomputed monthly from your last {days} days; it can only go down.',
     todo: '{now}k now; it reaches 0 when your {group} tips match {base} for the same service.' },
   pace: { title: 'Budget pace', what: 'Spent this pay cycle against the cap and against the days gone.',
@@ -86,6 +96,7 @@ export function visitCard(key, v, f, { settings: s, enriched, empMap }) {
   const who = nm(empMap?.get(v.employeeId));
   const dur = v.duration || 90, g = groupOf(s, v.kind);
   const all = enriched.filter(x => x.id !== v.id);
+  if (byTags(s) && ['value', 'live', 'past'].includes(key)) return tagCard(key, v, f, s, { all, who, dur, g });
   if (key === 'value') {
     const Ef = eOrMedian(f.E, s), Q = (1 - s.qualityE) * f.S + s.qualityE * Ef;
     const usual = s.bc[g], paid = (v.fee || 0) + (v.tip || 0), p90 = per90(paid, dur);
@@ -167,7 +178,7 @@ export function visitCard(key, v, f, { settings: s, enriched, empMap }) {
   }
   if (key === 'tag') {
     const r = has(v.tip) && f.live ? v.tip / f.live : null;
-    const t = TEXT.tag[f.tag];
+    const t = f.tag === 'LEAN' && v.tip - f.floor >= 50000 * dur / 90 ? TEXT.tag.leanWell : TEXT.tag[f.tag];
     return {
       key, title: TEXT.tag.title, figure: f.tag || '–', what: fill(TEXT.tag.what, { lean: s.tags.lean.toFixed(2), fair: s.tags.fair.toFixed(2), gen: s.tags.generous.toFixed(2) }),
       formula: { text: 'tip ÷ LIVE', calc: `${k(v.tip)} ÷ ${k(f.live)}`, result: has(r) ? r.toFixed(2) : '–' },
@@ -190,6 +201,58 @@ export function visitCard(key, v, f, { settings: s, enriched, empMap }) {
   }
   return null;
 }
+
+// ---------- the same three figures when they come from the tags (engine/tagfair.js) ----------
+function tagCard(key, v, f, s, { all, who, dur, g }) {
+  const T = TEXT.byTags, M = f.made, ft = s.fairTags, up = feeRefAt(s, v.date);
+  if (key === 'value') {
+    const P = f.parts, Ef = eOrMedian(f.E, s), w = s.worth, a = w.quality * (1 - s.qualityE), b = w.quality * s.qualityE;
+    let todo = '';
+    if (P && has(f.value)) {
+      const ses = T.session.find(([x]) => f.service >= x)[1], cost = P.tip + P.fee, fill2 = (t, o = {}) => fill(t, { s: ses, live: k(f.live), ...o });
+      const what = P.tip <= -0.2 && P.fee <= -0.2 ? 'tip and the fee' : P.tip < P.fee ? 'tip' : 'fee';
+      todo = cost >= 0.3 ? fill2(T.price.good) : cost > -0.4 ? fill2(T.price.fair) : cost > -1 ? fill2(T.price.high) : fill2(T.price.took, { what, x: d1(-cost) });
+      if (f.value < 5.5 && P.tip <= -0.5) todo += fill2(T.price.next);
+    }
+    return {
+      key, title: TEXT.value.title, figure: d1(f.value), what: T.value,
+      formula: { text: `Value = ${s.fairPoint} + service + looks + tip + fee`, calc: P ? `${s.fairPoint} ${s1(P.service)} ${s1(P.looks)} ${s1(P.tip)} ${s1(P.fee)}` : '', result: d1(f.value) },
+      cols: [
+        [{ name: 'service', sub: `with ${topNames(s)}`, f: `${a.toFixed(2)} × (${d1(f.service)} − ${d1(ordinaryService(s))})`, calc: '', val: s1(P?.service) },
+         { name: 'looks', sub: 'Beau · Size · Tech', f: `${b.toFixed(2)} × (${d1(Ef)} − ${d1(s.eMedian)})`, calc: '', val: s1(P?.looks) }],
+        [{ name: 'tip', sub: 'against fair', f: `1 point per ${k(w.tipPer)}k, up to +${w.leanMax}`, calc: '', val: s1(P?.tip) },
+         { name: 'fee', sub: `against ${k(up.amount)}k`, f: `1 point per ${k(s.k / s.feeWeight)}k`, calc: '', val: s1(P?.fee) }],
+      ],
+      inputs: [
+        { label: 'tip · fair tip (LIVE)', vals: `${k(has(v.tip) ? v.tip : f.live)}k · ${k(f.live)}k`, effect: '' },
+        { label: `fee${dur !== 90 ? ', per 90' : ''}`, vals: `${k(has(v.fee) ? per90(v.fee, dur) : null)}k`, effect: '' },
+      ],
+      range: rangeOf(all.map(x => x.value), f.value, { fair: s.fairPoint, lo: 0, hi: 10 }), todo,
+    };
+  }
+  if (key === 'live') {
+    const d = has(v.tip) && has(f.live) ? v.tip - f.live : null, tag = f.tag && f.tag !== 'BELOW FLOOR' ? ` ${f.tag[0]}${f.tag.slice(1).toLowerCase()}.` : f.tag ? ' Below the floor.' : '';
+    return {
+      key, title: TEXT.live.title, figure: k(f.live) + 'k', what: liveWhat(s, up.tips),
+      formula: { text: 'fair tip = max ( floor, start + tags + good tags + top + the +0.5 ) × min ÷ 90', calc: `max (${k(M.floor)}, ${k(M.start)} + ${k(M.each)} + ${k(M.good)} + ${k(M.top)} + ${k(M.plus)}) × ${dur} ÷ 90`, result: k(f.live) + 'k' },
+      cols: [[{ name: 'tags', sub: `${M.tags.length} in all`, f: '', calc: '', val: k(M.each) + 'k' }, { name: 'good tags', sub: `first ${ft.openMax}`, f: `${M.nGood} × ${k(M.openEach)}k`, calc: '', val: k(M.good) + 'k' },
+        { name: 'floor', sub: 'respect floor', f: v.kind || g, calc: '', val: k(M.floor) + 'k' }]],
+      inputs: [{ label: 'by the tags, 90 minutes', vals: `${k(M.raw)}k`, effect: M.raw >= M.floor ? '→ used' : '→ floor used' }],
+      range: rangeOf(all.filter(x => x.duration && has(x.live) && groupOf(s, x.kind) === g).map(x => per90(x.live, x.duration)), per90(f.live, dur), { fmt: x => k(x) + 'k' }),
+      todo: v.state !== 'logged' ? TEXT.live.nv : d == null ? '' : (Math.abs(d) < 1000 ? TEXT.live.even : fill(d > 0 ? TEXT.live.above : TEXT.live.below, { d: k(Math.abs(d)) })) + tag,
+    };
+  }
+  const mv = has(f.pastMove) ? f.pastMove * dur / 90 : null;
+  return {
+    key, title: TEXT.past.title, figure: k(f.past) + 'k', what: fill(T.past, { who }),
+    formula: { text: 'PAST = his usual tip + (fair tip today − his usual fair tip)', calc: has(mv) ? `(${k(f.pastUsual)} + ${k(per90(f.live, dur))} − ${k(f.pastUsualFair)})${dur !== 90 ? ` × ${dur} ÷ 90` : ''}` : '', result: k(f.past) + 'k' },
+    cols: [[{ name: 'usual tip', sub: `median of his last ${s.pastWindow}`, f: '', calc: '', val: k(f.pastUsual) + 'k' }, { name: 'usual fair', sub: `median of his last ${s.pastWindow}`, f: '', calc: '', val: k(f.pastUsualFair) + 'k' }]],
+    inputs: [], range: null,
+    todo: !has(mv) ? '' : Math.abs(mv) < 3000 ? T.same : fill(T.todo, { dk: k(Math.abs(mv)), more: mv > 0 ? 'more' : 'less' }),
+  };
+}
+const topNames = s => [...new Set(Object.entries(s.fairTags?.tags || {}).filter(([, e]) => e.top).sort((a, b) => a[1].top - b[1].top || a[1].k - b[1].k).map(([id]) => id.split(':')[1]))].join(' · ') || 'the top tags';
+const liveWhat = (s, up = 1) => { const f = s.fairTags; return fill(TEXT.byTags.live, { start: k(f.start * up), open: k(f.openEach * up), n: ['no', 'one', 'two', 'three', 'four', 'five', 'six'][f.openMax] ?? f.openMax, plus: Math.round(f.plus * 100) }); };
 
 // ---------- profile figures ----------
 // P: { type: 'employee' | 'location', rec: employee or location, visits: its enriched logged visits }
@@ -250,9 +313,9 @@ export function profileCard(key, P, { settings: s, allProfiles = [], asOf, label
 // ---------- recommendation lists, allowance, pace ----------
 export function recCard(cat, r, { settings: s }) {
   const t = TEXT.recs;
-  const line = cat === 'bestValue' ? fill(t.bestValue, { v: d1(r.valueLast ?? r.value), n: s.labels.recs.bestValue.last, r: d1(r.rating) })
+  const line = cat === 'bestValue' ? (has(r.lately) ? fill(t.bestLately, { l: d1(r.lately), v: d1(r.value) }) : fill(t.bestValue, { v: d1(r.value), n: r.n, r: d1(r.rating) }))
     : cat === 'overdue' ? (r.reessayer ? t.overdueRe + ' ' : '') + fill(t.overdue, { since: r.since ?? '–', gap: has(r.gap) ? Math.round(r.gap) : '–' })
-    : cat === 'sweetSpot' ? fill(t.sweetSpot, { c: d1(r.codes), r: d1(r.rating) })
+    : cat === 'sweetSpot' ? fill(byTags(s) ? t.sweetTags : t.sweetSpot, { c: d1(r.codes), r: d1(r.rating) })
     : r.n ? fill(t.unvisitedOnce, { since: r.since ?? '–', r: d1(r.rating) }) : t.unvisited;
   return { key: 'recs', title: r.title || t.title, figure: '', what: line, formula: null, cols: [], inputs: [], range: null, todo: '' };
 }
@@ -273,11 +336,17 @@ export function paceCard(P, s, { endLabel }) {
 
 // ---------- Settings › Glossary: general entries, no personal figures ----------
 export function generalGlossary(s) {
-  const T = TEXT;
+  const T = TEXT, w = s.worth, tagged = byTags(s), both = tagged && [
+    { title: 'Value', what: T.byTags.value, lines: [`Value = ${s.fairPoint} + service + looks + tip + fee, between 0 and 10`, `service: ${(w.quality * (1 - s.qualityE)).toFixed(2)} point for each point above ${d1(ordinaryService(s))}`, `service = ${s.service.ohim} Ohim + ${s.service.ome} Ome, with what ${topNames(s)} add`,
+      `looks: ${(w.quality * s.qualityE).toFixed(2)} point for each point above ${d1(s.eMedian)}`, `tip above fair: 1 point less per ${k(w.tipPer)}k`, `tip under fair: +0.5 at ${k(w.tipPer / 2)}k under, +1 at ${k(w.tipPer)}k, +${w.leanMax} at ${k(w.tipPer * w.leanMax)}k or more; nothing more under the respect floor`, `fee: 1 point per ${k(s.k / s.feeWeight)}k away from the reference`] },
+    { title: 'Fair tip · LIVE', what: liveWhat(s), lines: [`of ${topNames(s)}, only the strongest counts in full; each other one adds ${k(s.fairTags.topMore)}k`, `with a rating under ${s.fairTags.lowRating?.under ?? '–'}, the respect floor is lower`, 'the amount of each tag and the floors: Settings › Calibration console'] },
+    { title: 'Fee reference', what: 'The usual fee Value compares with. Each visit is judged by the reference in force on its own date.', lines: [`${k(s.feeRef)}k from the first visit`, ...(s.feeRefs || []).map(r => `${k(r.amount)}k from ${r.from}`)] },
+    { title: 'PAST', what: fill(T.byTags.past, { who: 'the person' }), lines: [`his median tip and fair tip over his last ${s.pastWindow} visits, per 90`] },
+  ];
   return [
-    { title: 'Value', what: T.value.what, lines: ['Value = ½ ( B + F )', `B = Q × (usual price ÷ price paid)^${s.valueExponent}, per 90`, `F = ${s.fairPoint} + (fair tip − tip) ÷ ${k(s.k)}k + ${s.eCredit} (E − ${d1(s.eMedian)}) − ${s.feeWeight} (fee − ${k(s.feeRef)}k) ÷ ${k(s.k)}k`, `Q = ${1 - s.qualityE} S + ${s.qualityE} E`, `S = ${s.service.ohim} Ohim + ${s.service.ome} Ome`] },
+    ...(both || [{ title: 'Value', what: T.value.what, lines: ['Value = ½ ( B + F )', `B = Q × (usual price ÷ price paid)^${s.valueExponent}, per 90`, `F = ${s.fairPoint} + (fair tip − tip) ÷ ${k(s.k)}k + ${s.eCredit} (E − ${d1(s.eMedian)}) − ${s.feeWeight} (fee − ${k(s.feeRef)}k) ÷ ${k(s.k)}k`, `Q = ${1 - s.qualityE} S + ${s.qualityE} E`, `S = ${s.service.ohim} Ohim + ${s.service.ome} Ome`] },
     { title: 'Fair tip · LIVE', what: fill(T.live.what, { t0: k(s.t0), slope: k(s.slope) }), lines: ['max ( respect floor, (T0 + slope × S + allowance) × min ÷ 90 )', `T0 ${k(s.t0)}k · slope ${k(s.slope)}k`] },
-    { title: 'PAST', what: fill(T.past.what, { who: 'the person' }), lines: [`his median tip and S over his last ${s.pastWindow} visits, per 90`] },
+    { title: 'PAST', what: fill(T.past.what, { who: 'the person' }), lines: [`his median tip and S over his last ${s.pastWindow} visits, per 90`] }]),
     { title: 'TIER', what: fill(T.tier.what, { group: 'the same kind', n: s.tier.minVisits + '+' }), lines: [`S ± ${s.tier.sWindow} · E ± ${s.tier.eWindow} · at least ${s.tier.minVisits} visits · quantile ${s.tier.quantile}`] },
     { title: 'Tip tag', what: fill(T.tag.what, { lean: s.tags.lean.toFixed(2), fair: s.tags.fair.toFixed(2), gen: s.tags.generous.toFixed(2) }), lines: ['BELOW FLOOR under the respect floor'] },
     { title: 'Suggested rating', what: fill(T.rec.what, { a: Math.round(s.rating.blend * 100), b: Math.round((1 - s.rating.blend) * 100) }), lines: [`${s.rating.a.toFixed(2)} + ${s.rating.ome.toFixed(2)} Ome + ${s.rating.ohim.toFixed(2)} Ohim`, `mixed from ${s.rating.minHistory} earlier visits`] },
@@ -287,7 +356,7 @@ export function generalGlossary(s) {
     { title: 'Retention', what: T.retention.what.replace('{since}', 'n').replace('{gap}', 'g'), lines: Object.entries(T.retention.rules).map(([n, r]) => `${n}: ${fill(r, { fresh: s.labels.retention.freshDays, ratio: s.labels.retention.driftRatio, gv: d1(s.labels.retention.guiltyValue), home: s.labels.retention.homeGap })}`) },
     { title: 'Diversity', what: T.diversity.what.replace('{u}', 'p').replace('{n}', 'n'), lines: Object.entries(T.diversity.rules).map(([n, r]) => `${n}: ${fill(r, { star: Math.round(s.labels.diversity.starShare * 100) })}`) },
     { title: 'Staff to watch', what: '', lines: [`Anchor: ${fill(T.staff.anchor, { n: s.labels.staff.anchorMin + '+' })}`, 'MVP: best average Value', `WVP: ${fill(T.staff.wvp, { wv: d1(s.labels.staff.wvpValue) })}`, `Warning: ${fill(T.staff.warning, { wr: d1(s.labels.staff.warnRating), wl: d1(s.labels.staff.warnValue) })}`, `Top performers: ${T.staff.top}`] },
-    ...Object.keys(s.allowance || {}).map(group => ({ title: fill(T.allowance.title, { group }), what: fill(T.allowance.what, { group, base: s.baseGroup || 'base', days: s.allowanceRule.windowDays }), lines: [`now ${k(s.allowance[group])}k · checked every ${s.allowanceEveryDays} days · at least ${s.allowanceRule.minVisits} visits`] })),
+    ...Object.keys(tagged ? {} : s.allowance || {}).map(group => ({ title: fill(T.allowance.title, { group }), what: fill(T.allowance.what, { group, base: s.baseGroup || 'base', days: s.allowanceRule.windowDays }), lines: [`now ${k(s.allowance[group])}k · checked every ${s.allowanceEveryDays} days · at least ${s.allowanceRule.minVisits} visits`] })),
     { title: 'Budget pace', what: T.pace.what, lines: ['pace = spent ÷ days gone × days in the cycle'] },
   ];
 }

@@ -23,6 +23,13 @@ export const DEFAULT_SETTINGS = {
   feeWeight: 0.5,
   feeRef: 225000,
   valueExponent: 0.5,
+  // How the fair tip and Value are worked out: 'line' (a line on the service score) or 'tags' (engine/tagfair.js).
+  // The table of the second is the owner's: it arrives with his settings, never with the code.
+  formula: 'line',
+  fairTags: null,
+  worth: { base: 3.2, quality: 0.54, tipPer: 100000, leanMax: 1.5 },   // Value = base + quality·Q − fee − tip over fair
+  feeRefs: [],              // later fee references: [{ from: 'YYYY-MM-DD', amount, tips }]; tips: level of the tip amounts from then on
+
   bc: {},                   // usual (fee + tip) per 90 by kind group; filled at import
 
   // Tip tags (tip ÷ LIVE)
@@ -55,6 +62,7 @@ export const DEFAULT_SETTINGS = {
 
   // Automatic rules
   ownGroupAt: 10,                                        // a kind sharing a group gets its own at N logged visits
+  feeWatch: { days: 90, minPlaces: 4, share: 0.5, minStep: 10000, askAgainDays: 30 },
   refit: { months: 12, ratedVisits: 40, minVisits: 10 },
   allowanceEveryDays: 30,
   allowanceRule: { windowDays: 90, minVisits: 6, levelQuantile: 0.40, share: 0.5 },
@@ -91,9 +99,9 @@ export const DEFAULT_SETTINGS = {
     feelGapMin: 3,
     recs: {
       top: 3,
-      bestValue: { minVisits: 2, last: 5, value: 5.5, rating: 6.0 },
+      bestValue: { minVisits: 2, value: 5.5, rating: 6.0, lately: 2 },               // lately: the last n visits, against his own average
       overdue: { ratio: 1.5, minDays: 14, maxDays: 120, singleGap: 30 },
-      sweet: { minVisits: 2, codes: 3, levels: [5, 6] },
+      sweet: { minVisits: 2, codes: 3, levels: [5, 6], last: 5, topShare: 0.5 },     // by tags: good tags per visit over the last n; the lighter top tags in fewer than half
       unvisited: { minDays: 14 },
     },
   },

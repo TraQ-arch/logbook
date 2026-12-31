@@ -3,6 +3,7 @@
 // Labels are never stored: they are worked out each time from the visits.
 import { median, mean } from './stats.js';
 import { groupOf } from './settings.js';
+import { byTags, tagsOf } from './tagfair.js';
 import { profileRecommendedTip, tierTip, suggestedRating } from './formulas.js';
 
 const has = x => x !== null && x !== undefined && x !== '';
@@ -157,7 +158,7 @@ export function recommendations({ employees, enriched, rawById, rules, settings,
   const L = settings.labels, R = L.recs;
   const byEmp = new Map();
   for (const v of enriched) if (has(v.employeeId)) { if (!byEmp.has(v.employeeId)) byEmp.set(v.employeeId, []); byEmp.get(v.employeeId).push(v); }
-  const out = { bestValue: [], overdue: [], sweetSpot: [], unvisited: [] };
+  const out = { bestValue: [], bestLately: [], overdue: [], sweetSpot: [], unvisited: [] };
   for (const e of employees) {
     if (e.retired) continue;
     const vs = byEmp.get(e.id) || [];
@@ -165,18 +166,26 @@ export function recommendations({ employees, enriched, rawById, rules, settings,
     const st = profileStats(vs, asOf), group = groupOfStats(st, settings), r = st.ratingMean ?? 0, hi = r >= L.ratedHighly;
     const ree = !!reessayer?.(e.id)?.active;
     const base = { id: e.id, group, rating: st.ratingMean, value: st.valueMean, n: st.n, since: st.since, reessayer: ree };
-    // Best Value
-    const last = st.visits.map(v => v.value).filter(has).slice(-R.bestValue.last), lv = last.length ? mean(last) : null;
-    if (st.n >= R.bestValue.minVisits && has(lv) && lv >= R.bestValue.value && r >= R.bestValue.rating) out.bestValue.push({ ...base, valueLast: lv, sortKey: [lv] });
+    // Best Value: over all his visits; and lately, only those doing better than their own average
+    const vals = st.visits.map(v => v.value).filter(has), bv = R.bestValue, good = x => has(x) && x >= bv.value && r >= bv.rating;
+    if (st.n >= bv.minVisits && good(st.valueMean)) out.bestValue.push({ ...base, sortKey: [st.valueMean] });
+    if (vals.length > bv.lately) { const lv = mean(vals.slice(-bv.lately)); if (good(lv) && lv >= st.valueMean + 0.05) out.bestLately.push({ ...base, lately: lv, sortKey: [lv] }); }
     // Overdue
     const o = R.overdue;
     const gap = st.days >= 2 ? st.gapMed : ree ? o.singleGap : null;
     if (has(gap) && (st.days >= 2 ? (hi || ree) : ree) && st.since >= o.ratio * gap && st.since >= o.minDays && st.since <= o.maxDays)
       out.overdue.push({ ...base, gap, ratio: st.since / gap, sortKey: [ree ? 1 : 0, st.since / gap] });
-    // Sweet Spot
+    // Sweet Spot: rich sessions, without the heaviest top tags and with the lighter ones in fewer than half
     if (st.n >= R.sweet.minVisits && hi) {
-      const m = mean(st.visits.map(v => codesAtLevels(rawById.get(v.id) || {}, rules, R.sweet.levels)));
-      if (m >= R.sweet.codes) out.sweetSpot.push({ ...base, codes: m, sortKey: [m, r] });
+      if (byTags(settings)) {
+        const w = st.visits.slice(-R.sweet.last), tags = w.map(v => tagsOf(rawById.get(v.id) || {}, settings)), m = mean(tags.map(t => t.filter(x => x.good).length));
+        const heavy = tags.some(t => t.some(x => x.top === 2)), light = tags.filter(t => t.some(x => x.top === 1)).length / w.length;
+        const avg = key => { const a = w.map(v => v[key]).filter(has); return a.length ? mean(a) : null; };
+        if (m >= R.sweet.codes && !heavy && light < R.sweet.topShare) out.sweetSpot.push({ ...base, codes: m, ome: avg('ome'), ohim: avg('ohim'), sortKey: [r] });
+      } else {
+        const m = mean(st.visits.map(v => codesAtLevels(rawById.get(v.id) || {}, rules, R.sweet.levels)));
+        if (m >= R.sweet.codes) out.sweetSpot.push({ ...base, codes: m, sortKey: [m, r] });
+      }
     }
     // Unvisited: then people seen once, rated highly, some time ago
     if (st.n === 1 && r >= L.ratedHighly && st.since >= R.unvisited.minDays) out.unvisited.push({ ...base, sortKey: [-1, r] });

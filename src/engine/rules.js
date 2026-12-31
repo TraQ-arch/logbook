@@ -3,6 +3,7 @@
 import { groupOf, isBaseGroup } from './settings.js';
 import { leastSquares, median, quantile } from './stats.js';
 import { per90 } from './formulas.js';
+import { feeRefAt } from './tagfair.js';
 
 const has = x => x !== null && x !== undefined && x !== '';
 const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
@@ -54,3 +55,34 @@ export function refitRating(enriched, shownById, s) {
   const rating = { ...s.rating, a: +c[0].toFixed(2), ome: +c[1].toFixed(2), ohim: +c[2].toFixed(2) };
   return { patch: { rating }, message: 'Suggested rating recalibrated', n: rows.length };
 }
+
+// Has the usual fee moved? Place by place, base kind, 90 minutes: the latest fee against what that place used to ask
+// since the reference in force. When at least half of the places he still goes to have moved the same way: the new
+// usual fee and a first date to propose. Nothing changes without his yes.
+export function feeWatch(enriched, s, today) {
+  const w = s.feeWatch, ref = feeRefAt(s, today), by = new Map();
+  for (const v of enriched) if (has(v.fee) && v.duration === 90 && has(v.locationId) && isBaseGroup(s, groupOf(s, v.kind)) && (!ref.from || v.date >= ref.from)) {
+    if (!by.has(v.locationId)) by.set(v.locationId, []);
+    by.get(v.locationId).push(v);
+  }
+  const places = [];
+  for (const vs of by.values()) {
+    const last = vs[vs.length - 1];
+    if (vs.length < 2 || daysBetween(last.date, today) > w.days) continue;
+    let i = vs.length - 1; while (i > 0 && vs[i - 1].fee === last.fee) i--;           // since when this fee
+    const usual = i ? median(vs.slice(0, i).map(v => v.fee)) : last.fee;
+    places.push({ fee: last.fee, step: last.fee - usual, since: vs[i].date });
+  }
+  for (const dir of [1, -1]) {
+    const moved = places.filter(p => p.step * dir >= w.minStep);
+    if (places.length < w.minPlaces || moved.length < w.share * places.length) continue;
+    const amount = Math.round(median(moved.map(p => p.fee)) / 5000) * 5000;
+    if (Math.abs(amount - ref.amount) < w.minStep) continue;
+    return { amount, was: ref.amount, from: moved.map(p => p.since).sort()[0].slice(0, 8) + '01', moved: moved.length, places: places.length };
+  }
+  return null;
+}
+export const newFeeRef = (s, { amount, from, raiseTips = false }) => {
+  const now = feeRefAt(s, from), tips = raiseTips ? +(now.tips * amount / now.amount).toFixed(3) : now.tips;
+  return { feeRefs: [...(s.feeRefs || []).filter(x => x.from !== from), { from, amount, tips }].sort((a, b) => (a.from < b.from ? -1 : 1)) };
+};

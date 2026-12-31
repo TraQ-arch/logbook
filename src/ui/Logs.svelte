@@ -41,7 +41,7 @@
   };
   const kindCols = ['var(--b-C2A8AB)', 'var(--b-9C7479)', 'var(--b-DDC5C8)', 'var(--b-B38E93)'];
   const kindCol = k => kindCols[Math.max(0, S.kinds.findIndex(x => x.name === k)) % kindCols.length];
-  const tagCol = { 'BELOW FLOOR': 'var(--b-A0603A)', LEAN: 'var(--b-8C9AB0)', FAIR: 'var(--b-C5B983)', GENEROUS: 'var(--b-B08A5A)', OVERPAID: 'var(--b-A0603A)' };
+  const tagCol = { 'BELOW FLOOR': 'var(--f-A0603A)', LEAN: 'var(--f-3F7D55)', FAIR: 'var(--f-7E9468)', GENEROUS: 'var(--f-B08A5A)', OVERPAID: 'var(--f-A0603A)' };
 
   // Formatting
   const wk = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase();

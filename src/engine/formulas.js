@@ -2,6 +2,7 @@
 // Money in integer VND (computations in floats; rounding happens only for display or the history copy).
 import { clamp, mean, median, quantile } from './stats.js';
 import { groupOf, isBaseGroup, kindInfo } from './settings.js';
+import { byTags } from './tagfair.js';
 
 const has = x => x !== null && x !== undefined && x !== '';
 export const per90 = (amount, duration) => amount * 90 / duration;
@@ -71,9 +72,13 @@ export const prevTip = history => (history.length ? history[history.length - 1].
 export function pastTip(history, today, s) {
   const h = history.filter(v => has(v.S) && has(v.tip) && v.duration).slice(-s.pastWindow);
   if (!h.length || !has(today.S) || !today.duration) return null;
+  if (byTags(s)) {   // his usual tip, moved by today's fair tip against his usual fair tip
+    const t = median(h.map(v => per90(v.tip, v.duration))), f = median(h.map(v => per90(v.live, v.duration))), move = per90(today.live, today.duration) - f;
+    return { tip: Math.max(today.floor || 0, (t + move) * today.duration / 90), deltaS: today.S - median(h.map(v => v.S)), usual: t, usualFair: f, move };
+  }
   const mt = median(h.map(v => per90(v.tip, v.duration))), ms = median(h.map(v => v.S));
   const p = (mt + s.slope * (today.S - ms)) * today.duration / 90;
-  return { tip: Math.max(respectFloor(today.kind, today.lmax, today.duration, today.rating, s), p), deltaS: today.S - ms };
+  return { tip: Math.max(respectFloor(today.kind, today.lmax, today.duration, today.rating, s), p), deltaS: today.S - ms, usual: mt, move: s.slope * (today.S - ms) };
 }
 
 // TIER: lower quartile of tips (per 90) on earlier visits in the same kind group with comparable S and E.
@@ -90,6 +95,7 @@ export function tierTip(earlier, today, s) {
 export function profileRecommendedTip(history, s) {
   const h = history.filter(v => has(v.S)).slice(-s.pastWindow);
   if (!h.length) return null;
+  if (byTags(s)) return median(h.filter(v => has(v.live) && v.duration).map(v => per90(v.live, v.duration)));   // his usual fair tip
   const S = median(h.map(v => v.S)), lmax = Math.trunc(median(h.map(v => v.lmax || 0)));
   return fairTip({ S, lmax, kind: h[h.length - 1].kind, duration: 90 }, s);
 }

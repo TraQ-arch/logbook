@@ -254,7 +254,7 @@
     {:else if tab === 'logs'}{#key version}{#await storeP then _}<Logs onOpen={id => openPage({ name: 'view', id })} onIncomplete={() => openPage({ name: 'incomplete' })} onNewAt={date => openPage({ name: 'new', prefill: { date } })} highlight={logFlash?.id} logged={logFlash?.vis} onShown={() => (logFlash = null)} />{/await}{/key}
     {:else if tab === 'explore'}{#key version}{#await storeP then _}<Explore onOpenProfile={openProfile} onLog={logFrom}
         onIncomplete={() => openPage({ name: 'incomplete' })} onNew={type => editProfile({ type })} />{/await}{/key}
-    {:else if tab === 'insights'}{#key version}{#await storeP then _}<Insights onOpenVisit={id => openPage({ name: 'view', id })} onSettings={() => push({ name: 'settings' })} />{/await}{/key}
+    {:else if tab === 'insights'}{#key version}{#await storeP then _}<Insights onOpenVisit={id => openPage({ name: 'view', id })} onSettings={() => push({ name: 'settings' })} onChanged={() => version++} />{/await}{/key}
     {/if}
   {/if}
   {#if barOn(page)}<BottomBar {tab} onTab={tapTab} onPlus={() => openPage({ name: 'new' }, { from: plusBox() })} />{/if}

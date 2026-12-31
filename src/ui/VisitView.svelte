@@ -47,10 +47,12 @@
   const kk = x => (x == null ? null : Math.round(x / 1000));
   const atSave = !sh.imported && REC.some(([, k]) => sh[k] != null);
   // A small line when he changed the visit after logging it and its LIVE moved (Olivier, 26 Dec)
-  const edited = atSave && F && kk(sh.live) !== kk(F.live) && Date.parse(v.updatedAt) - Date.parse(sh.at || v.loggedAt) > 5000;
+  // Saved before the formula by tags: the saved figures stay, with today's fair tip beside them
+  const oldFormula = atSave && F?.formula === 'tags' && sh.formula !== 'tags';
+  const edited = atSave && !oldFormula && F && kk(sh.live) !== kk(F.live) && Date.parse(v.updatedAt) - Date.parse(sh.at || v.loggedAt) > 5000;
   const shownOr = k => (atSave ? sh[k] : F?.[k]);
   // Tip tag: soft background, deep ink (same hues as Logs and Insights)
-  const TAG = { 'BELOW FLOOR': ['var(--b-E3C8B4)', 'var(--b-7A4E35)'], LEAN: ['var(--b-DCE0E8)', 'var(--b-5E6A80)'], FAIR: ['var(--b-DCE6D2)', 'var(--b-5E7350)'], GENEROUS: ['var(--b-E8DCC0)', 'var(--b-7A6440)'], OVERPAID: ['var(--b-E3C8B4)', 'var(--b-7A4E35)'] };
+  const TAG = { 'BELOW FLOOR': ['var(--b-E3C8B4)', 'var(--f-7A4E35)'], LEAN: ['var(--b-A8D3B1)', 'var(--f-3F5E48)'], FAIR: ['var(--b-DDE8CF)', 'var(--f-4F6340)'], GENEROUS: ['var(--b-E8DCC0)', 'var(--f-7A6440)'], OVERPAID: ['var(--b-E3C8B4)', 'var(--f-7A4E35)'] };
   const ctx = { visitId };
 </script>
 
@@ -74,9 +76,9 @@
   <!-- Box 2: scores, then codes -->
   <div class="box b2">
     <div class="tiles">
-      <button class="tile" style:background={tone('rating', v.rating)} onclick={() => F.rec != null && openGloss('rec', ctx)}>
+      <button class="tile" class:tap={F.rec != null} style:background={tone('rating', v.rating)} onclick={() => F.rec != null && openGloss('rec', ctx)}>
         <span class="lb" style="color:var(--f-4F6B55)">Rating</span><span class="n">{fmt1(v.rating)}</span>{#if F.rec != null}<span class="ft" style="color:var(--f-5F7A63)">rec {fmt1(F.rec)}</span>{/if}</button>
-      <button class="tile" style:background={tone('value', F.value)} onclick={() => F.value != null && openGloss('value', ctx)}>
+      <button class="tile" class:tap={F.value != null} style:background={tone('value', F.value)} onclick={() => F.value != null && openGloss('value', ctx)}>
         <span class="lb" style="color:var(--f-6E6252)">Value</span><span class="n">{fmt1(F.value)}</span></button>
       <div class="tile" style:background={tone('ome', F.ome)}><span class="lb" style="color:var(--f-4E5A72)">Ome</span><span class="n">{fmt1(F.ome)}</span>{#if F.omeBonus}<span class="ft" style="color:var(--f-4E5A72)">+{F.omeBonus.toFixed(1)}</span>{/if}</div>
       <div class="tile" style:background={tone('ohim', F.ohim)}><span class="lb" style="color:var(--f-6E4D66)">Ohim</span><span class="n">{fmt1(F.ohim)}</span>{#if F.ohimBonus}<span class="ft" style="color:var(--f-6E4D66)">+{F.ohimBonus.toFixed(1)}</span>{/if}</div>
@@ -101,15 +103,16 @@
       <div><div class="lb">Total</div><div class="mv">{v.fee == null && v.tip == null ? '–' : kNum((v.fee || 0) + (v.tip || 0))}{#if v.fee != null || v.tip != null}<span class="k">k</span>{/if}</div></div>
     </div>
     <div class="fair">
-      <button class="vf" onclick={() => F.vsFair != null && openGloss('live', ctx)}>tip vs fair <b>{signed(F.vsFair)}</b></button>
-      {#if F.tag}<button class="tag" style:background={TAG[F.tag]?.[0]} style:color={TAG[F.tag]?.[1]} onclick={() => openGloss('tag', ctx)}>{F.tag}</button>{/if}
+      <button class="vf" class:tap={F.vsFair != null} onclick={() => F.vsFair != null && openGloss('live', ctx)}>tip vs fair <b>{signed(F.vsFair)}</b></button>
+      {#if F.tag}<button class="tag tap" style:background={TAG[F.tag]?.[0]} style:color={TAG[F.tag]?.[1]} onclick={() => openGloss('tag', ctx)}>{F.tag}</button>{/if}
     </div>
     <div class="lb rs">{atSave ? 'Recommended at save' : 'Recommended'}</div>
     <div class="recs">
       {#each REC as [L, k]}
-        <button class="rc" onclick={() => k !== 'prev' && shownOr(k) != null && openGloss(k, ctx)}><span class="rl">{L}</span><span class="rv" class:u={k === 'live'}>{shownOr(k) == null ? '–' : kNum(shownOr(k))}{#if shownOr(k) != null}<span class="k2">k</span>{/if}</span></button>
+        <button class="rc" class:tap={k !== 'prev' && F[k] != null} onclick={() => k !== 'prev' && F[k] != null && openGloss(k, ctx)}><span class="rl">{L}</span><span class="rv" class:u={k === 'live'}>{shownOr(k) == null ? '–' : kNum(shownOr(k))}{#if shownOr(k) != null}<span class="k2">k</span>{/if}</span></button>
       {/each}
     </div>
+    {#if oldFormula}<div class="pale">saved with the old formula{#if F.live != null}{' · '}fair now {kNum(F.live)}k{/if}</div>{/if}
     {#if edited}<div class="pale">after your edit: LIVE {F.live == null ? '–' : kNum(F.live) + 'k'}</div>{/if}
     {#if v.notes || v.forNextTime}
       <div class="nt">
@@ -155,13 +158,13 @@
   .money { display: grid; grid-template-columns: 1fr 14px 1fr 14px 1fr; align-items: end; }
   .mv { font-size: 30px; font-weight: 300; } .k { font-size: 16px; } .op { color: var(--f-A29E9A); padding-bottom: 6px; }
   .fair { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-bottom: 1px solid var(--l-E5E0C8); padding-bottom: 10px; }
-  .vf { font-size: 12px; color: var(--f-666766); padding: 0; } .vf b { font-weight: 500; color: var(--f-3E3C3A); }
-  .tag { height: 22px; border-radius: 11px; font-size: 10px; letter-spacing: 0.08em; padding: 0 10px; display: inline-flex; align-items: center; }
+  .vf { font-size: 14px; color: var(--f-3E3C3A); padding: 0; min-height: 32px; } .vf.tap { padding: 0 10px; } .tile.tap { border-radius: 14px; } .vf b { font-weight: 500; color: var(--f-3E3C3A); }
+  .tag { min-height: 32px; font-size: 12px; letter-spacing: 0.08em; padding: 0 14px; display: inline-flex; align-items: center; }
   .rs { margin-top: 12px; }
   .recs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-  .rc { display: flex; flex-direction: column; align-items: flex-start; padding: 0; text-align: left; }
+  .rc { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 0; text-align: left; } .rc.tap { padding: 6px 8px; }
   .rl { font-size: 10px; color: var(--f-8C8A93); } .rv { font-size: 18px; font-weight: 300; } .rv.u { text-decoration: underline; } .k2 { font-size: 11px; }
-  .pale { font-size: 10px; color: var(--f-8C8A93); margin-top: 4px; }
+  .pale { font-size: 12px; color: var(--f-6B6864); margin-top: 8px; }
   .nt { margin-top: 16px; border-top: 1px solid var(--l-E5E0C8); padding-top: 10px; }
   .tx { font-size: 14px; margin-top: 3px; line-height: 1.35; white-space: pre-wrap; }
 </style>

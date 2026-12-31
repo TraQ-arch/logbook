@@ -75,7 +75,7 @@
       <div><div class="lb">Latest tip</div><div class="bn">{k(last?.tip)}{#if last?.tip != null}<small>k</small>{/if}</div></div>
       <div><div class="lb">Rec. tip</div><div class="bn">{k(P.recTip)}{#if P.recTip != null}<small>k</small>{/if}</div></div>
     </div>
-    <div class="g4 sub"><span class="fg">{#if P.feelGap != null}<button class="glb" onclick={() => gl('feel')}>feel gap <b>{Math.abs(P.feelGap) < 0.05 ? '±' : P.feelGap > 0 ? '+' : '−'}{Math.abs(P.feelGap).toFixed(1)}</b></button>{/if}</span><span></span><span>{#if P.tier != null}TIER <span class="tv">{k(P.tier)}</span>k{/if}</span></div>
+    <div class="g4 sub"><span class="fg">{#if P.feelGap != null}<button class="glb tap" onclick={() => gl('feel')}>feel gap <b>{Math.abs(P.feelGap) < 0.05 ? '±' : P.feelGap > 0 ? '+' : '−'}{Math.abs(P.feelGap).toFixed(1)}</b></button>{/if}</span><span></span><span>{#if P.tier != null}TIER <span class="tv">{k(P.tier)}</span>k{/if}</span></div>
     {#if e.features?.length}<div class="feat">{e.features.join(', ')}</div>{/if}
     <div class="traits">
       {#each [['Beau', e.beau, e.beauNotes, A.beau], ['Size', e.size, e.sizeNotes, A.size], ['Tech', e.tech, e.techNotes, A.tech]] as [l, x, n, a]}
@@ -90,7 +90,7 @@
     </div>
     <Trend visits={st.visits} />
     {#if P.generosity}
-      <button class="gen" onclick={() => gl('generosity')}><div class="gl"><div class="lb">Generosity</div><div class="gn" class:grey={!P.generosity.label}>{P.generosity.label || P.generosity.single}</div></div>
+      <button class="gen tap" onclick={() => gl('generosity')}><div class="gl"><div class="lb">Generosity</div><div class="gn" class:grey={!P.generosity.label}>{P.generosity.label || P.generosity.single}</div></div>
         <div class="gt">{P.generosity.label ? P.generosity.text : 'One visit with a tip: its tag only.'}</div></button>
     {/if}
     {#if st.avgSpent != null}
@@ -109,13 +109,13 @@
           <span class="circ" style="left:calc(50% + 8px);top:40px;background:{ptone('employee', 'rating', st.ratingMax)}">{fmt1(st.ratingMax)}</span>
           <span class="circ" style="left:calc(50% - 20px);top:74px;background:{ptone('employee', 'value', st.valueMin)}">{fmt1(st.valueMin)}</span>
         </div>
-        <button class="foot" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}± {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
+        <button class="foot tap" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}± {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
       <div><div class="pillh">RETENTION</div>
         <div class="cell"><span class="cap1">days since last</span>
           <span class="ring" style="left:4px;top:16px;background:{sinceColour}">{st.since}</span>
           {#if st.gapMean != null}<span class="ring" style="right:4px;top:56px;background:var(--b-55574F)">{Math.round(st.gapMean)}</span><span class="cap2">avg gap</span>{/if}
         </div>
-        <button class="foot" onclick={() => P.retention && gl('retention')}>{P.retention}</button></div>
+        <button class="foot tap" onclick={() => P.retention && gl('retention')}>{P.retention}</button></div>
       <div><div class="pillh">PERFORMANCE</div>
         <div class="cell perf"><div class="o">{P.performance.ome.join(', ') || '–'}</div><div class="dash"></div><div class="h">{P.performance.ohim.join(', ') || '–'}</div></div>
         <div class="foot hl" class:empty={!P.performance.highlight}>{P.performance.highlight || 'latest highlight'}</div></div>
@@ -131,6 +131,7 @@
 {/if}
 
 <style>
+  .glb.tap { padding: 3px 8px; margin: 2px 0; } .gen.tap { padding: 4px; border-radius: 16px; } .foot.tap { border-radius: 10px; }
   .glb { padding: 0; font: inherit; color: inherit; } button.gen { width: 100%; text-align: left; } button.foot { width: 100%; }
   .prof { min-height: 100vh; background: var(--b-F5F5EC); padding: 24px 0 calc(110px + var(--safe-b)); color: var(--f-161813); }
   .box { border-radius: 20px 20px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06); padding: 18px 16px 20px; position: relative; margin: 0 16px; }

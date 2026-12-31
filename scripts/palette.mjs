@@ -28,7 +28,7 @@ function toOklch(hex) {
   return { L, C: Math.hypot(A, B), H: Math.atan2(B, A) };
 }
 function toHex({ L, C, H }) {
-  for (let c = C; c >= 0; c -= 0.005) {   // reduce chroma until the colour fits in sRGB
+  for (let c = C; ; c = Math.max(0, c - 0.005)) {   // reduce chroma until the colour fits in sRGB, down to a plain grey
     const A = c * Math.cos(H), B = c * Math.sin(H);
     const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
     const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];

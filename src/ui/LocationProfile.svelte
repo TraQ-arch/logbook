@@ -79,7 +79,7 @@
       <ScoreCard label="Value" pre={l.prefix || ''} x={st.valueMean} xs={st.visits.map(v => v.value)} family="location" kind="value" note={st.nValue ? `${st.fairCount} of ${st.nValue} at 6+` : ''} up={up(st.valueMean, A.value)} />
     </div>
     {#if P.generosity}
-      <button class="gen" onclick={() => gl('generosity')}><div class="gl"><div class="lb">Generosity</div><div class="gn" class:grey={!P.generosity.label}>{P.generosity.label || P.generosity.single}</div></div>
+      <button class="gen tap" onclick={() => gl('generosity')}><div class="gl"><div class="lb">Generosity</div><div class="gn" class:grey={!P.generosity.label}>{P.generosity.label || P.generosity.single}</div></div>
         <div class="gt">{P.generosity.label ? P.generosity.text : 'One visit with a tip: its tag only.'}</div></button>
     {/if}
     {#if st.avgSpent != null}
@@ -114,17 +114,17 @@
           <span class="circ" style="left:calc(50% + 8px);top:40px;background:{ptone('location', 'rating', st.ratingMax)}">{fmt1(st.ratingMax)}</span>
           <span class="circ" style="left:calc(50% - 20px);top:74px;background:{ptone('location', 'value', st.valueMin)}">{fmt1(st.valueMin)}</span>
         </div>
-        <button class="foot" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}± {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
+        <button class="foot tap" onclick={() => gl('consistency')}>{#if P.consistency.sd != null}± {P.consistency.sd.toFixed(1)}<br />{/if}{P.consistency.label}</button></div>
       <div><div class="pillh">DIVERSITY</div>
         <div class="cell"><span class="cap1">unique staff</span>
           <span class="ring" style="left:4px;top:16px;background:var(--b-C2A8AB)">{P.diversity.unique}</span>
           <span class="ring" style="right:4px;top:56px;background:var(--b-55574F)">{st.n}</span><span class="cap2">total visits</span></div>
-        <button class="foot" onclick={() => P.diversity.label && gl('diversity')}>{P.diversity.label || '–'}</button></div>
+        <button class="foot tap" onclick={() => P.diversity.label && gl('diversity')}>{P.diversity.label || '–'}</button></div>
       <div><div class="pillh">RETENTION</div>
         <div class="cell"><span class="cap1">days since last</span>
           <span class="ring" style="left:4px;top:16px;background:{sinceColour}">{st.since}</span>
           {#if st.gapMean != null}<span class="ring" style="right:4px;top:56px;background:var(--b-55574F)">{Math.round(st.gapMean)}</span><span class="cap2">avg gap</span>{/if}</div>
-        <button class="foot" onclick={() => P.retention && gl('retention')}>{P.retention}</button></div>
+        <button class="foot tap" onclick={() => P.retention && gl('retention')}>{P.retention}</button></div>
     </div>
     {/if}
     <div class="vlh">VISIT LOG</div>
@@ -137,6 +137,7 @@
 {/if}
 
 <style>
+  .gen.tap { padding: 4px; border-radius: 16px; } .foot.tap { border-radius: 10px; }
   button.gen { width: 100%; text-align: left; } button.foot { width: 100%; }
   .prof { min-height: 100vh; background: var(--b-F2EDED); padding: 24px 0 calc(110px + var(--safe-b)); color: var(--f-161813); }
   .box { border-radius: 20px 20px 0 0; box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.06); padding: 18px 16px 20px; position: relative; margin: 0 16px; }

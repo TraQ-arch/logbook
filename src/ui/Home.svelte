@@ -14,6 +14,8 @@
   import { pulse, weeklyLine, rhythm, nearYou, recGroupMatch } from '../engine/insights.js';
   import { recommendations } from '../engine/labels.js';
   import { ptone, k } from './profile.js';
+  import { CATS, listOf, why, under } from './recs.js';
+  import FormulaCard from './FormulaCard.svelte';
   import { fmt1 } from './colors.js';
   import { itemOf } from './items.js';
   import { groupOf, isBaseGroup } from '../engine/settings.js';
@@ -21,9 +23,9 @@
 
   // Stage 4: pulse line, weekly line, Near You, recommendations (Mù / XB + FT), rhythm
   import { recall, keepIn } from './session.js';
-  const mem = recall('home', { recTab: 'bestValue', side: 'base' });
-  let pos = $state(null), recTab = $state(mem.recTab), side = $state(mem.side), sheet = $state(null);
-  $effect(() => keepIn('home', { recTab, side }));
+  const mem = recall('home', { recTab: 'bestValue', side: 'base', lately: false });
+  let pos = $state(null), recTab = $state(mem.recTab), side = $state(mem.side), lately = $state(!!mem.lately), sheet = $state(null);
+  $effect(() => keepIn('home', { recTab, side, lately }));
   if (typeof navigator !== 'undefined') navigator.geolocation?.getCurrentPosition(p => (pos = { lat: p.coords.latitude, lng: p.coords.longitude }), () => {}, { maximumAge: 120000, timeout: 10000 });
 
   let state = $state(null);
@@ -74,17 +76,10 @@
     dialog = { q: 'Discard this draft?', s: `${o.v.date === state.today ? 'Today' : dateLabel(o.v.date)}${o.v.start ? ' ' + o.v.start : ''}${who ? ' · ' + who : ''}. This can't be undone.`,
       buttons: [{ label: 'discard', kind: 'rf', act: async () => { await discardDrafts([o.v.id]); dialog = null; load(); } }, { label: 'keep', kind: 'g', act: () => (dialog = null) }] };
   }
-  const CATS = [['bestValue', 'Best Value'], ['overdue', 'Overdue'], ['sweetSpot', 'Sweet Spot'], ['unvisited', 'Unvisited']];
   const th = x => Math.round(x / 1000).toLocaleString('en-US');
   const mny = x => (x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : Math.round(x / 1000) + 'k');
   const weekday = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' });
   const avg = xs => { const a = xs.filter(x => x != null); return a.length ? a.reduce((p, q) => p + q, 0) / a.length : null; };
-  function why(cat, r) {
-    if (cat === 'bestValue') return { big: fmt1(r.valueLast), sub: 'Value, last visits' };
-    if (cat === 'overdue') return { big: r.since + ' d', sub: `usual ${Math.round(r.gap)} d` };
-    if (cat === 'sweetSpot') return { big: fmt1(r.codes), sub: 'codes per visit' };
-    return r.never ? { big: 'new', sub: 'no visit yet' } : { big: r.since + ' d', sub: 'one visit' };
-  }
   const ago = m => (m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : Math.round(m / 1440) + ' days');
   const dateLabel = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 </script>
@@ -114,6 +109,7 @@
         <button class="pill" onclick={onSettings}>back up now</button>
       </div>
     {/if}
+    {#if !state.empty}<FormulaCard onDone={load} />{/if}
     {#each state.notices as n}
       <div class="notice sec small"><span>{n.text}</span><button onclick={async () => { await setMeta('notices', ((await getMeta('notices')) || []).map(x => (x.text === n.text && x.at === n.at ? { ...x, seen: true } : x))); load(); }}>✕</button></div>
     {/each}
@@ -133,7 +129,7 @@
         <button class="tile" onclick={onInsights}><span class="tt">This week</span><span class="tn">{mny(W.spent)}</span>
           <span class="tx">{#if W.usual}<b>{th(Math.abs(W.usual - W.spent))}k {W.spent <= W.usual ? 'less' : 'more'}</b> than usual {W.dayIdx === 6 ? 'for a week' : 'by ' + weekday(state.today)}{:else}first weeks{/if}</span>
           {#if W.usual}{@const m = Math.max(W.usual, W.spent) * 1.15}<span class="tb"><i style="width:{(W.spent / m) * 100}%"></i><u style="left:{(W.usual / m) * 100}%"></u></span><span class="tf">mark: usual by today</span>{/if}</button>
-        <button class="tile" onclick={() => openGloss(paceGloss(P, new Date(P.end + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })))}><span class="tt">Pay cycle · day {P.day} of {P.len}</span><span class="tn">{mny(P.spent)}</span>
+        <button class="tile tap" onclick={() => openGloss(paceGloss(P, new Date(P.end + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })))}><span class="tt">Pay cycle · day {P.day} of {P.len}</span><span class="tn">{mny(P.spent)}</span>
           <span class="tx">{#if P.cap && P.spent > P.cap}<b class="ovr">{mny(P.spent - P.cap)} over</b> the cap{:else}Heading for {mny(P.pace)}{#if P.cap}, <b class:ovr={P.pace > P.cap}>{mny(Math.abs(P.cap - P.pace))} {P.pace > P.cap ? 'over' : 'under'}</b> the cap{/if}{/if}</span>
           {#if P.cap || P.pace}{@const m = Math.max(P.cap || 0, P.pace || 0, P.spent, 1)}<span class="tb"><em style="width:{Math.min(100, (P.pace / m) * 100)}%"></em><i class:over={P.cap && P.pace > P.cap} style="width:{(P.spent / m) * 100}%"></i><u style="left:{P.elapsed * 100}%"></u></span><span class="tf">mark: today · light: pace</span>{/if}</button>
       </div>
@@ -146,19 +142,21 @@
           <span class="ns"><b>{x.d < 1000 ? Math.round(x.d / 10) * 10 + ' m' : (x.d / 1000).toFixed(1) + ' km'}</b>{#if x.l.kind}{' · '}<span class="kd">{x.l.kind}</span>{/if}{' · '}{x.visits} visit{x.visits === 1 ? '' : 's'}</span></button>{/each}</div>
       {/if}
 
-      {@const list = state.recs[recTab].filter(recGroupMatch(state.S, side))}
+      {@const list = listOf(state.recs, recTab, lately).filter(recGroupMatch(state.S, side))}
       <div class="h2"><h2>Recommendations</h2>
           <span class="sw"><button class:on={side === 'base'} onclick={() => (side = 'base')}>{state.baseName}</button><button class:on={side === 'other'} onclick={() => (side = 'other')}>{state.otherName}</button></span></div>
       <div class="box recs">
         <div class="tabs">{#each CATS as [key, t]}{@const n = state.recs[key].filter(recGroupMatch(state.S, side)).length}<button class="chip" class:on={recTab === key} onclick={() => (recTab = key)}>{t}{#if key === 'overdue' && n}{' '}<span class="ov">{n}</span>{/if}</button>{/each}</div>
+        {#if recTab === 'bestValue'}<div class="vw"><button class:on={!lately} onclick={() => (lately = false)}>overall</button><button class:on={lately} onclick={() => (lately = true)}>lately</button></div>{/if}
         {#each list.slice(0, state.S.labels.recs.top) as r (r.id)}
           {@const it = itemOf(state.D, 'employee', r.id, state.today)}
           {#if it}<button class="rr" use:holdGloss={() => recGloss(recTab, { ...r, title: it.name })} onclick={() => onOpenProfile({ type: it.type, id: it.id })}>
             <span class="c" style="background:{ptone('employee', 'rating', r.rating)};color:{r.rating != null ? 'var(--f-FFFFFF)' : 'var(--f-9AA1A8)'}">{fmt1(r.rating)}</span>
-            <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{#if it.loc}<span class="lc">{it.loc.displayName}</span>{' · '}{/if}{r.n ? r.n + ' visit' + (r.n > 1 ? 's' : '') : 'no visit yet'}</span></span>
+            <span class="rm"><span class="rn">{it.name}{#if r.reessayer}{' '}<span class="ree">RÉE</span>{/if}</span><span class="rs">{#if under(recTab, r)}{under(recTab, r)}{:else if it.loc}<span class="lc">{it.loc.displayName}</span>{' · '}{/if}{#if !under(recTab, r)}{r.n ? r.n + ' visit' + (r.n > 1 ? 's' : '') : 'no visit yet'}{/if}</span></span>
             <span class="rw"><b>{why(recTab, r).big}</b><small>{why(recTab, r).sub}</small></span></button>{/if}
         {:else}<div class="none">Nobody today.</div>{/each}
-        <button class="all" onclick={onFeed}>see all →</button>
+        {#if recTab === 'bestValue' && lately && list.length}<div class="none">better than their own average</div>{/if}
+        <button class="all" onclick={onFeed}>see all{list.length > state.S.labels.recs.top ? ' ' + list.length : ''} →</button>
       </div>
 
       {#if state.R.length >= 2}
@@ -188,6 +186,7 @@
   .h2 { display: flex; justify-content: space-between; align-items: center; margin: 24px 0 10px; } .h2 h2 { margin: 0; font-size: 19px; font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; color: var(--f-8C98A8); } .h2 > button { font-size: 13px; color: var(--f-767E88); min-height: 32px; padding: 0; }
   .strip { margin-top: 12px; width: 100%; display: flex; justify-content: space-between; align-items: center; background: var(--b-E6E3E1); border-radius: 14px; padding: 9px 14px; font-size: 12px; letter-spacing: 0.06em; color: var(--f-7A838D); }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tile.tap { border-radius: 18px; }
   .tile { display: flex; flex-direction: column; text-align: left; background: var(--b-F3F1EF); border-radius: 18px; padding: 14px 12px 12px; } .tt { font-size: 13px; color: var(--f-767E88); } .tn { font-size: 32px; line-height: 38px; font-weight: 300; color: var(--f-56606B); } .tx { font-size: 15px; line-height: 19px; min-height: 38px; color: var(--f-56606B); } .tx b { font-weight: 500; } .tx .ovr { color: var(--f-AD7857); }
   .tb { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--b-E1DFDE); margin-top: 14px; } .tb i, .tb em { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--b-8A95A1); } .tb em { background: var(--b-C7CBD0); } .tb i.over { background: var(--b-C49272); } .tb u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--f-6E7986); }
   .tf { font-size: 12px; color: var(--f-767E88); margin-top: 9px; }
@@ -225,6 +224,7 @@
   .rm { display: flex; flex-direction: column; min-width: 0; } .rn { font-size: 17px; color: var(--f-7D8A5A); } .rs { font-size: 11px; color: var(--f-767E88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lc { color: var(--f-9C7479); } .ree { font-size: 9px; letter-spacing: 0.06em; color: var(--f-7E9A3C); }
   .rw { display: flex; flex-direction: column; align-items: flex-end; } .rw b { font-size: 18px; font-weight: 300; color: var(--f-56606B); } .rw small { font-size: 9px; color: var(--f-9AA1A8); }
+  .vw { display: flex; gap: 18px; font-size: 14px; } .vw button { min-height: 44px; padding: 0; color: var(--f-767E88); } .vw .on { color: var(--f-3F4954); font-weight: 500; }
   .none { font-size: 12px; color: var(--f-9AA1A8); padding: 10px 0; }
   .all { width: 100%; height: 40px; font-size: 12px; letter-spacing: 0.06em; color: var(--f-7A838D); text-align: right; }
   .dr, .dv { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--b-9CCBA6); } .dv { background: var(--b-FFFFFF); border: 1.5px solid var(--l-B5A684); box-sizing: border-box; margin-left: 6px; }

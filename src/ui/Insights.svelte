@@ -6,10 +6,14 @@
   import { db } from '../data/db.js';
   import { data, empName, locName } from './store.svelte.js';
   import { todayISO, payPeriod } from '../engine/everyday.js';
-  import { cycleSeries, pulse, weeklyLine, tagCounts, vsFairSum, qualitySpend, allowanceProgress, records, TAGS } from '../engine/insights.js';
+  import { cycleSeries, pulse, weeklyLine, tagCounts, vsFairSum, qualitySpend, allowanceProgress, records, TAGS, topPace, otherHabit, usualFees } from '../engine/insights.js';
+  import { byTags, feeRefAt } from '../engine/tagfair.js';
+  import { feeWatch, newFeeRef } from '../engine/rules.js';
+  import { word } from '../engine/lately.js';
+  import { getMeta, setMeta, saveSettings } from '../data/db.js';
   import { groupOf, isBaseGroup } from '../engine/settings.js';
   import { fmt1 } from './colors.js';
-  let { onOpenVisit, onSettings } = $props();
+  let { onOpenVisit, onSettings, onChanged = () => {} } = $props();
 
   const D = data(), S = D.settings, today = todayISO(S.timezone);
   const P = pulse(D.enriched, S, today), W = weeklyLine(D.enriched, today, 12);
@@ -19,7 +23,24 @@
   const Q = qualitySpend(D.enriched, 40);
   const R = records(D.enriched, D.locations);
   let A = $state([]);
-  onMount(async () => { A = allowanceProgress(await db.settings.toArray(), S); });
+  // By tags: the top tags' rhythm, the habit with the other kinds, the fees and the question when most places changed theirs
+  const tagged = byTags(S), TP = tagged ? topPace(D.enriched, D.rawById, S, today, 12) : null, HB = tagged ? otherHabit(D.enriched, S, today) : null, FE = tagged ? usualFees(D.enriched, S, today) : null, ref = feeRefAt(S, today);
+  let ask = $state.raw(null), askFrom = $state(''), raise = $state(false);
+  onMount(async () => {
+    if (!tagged) { A = allowanceProgress(await db.settings.toArray(), S); return; }
+    const w = feeWatch(D.enriched, S, today), not = await getMeta('feeNotYet');
+    if (w && !(not && not.amount === w.amount && (Date.parse(today) - Date.parse(not.at)) / 86400000 < S.feeWatch.askAgainDays)) { ask = w; askFrom = w.from; }
+  });
+  async function newRef() { await saveSettings(newFeeRef(S, { amount: ask.amount, from: askFrom, raiseTips: raise }), `Fee reference ${Math.round(ask.amount / 1000)}k from ${askFrom}`); ask = null; onChanged(); }
+  async function notYet() { await setMeta('feeNotYet', { at: today, amount: ask.amount }); ask = null; }
+  const topNames = TP ? TP.since.map(x => x.code) : [], light = TP ? TP.since.filter(x => x.top === 1).map(x => x.code).join(', ') : '', heavy = TP ? TP.since.filter(x => x.top === 2).map(x => x.code).join(' or ') : '';
+  const Cap = t => t[0].toUpperCase() + t.slice(1);
+  const pw = TP?.perWeek == null ? '' : (r => (Math.abs(TP.perWeek - r) < 0.25 ? (r < 1 ? 'Hardly any' : `About ${word(r)} visit${r === 1 ? '' : 's'} a week`) : `${Cap(TP.perWeek < 1 ? 'less than one visit' : `${word(Math.floor(TP.perWeek))} or ${word(Math.ceil(TP.perWeek))} visits`)} a week`))(Math.round(TP.perWeek));
+  const bMax = TP ? Math.max(3, ...TP.bars.map(b => b.light + b.heavy)) : 3, bH = 20, bw = 326 / Math.max(1, TP?.bars.length || 1);
+  const hb = HB ? HB.months.slice(-9) : [], hMax = Math.max(1, ...hb.map(m => Math.abs(m.x))), hw = 326 / Math.max(1, hb.length), hPos = Math.max(0, ...hb.map(m => m.x)), hNeg = Math.max(0, ...hb.map(m => -m.x));
+  const monOf = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short' }), monLong = m => new Date(m + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long' });
+  const dayY = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const over = x => `${th(Math.abs(x))}k ${x >= 0 ? 'over' : 'under'} fair`;
   const baseName = S.baseGroup || 'base', otherName = S.kinds.filter(x => !isBaseGroup(S, groupOf(S, x.name))).map(x => x.name).join(' + ') || 'other';
   const isBase = k => !k || isBaseGroup(S, groupOf(S, k));
 
@@ -45,7 +66,7 @@
   const tipLine = !F.n ? '' : Math.abs(F.total) < 1000 * F.n ? `In line with fair over ${F.n} visit${F.n > 1 ? 's' : ''}.`
     : `${th(Math.abs(F.total))}k ${F.total > 0 ? 'above' : 'under'} fair in ${F.n} visit${F.n > 1 ? 's' : ''}${F.total > 0 && gaps.length > 3 && two / F.total >= 0.5 ? `; ${Math.min(100, Math.round((two / F.total) * 100))}% of it on two visits` : ''}.`;
   // All time
-  const TAGCOL = { 'BELOW FLOOR': 'var(--b-C9CFD9)', LEAN: 'var(--b-DBDFDA)', FAIR: 'var(--b-C6D9C6)', GENEROUS: 'var(--b-E5D9B8)', OVERPAID: 'var(--b-DDB59C)' };
+  const TAGCOL = { 'BELOW FLOOR': 'var(--b-C9CFD9)', LEAN: 'var(--b-9CCBA6)', FAIR: 'var(--b-DDE8CF)', GENEROUS: 'var(--b-E8DCC0)', OVERPAID: 'var(--b-DDB59C)' };
   const tsum = o => TAGS.reduce((n, t) => n + o[t], 0);
   const split = 600000, hiR = S.labels.ratedHighly, QH = 210;
   const qLo = Math.min(300000, ...Q.map(q => q.per90)) - 40000, qHi = Math.max(1000000, ...Q.map(q => q.per90)) + 50000, rLo = Math.max(0, Math.min(3, ...Q.map(q => q.rating)) - 0.3);
@@ -73,6 +94,13 @@
     </svg>
   </div>
 
+  {#if TP?.since.length}
+  <div class="box">
+    <div class="since"><span class="sm">days since the last</span><span class="sm">Ome</span><span class="sm">Ohim</span>
+      {#each TP.since as x}<span>{x.code}</span><b>{x.ome ?? '–'}</b><b>{x.ohim ?? '–'}</b>{/each}</div>
+  </div>
+  {/if}
+
   <!-- This pay cycle -->
   <div class="h2"><h2>This pay cycle</h2><span>{day(P.start)} – {day(P.end)}</span></div>
   <div class="box">
@@ -97,6 +125,19 @@
     {/if}
   </div>
 
+  {#if TP?.since.length && TP.perWeek != null}
+  <div class="box">
+    <div class="say">{pw} with {topNames.join(', ').replace(/, ([^,]*)$/, ' or $1')}. {TP.week ? Cap(word(TP.week)) : 'None'} this week.</div>
+    <div class="cap">LAST {TP.bars.length} WEEKS</div>
+    <svg viewBox="0 0 326 {bMax * bH + 20}" role="img" aria-label="Visits with {topNames.join(', ')}, week by week">
+      {#each TP.bars as b, i}{#each Array(b.light + b.heavy) as _, j}<rect x={i * bw} y={(bMax - j - 1) * bH + 2} width={Math.max(3, bw - 5)} height={bH - 3} rx="4" fill={j < b.heavy ? 'var(--b-B9A3B4)' : 'var(--b-D9CBD5)'} />{/each}{/each}
+      <rect x="0" y={bMax * bH + 1} width="326" height="1" fill="var(--b-CFC8BE)" /><text x="0" y={bMax * bH + 16}>{day(TP.bars[0].start)}</text><text x="326" y={bMax * bH + 16} text-anchor="end">now</text>
+    </svg>
+    <div class="lg"><span><i style="background:var(--b-D9CBD5)"></i>visits with {light}</span><span><i style="background:var(--b-B9A3B4)"></i>with {heavy}</span></div>
+    {#if TP.back.nHeavy >= 3 && TP.back.other != null}<div class="ln top">After {heavy} you wait about {Math.round(TP.back.heavy)} days before seeing him again ({TP.back.nHeavy} times so far). After other visits, about {Math.round(TP.back.other)}.</div>{/if}
+  </div>
+  {/if}
+
   <!-- All time -->
   <div class="h2"><h2>All time</h2><span>{R.first ? 'since ' + day(R.first) : ''}</span></div>
   <div class="box">
@@ -108,6 +149,35 @@
     {/each}
     <div class="lg">{#each TAGS as g}<span><i style="background:{TAGCOL[g]}"></i>{g.toLowerCase()}</span>{/each}</div>
   </div>
+
+  {#if hb.length >= 2 && HB.now != null}
+  <div class="box">
+    <div class="cap nt">{otherName} HABIT</div>
+    <div class="say">In {otherName} you usually tip <b>{over(HB.now)}</b>.{#if HB.before != null}{' '}Before {monLong(HB.from)}, {over(HB.before)}.{/if}</div>
+    <svg style="margin-top:14px" viewBox="0 0 326 {(hPos + hNeg) / hMax * 72 + 36}" role="img" aria-label="Tip over fair, month by month">
+      {#each hb as m, i}{@const z = hPos / hMax * 72 + 16}{@const h = Math.abs(m.x) / hMax * 72}<rect x={i * hw} y={m.x >= 0 ? z - h : z} width={hw - 7} height={Math.max(1, h)} rx="4" fill={i === hb.length - 1 ? 'var(--b-B08F95)' : 'var(--b-D3C0C3)'} /><text class="v" x={i * hw + (hw - 7) / 2} y={m.x >= 0 ? z - h - 4 : z - 4} text-anchor="middle">{Math.round(m.x / 1000)}</text><text x={i * hw + (hw - 7) / 2} y={(hPos + hNeg) / hMax * 72 + 32} text-anchor="middle">{monOf(m.m)}</text>{/each}
+    </svg>
+    <div class="sm">k over the fair tip, usual visit of the month, 90 minutes</div>
+  </div>
+  {/if}
+
+  {#if FE}
+  <div class="box">
+    <div class="cap nt">FEES</div>
+    <div class="fees"><span class="sm">usual fee, 90 minutes</span><span class="sm">{baseName}</span><span class="sm">{otherName}</span>
+      <span>before</span><b>{mny(FE.base.before)}</b><b>{mny(FE.other.before)}</b><span>last 3 months</span><b>{mny(FE.base.now)}</b><b>{mny(FE.other.now)}</b></div>
+    <div class="sm" style="margin-top:8px">Value compares each fee with {mny(ref.amount)}{ref.from ? `, since ${dayY(ref.from)}` : ''}.</div>
+  </div>
+  {#if ask}
+  <div class="box ask">
+    <div class="say">{ask.moved} of the {ask.places} {baseName} places you go to have changed their fee: usually {mny(ask.amount)} now. Make it the new reference?</div>
+    <label class="af">from <input type="date" bind:value={askFrom} max={today} /></label>
+    <label class="af"><input type="checkbox" bind:checked={raise} /> move the fair tips by the same share, from that date</label>
+    <div class="sm">Earlier visits keep {mny(ask.was)} and their Value.</div>
+    <div class="ab"><button class="pill" disabled={!askFrom} onclick={newRef}>yes</button><button class="pill ghost" onclick={notYet}>not yet</button></div>
+  </div>
+  {/if}
+  {/if}
 
   {#if Q.length >= 5}
   <div class="box">
@@ -159,5 +229,8 @@
   .lg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; color: var(--f-767E88); } .lg span { display: inline-flex; align-items: center; gap: 4px; } .lg i { width: 10px; height: 10px; border-radius: 3px; }
   .qr { position: relative; display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; margin: 14px 0 6px; color: var(--f-56606B); } .qr b { font-weight: 500; font-size: 16px; } .qr.b { margin: 6px 0 0; } .qr small { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--f-767E88); bottom: 1px; } .qr.f { font-size: 12px; color: var(--f-767E88); margin: 6px 0 0; }
   .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .b34 { font-size: 34px; font-weight: 300; line-height: 38px; }
+  .since, .fees { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px; gap: 6px 10px; align-items: baseline; font-size: 15px; color: var(--f-56606B); } .since b, .fees b { font-size: 20px; font-weight: 300; } .since .sm, .fees .sm { margin: 0; }
+  .ln.top { margin-top: 12px; border-top: 1px solid var(--l-E3DFDC); padding-top: 12px; } .cap.nt { margin-top: 0; } .v { fill: var(--f-56606B); }
+  .ask { background: var(--b-E6E9ED); } .af { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 15px; color: var(--f-56606B); } .af input[type='date'] { height: 40px; border: 1px solid var(--l-D2CFCC); border-radius: 10px; padding: 0 10px; background: var(--b-F8F6F4); } .ab { display: flex; gap: 10px; margin-top: 10px; } .ask .pill:not(.ghost) { background: var(--b-8A95A1); }
   .rec { margin-top: 12px; border-top: 1px solid var(--l-E3DFDC); padding-top: 6px; font-size: 14px; color: var(--f-56606B); } .rec button { display: block; width: 100%; text-align: left; min-height: 30px; padding: 0; } .rec b { font-weight: 500; }
 </style>

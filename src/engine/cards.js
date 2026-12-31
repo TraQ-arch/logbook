@@ -3,6 +3,7 @@
 // Returns { sub, tone, lead?, lately, secs: [{ t, kind, … }] }; ui/Viz.svelte draws each kind.
 import { mean, median } from './stats.js';
 import { groupOf } from './settings.js';
+import { byTags, ordinaryService, feeRefAt } from './tagfair.js';
 import { per90, eOrMedian, respectFloor, allowanceFor } from './formulas.js';
 import { profileStats, consistency, generosity, retention, diversity } from './labels.js';
 import { latelyRatings, latelyValue, latelyTips, latelyRhythm, latelyPeople, ordinal, word, shortDate } from './lately.js';
@@ -22,16 +23,21 @@ export const LABEL_TONE = {
   'Feels Like Home': 'good', 'Steady Orbit': 'good', 'Fresh Discovery': 'ok', 'Forgotten Gem': 'ok', 'Guilty Pleasure': 'meh', Drifted: 'meh', 'Passing Through': 'meh', Retired: 'off', Shelved: 'off',
   'Safe Haven': 'good', 'Solo Sanctuary': 'ok', 'Star-Dependent Hub': 'ok', 'Rotating Boutique': 'meh', 'First-Timer Spot': 'off',
 };
-const TAG_TONE = { 'BELOW FLOOR': 'bad', LEAN: 'ok', FAIR: 'good', GENEROUS: 'ok', OVERPAID: 'bad' };
+// The tip's tag: a lean tip is the good one to repeat (Olivier, 31 Dec), fair a paler green
+const TAG_TONE = { 'BELOW FLOOR': 'bad', LEAN: 'lean', FAIR: 'fair', GENEROUS: 'ok', OVERPAID: 'bad' };
 const tipPoint = v => ({ d: v.date, tip: kk(per90(v.tip, v.duration)), live: kk(per90(v.live, v.duration)) });
 
 // Parts of Value from 6, rounded so that they add up to the figure shown (largest remainders)
 export function valueParts(v, f, s) {
+  if (f.parts) return roundParts([f.parts.service, f.parts.looks, f.parts.tip, f.parts.fee], f.value, s.fairPoint);
   const dur = v.duration || 90, Ef = eOrMedian(f.E, s), F0 = s.fairPoint;
   const raw = [(f.B - F0) / 2, per90(f.live - v.tip, dur) / s.k / 2, (-s.feeWeight * (per90(v.fee, dur) - s.feeRef)) / s.k / 2, (s.eCredit * (Ef - s.eMedian)) / 2];
-  const rest = f.value - F0 - raw.reduce((a, b) => a + b, 0);
+  return roundParts(raw, f.value, F0);
+}
+function roundParts(parts, value, F0) {
+  const raw = [...parts], rest = value - F0 - raw.reduce((a, b) => a + b, 0);
   if (Math.abs(rest) > 0.05) raw.push(rest);                       // a part stopped at 0 or 10
-  const target = Math.round(f.value * 10) - Math.round(F0 * 10);
+  const target = Math.round(value * 10) - Math.round(F0 * 10);
   const fl = raw.map(x => Math.floor(x * 10 + 1e-9)); let left = target - fl.reduce((a, b) => a + b, 0);
   const order = raw.map((x, i) => [x * 10 - fl[i], i]).sort((a, b) => b[0] - a[0]);
   for (let i = 0; left > 0 && i < order.length; i++, left--) fl[order[i][1]]++;
@@ -58,6 +64,7 @@ export function visitVisual(key, v, f, { settings: s, enriched, empMap }) {
   const sub = [who, v.date && longDate(v.date)].filter(Boolean).join(' · ');
   const tipsSec = his.filter(x => has(x.tip) && x.live > 0).length >= 2 ? { t: `His ${his.filter(x => has(x.tip) && x.live > 0).length} tips against fair${his.some(x => x.duration !== 90) ? ' · per 90' : ''}`, kind: 'tips', pts: his.filter(x => has(x.tip) && x.live > 0).map(x => ({ ...tipPoint(x), on: x === me })) } : null;
   const four = on => ({ t: 'Side by side', kind: 'bars', unit: 'k', rows: [['PREV', f.prev, 'his last tip'], ['PAST', f.past, 'your habit with him'], ['TIER', f.tier, 'your fairer visits'], ['LIVE', f.live, 'fair for this service'], ...(has(v.tip) ? [['you paid', v.tip, '']] : [])].filter(r => has(r[1])).map(([n, x, d]) => ({ n, d, x: kk(x), on: n === on, me: n === 'you paid' })) });
+  if (byTags(s) && ['value', 'live', 'past'].includes(key)) return tagVisual(key, v, f, { s, sub, me, his, before, dur, emp, tipsSec, four });
   if (key === 'value') {
     if (!has(f.value) || !has(f.B)) return null;
     const p90 = v.fee + v.tip, Ef = eOrMedian(f.E, s), Q = (1 - s.qualityE) * f.S + s.qualityE * Ef, P = valueParts(v, f, s), p = dur !== 90 ? ' per 90' : '';
@@ -96,10 +103,12 @@ export function visitVisual(key, v, f, { settings: s, enriched, empMap }) {
     return { sub, tone: 'tan', lately: '', secs: [four(K), ...(key === 'past' && tipsSec ? [tipsSec] : [])] };
   }
   if (key === 'tag') {
-    const r = v.tip / f.live, all = enriched.filter(x => x.tag && groupOf(s, x.kind) === g), n = t => all.filter(x => x.tag === t).length;
-    return { sub, lead: `${kk(v.tip)}k for a fair ${kk(f.live)}k.`, tone: TAG_TONE[f.tag], figure: r.toFixed(2) + '×', title: f.tag ? f.tag[0] + f.tag.slice(1).toLowerCase() : undefined, lately: latelyTips(his),
+    const all = enriched.filter(x => x.tag && groupOf(s, x.kind) === g), n = t => all.filter(x => x.tag === t).length;
+    const d = kk(v.tip) - kk(f.live), fl = kk(f.floor) || 0, live = kk(f.live), tip = kk(v.tip);
+    const stops = [[fl, 'below', ''], [live * s.tags.lean, 'lean', 'lean'], [live * s.tags.fair, 'fair', 'fair'], [live * s.tags.generous, 'generous', 'generous'], [Math.max(live * 1.43, tip * 1.06), 'over', 'overpaid']];
+    return { sub, tone: TAG_TONE[f.tag], figure: d ? `${d > 0 ? '+' : '−'}${Math.abs(d)}k` : '±0k', title: f.tag ? f.tag[0] + f.tag.slice(1).toLowerCase() : undefined, lately: latelyTips(his),
       secs: [
-        { t: 'Your tip against fair', kind: 'scale', at: r, stops: [s.tags.lean, s.tags.fair, s.tags.generous], names: ['lean', 'fair', 'generous', 'overpaid'], tones: ['ok', 'good', 'ok', 'bad'], tip: kk(v.tip), live: kk(f.live) },
+        { t: `Where ${tip}k falls`, kind: 'where', tip, live, floor: fl, stops },
         ...(tipsSec ? [tipsSec] : []),
         ...(all.length >= 5 ? [{ t: `Your ${all.length} ${g} visits`, keep: g, kind: 'tags', rows: ['BELOW FLOOR', 'LEAN', 'FAIR', 'GENEROUS', 'OVERPAID'].map(t => ({ n: t.toLowerCase(), x: n(t), on: t === f.tag })) }] : []),
       ] };
@@ -112,6 +121,73 @@ export function visitVisual(key, v, f, { settings: s, enriched, empMap }) {
     ] };
   }
   return null;
+}
+
+// ---------- Value, fair tip and PAST when both come from the tags (artboards 59, 60, 69) ----------
+const joinTo = (list, max = 3) => { const a = list.slice(0, max), n = list.length - a.length; return (n ? a.concat(`${n} more`) : a).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
+const SIDE = { Ome: 'ome', Ohim: 'ohim', both: 'both' };
+function tagVisual(key, v, f, { s, sub, me, his, before, dur, emp, tipsSec, four }) {
+  const M = f.made, long = dur !== 90, p = long ? ' per 90' : '', live90 = kk(per90(f.live, dur));
+  const prev = before.filter(x => x.live > 0).at(-1);
+  if (key === 'value') {
+    if (!has(f.value) || !f.parts) return null;
+    const Ef = eOrMedian(f.E, s), P = valueParts(v, f, s), over = has(v.tip) ? kk(per90(v.tip, dur)) - live90 : 0, fee = kk(per90(v.fee, dur)), ref = kk(refOf(s, v));
+    const rows = [
+      { n: 'Service', d: `${d1(f.service)} · ordinary is ${d1(ordinaryService(s))}`, x: P[0] },
+      { n: 'Looks', d: !has(f.E) ? 'not scored' : `${d1(Ef)} · usual is ${d1(s.eMedian)}`, x: P[1] },
+      { n: 'Tip', d: over ? `${Math.abs(over)}k ${over > 0 ? 'above' : 'under'} fair${p}` : 'exactly fair', x: P[2] },
+      { n: 'Fee', d: Math.abs(fee - ref) < 1 ? `${fee}k${p}, the usual` : `${fee}k${p} against ${ref}k`, x: P[3] },
+      ...(P.length > 4 ? [{ n: 'Limit', d: 'Value stops at 0 and 10', x: P[4] }] : []),
+    ];
+    const w = s.service, bonus = w.ohim * (f.ohimBonus || 0) + w.ome * (f.omeBonus || 0), half = s.scoring.discretionary;
+    const ticks = (f.omePlus ? 1 : 0) + (f.ohimPlus ? 1 : 0), inO = f.ohimPlus ? Math.min(half, f.ohim) : 0, inE = f.omePlus ? Math.min(half, f.ome) : 0;
+    const tops = M.tops.map(t => (t.side === 'both' ? t.code : `${t.code} ${t.side}`));
+    const looks = emp ? [['Beau', emp.beau], ['Size', emp.size], ['Tech', emp.tech]].filter(r => has(r[1])) : [], pc = x => Math.round(x * 100) + '%', e = s.eIndex;
+    const note = looks.length === 3 ? (Math.abs(e.beau - e.tech) < 0.001 ? `Size counts ${pc(e.size)}, Beau and Tech ${pc(e.beau)} each.` : `Beau counts ${pc(e.beau)}, Size ${pc(e.size)}, Tech ${pc(e.tech)}.`)
+      : looks.length === 2 ? `No ${['Beau', 'Size', 'Tech'].find(n => !looks.some(r => r[0] === n))} yet: ${looks[0][0]} and ${looks[1][0]} count half each.` : looks.length === 1 ? `Only ${looks[0][0]} so far.` : '';
+    return { sub, tone: f.value >= 7 ? 'good' : f.value >= 5.5 ? 'tan' : 'bad', lately: latelyValue({ ...me, S: f.service }, before.map(x => ({ ...x, S: x.service ?? x.S }))),
+      secs: [
+        { t: `From fair to ${d1(f.value)}`, kind: 'fall', from: s.fairPoint, rows, to: Math.round(f.value * 10) / 10 },
+        { t: `How service ${d1(f.service)} is made`, kind: 'stack', dec: true, bare: true, total: f.service, marks: [], rows: [
+          { n: `Ohim ${d1(f.ohim)}, counts ${pc(w.ohim)}`, x: w.ohim * (f.ohim - inO), c: 'ohim' }, { n: `Ome ${d1(f.ome)}, counts ${pc(w.ome)}`, x: w.ome * (f.ome - inE), c: 'ome' },
+          ...(ticks ? [{ n: `+${half}${ticks > 1 ? ', on both sides' : f.omePlus ? ', on Ome' : ', on Ohim'}`, x: w.ohim * inO + w.ome * inE, c: 'plus' }] : []),
+          ...(bonus ? [{ n: joinTo(tops, 4), x: bonus, c: 'top' }] : [])].filter(r => r.x > 0.001) },
+        ...(looks.length ? [{ t: `How looks ${d1(Ef)} are made · on 5`, kind: 'marks', rows: looks.map(([n, x]) => ({ n, x })), note }] : []),
+        ...(tipsSec ? [tipsSec] : []),
+      ] };
+  }
+  const four2 = on => { const x = four(on); return x.rows.length > 1 ? [x] : []; };
+  if (key === 'live') {
+    const rows = [{ n: 'start', x: kk(M.start), c: 'start' }, ...(M.each ? [{ n: 'each tag', x: kk(M.each), c: 'tag' }] : []),
+      ...(M.good ? [{ n: `${M.nGood > 1 ? `first ${word(M.nGood)} good tags, ${kk(M.openEach)} each` : 'one good tag'}`, x: kk(M.good), c: 'good' }] : []),
+      ...(M.top ? [{ n: joinTo(M.tops.map(t => (t.side === 'both' ? t.code : `${t.code} ${t.side}`)), 4), x: kk(M.top), c: 'top' }] : []),
+      ...(M.plus ? [{ n: `+0.5${M.nPlus > 1 ? ', twice' : ''}`, x: 0, c: 'plus' }] : [])];
+    const raw = kk(M.raw), last = rows[rows.length - 1]; if (M.plus) last.x = raw - rows.slice(0, -1).reduce((a, r) => a + r.x, 0);
+    const paid = has(v.tip) ? kk(per90(v.tip, dur)) : null, low = M.floor > M.raw;
+    const groups = new Map(); for (const t of [...M.tags].sort((a, b) => b.k - a.k)) if (t.k) { const id = (t.top ? 't' : '') + t.k; if (!groups.has(id)) groups.set(id, { k: t.k, tags: [] }); groups.get(id).tags.push({ n: t.code, c: SIDE[t.side] }); }
+    const topSet = new Set(M.tops.slice(1).map(t => t.id)), more = topSet.size;
+    return { sub, tone: has(v.tip) && f.tag ? TAG_TONE[f.tag] : 'tan', lately: latelyFair(f, dur, prev),
+      secs: [
+        { t: `How ${low ? raw : live90}k is made${long ? ' · 90 minutes' : ''}`, kind: 'stack', bare: true, rows, total: raw, marks: [...(low ? [{ n: `floor ${kk(M.floor)}k`, x: kk(M.floor) }] : []), ...(has(paid) ? [{ n: `you paid ${paid}k`, x: paid, me: true }] : [])],
+          note: [low ? `The respect floor for these tags is higher, ${kk(M.floor)}k, so it is used.` : '', long ? `For ${dur} minutes: ${kk(f.live)}k.` : ''].filter(Boolean).join(' ') },
+        ...(groups.size ? [{ t: 'His tags, the strongest first', kind: 'chips', rows: [...groups.values()].map(r => ({ tags: r.tags, v: r.tags.length > 1 ? `${r.tags.length} × ${kk(r.k)}k` : `${kk(r.k)}k` })),
+          note: more ? `Of the top tags only the strongest counts in full; each other one adds ${kk((M.top - M.tops[0].k) / more)}k.` : '' }] : []),
+        ...four2('LIVE'), ...(tipsSec ? [tipsSec] : []),
+      ] };
+  }
+  return { sub, tone: 'tan', lately: '', secs: [...four2('PAST'), ...(tipsSec ? [tipsSec] : [])] };
+}
+const refOf = (s, v) => feeRefAt(s, v.date).amount;
+// This fair tip against the one before: what came in, what went
+function latelyFair(f, dur, p) {
+  if (!p?.made) return '';
+  const was = kk(per90(p.live, p.duration)), now = kk(per90(f.live, dur)); if (Math.abs(now - was) < 5) return 'The same fair tip as last time.';
+  const names = (a, b) => a.made.tags.filter(t => t.k && !b.made.tags.some(x => x.id === t.id)).sort((x, y) => y.k - x.k).map(t => (t.side !== 'both' && [...a.made.tags, ...b.made.tags].some(x => x.code === t.code && x.id !== t.id) ? `${t.code} ${t.side}` : t.code));
+  const plus = f.made.nPlus - p.made.nPlus, more = names(f, p), less = names(p, f);
+  if (plus > 0) more.push(f.made.nPlus > 1 && plus === 1 ? 'a second +0.5' : '+0.5'); if (plus < 0) less.push(p.made.nPlus > 1 && plus === -1 ? 'one +0.5' : '+0.5');
+  const say = [more.length && `with ${joinTo([...new Set(more)])}`, less.length && `without ${joinTo([...new Set(less)])}`].filter(Boolean);
+  const [a, b] = now > was ? say : say.reverse();
+  return `Fair was ${was}k last time.${a ? ` This time ${[a, b].filter(Boolean).join(', ')}.` : ''}`;
 }
 
 // ---------- a profile's figures ----------

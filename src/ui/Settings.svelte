@@ -9,6 +9,8 @@
   import Import from './Import.svelte';
   import Lock from './Lock.svelte';
   import Calibration from './Calibration.svelte';
+  import FormulaCard from './FormulaCard.svelte';
+  import { isFormula, validateFormula } from '../data/formula.js';
   import { db, counts, currentSettings, getMeta, setMeta, saveSettings, SCHEMA_VERSION } from '../data/db.js';
   import { makeBackup, makeExcel, restoreBackup, validateBackup, shareOrDownload, stamp, APP_VERSION } from '../data/store.js';
   import { loadAll, engineSummary } from './data.js';
@@ -21,7 +23,7 @@
   let view = $state(start);           // main | glossary | console | restore | import | engine | erase | pin
   const TITLES = { main: 'Settings', glossary: 'Glossary', console: 'Calibration', restore: 'Restore', import: 'Import seed', engine: 'Engine check', erase: 'Erase' };
   let info = $state(null), msg = $state(''), busy = $state(false);
-  let restoreObj = $state.raw(null), restoreText = $state(''), restoreErr = $state('');
+  let restoreObj = $state.raw(null), restoreText = $state(''), restoreErr = $state(''), formula = $state.raw(null);
   let summary = $state(null), settings = $state.raw(null), persisted = $state(null);
   let look = $state(getAppearance());
   // Sync (Dropbox)
@@ -64,9 +66,9 @@
     busy = false; refresh(); onChanged?.();
   }
   async function pickRestore(e) {
-    restoreErr = ''; restoreObj = null;
+    restoreErr = ''; restoreObj = null; formula = null;
     const f = e.target.files[0]; if (!f) return;
-    try { const b = JSON.parse(await f.text()); restoreErr = validateBackup(b) || ''; if (!restoreErr) restoreObj = { b, name: f.name }; }
+    try { const b = JSON.parse(await f.text()); if (isFormula(b)) { restoreErr = validateFormula(b) || ''; if (!restoreErr) formula = b; return; } restoreErr = validateBackup(b) || ''; if (!restoreErr) restoreObj = { b, name: f.name }; }
     catch { restoreErr = 'This file is not a TraQ backup.'; }
   }
   async function doRestore() {
@@ -148,6 +150,7 @@
       <h2>From a backup</h2>
       <label class="pill ghost file">choose a backup…<input type="file" accept=".json,.txt,application/json,text/plain,application/octet-stream" onchange={pickRestore} /></label>
       {#if restoreErr}<p class="warn small">{restoreErr}</p>{/if}
+      {#if formula}<FormulaCard pack={formula} onDone={used => { formula = null; if (used) { msg = 'The new formula is in use.'; view = 'main'; } refresh(); onChanged?.(); }} />{/if}
       {#if restoreObj}
         <div class="stack">
           <p class="small">{restoreObj.name}: {restoreObj.b.tables.visits.length} visits, saved {when(restoreObj.b.createdAt)}. Restoring replaces everything on this phone (your PIN stays); a safety copy of the current data is saved first. Type RESTORE.</p>
